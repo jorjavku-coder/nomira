@@ -201,38 +201,3 @@ def test_si_whatsapp_falla_usa_el_correo(cliente, buzon, monkeypatch):
     monkeypatch.setattr(whatsapp_nomira, "enviar_codigo", falla)
     r = cliente.post(f"{A}/registro", json={**DATOS, "email": "falla@despacho-prueba.test"}).json()
     assert r["canal"] == "correo" and buzon[-1]["para"] == ["falla@despacho-prueba.test"]
-
-
-def test_sin_whatsapp_el_codigo_llega_por_sms(cliente, buzon, db, monkeypatch):
-    from app.services import sms
-    enviados = []
-    monkeypatch.setattr(sms, "configurado", lambda: True)
-    monkeypatch.setattr(sms, "enviar", lambda tel, texto: enviados.append((sms.whatsapp_nomira.destino(tel), texto)) or "SM1")
-    assert cliente.get("/api/publico").json()["codigo_canal"] == "sms"
-    r = cliente.post(f"{A}/registro", json={**DATOS, "email": "sms@despacho-prueba.test"}).json()
-    assert r["canal"] == "sms" and enviados[-1][0] == "525511112222" and not buzon
-    cod = re.search(r"\b(\d{6})\b", enviados[-1][1]).group(1)
-    assert cliente.post(f"{A}/registro/verificar", json={"reto": r["reto"], "codigo": cod}).status_code == 201
-
-
-def test_sms_envia_a_twilio(monkeypatch):
-    from app.services import sms
-    from app.config import ajustes
-    a = ajustes()
-    monkeypatch.setattr(a, "twilio_account_sid", "AC123")
-    monkeypatch.setattr(a, "twilio_auth_token", "tok")
-    monkeypatch.setattr(a, "twilio_from", "MG999")
-    capt = {}
-
-    class R:
-        status_code = 201
-        def json(self):
-            return {"sid": "SMabc"}
-
-    def post(url, data, auth, timeout):
-        capt.update(url=url, data=data, auth=auth)
-        return R()
-    monkeypatch.setattr(sms.httpx, "post", post)
-    assert sms.codigo("55 1111 2222", "123456", 15) == "SMabc"
-    assert capt["data"]["To"] == "+525511112222" and capt["data"]["MessagingServiceSid"] == "MG999" and "123456" in capt["data"]["Body"]
-    assert "/Accounts/AC123/Messages.json" in capt["url"]

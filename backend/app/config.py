@@ -68,11 +68,6 @@ class Ajustes(BaseSettings):
     whatsapp_nomira_plantilla_vencimiento: str = "nomira_vencimiento"  # {{1}} nombre · {{2}} plan · {{3}} fecha de vencimiento
     # Plantilla de categoría «Autenticación» (Meta) con botón «Copiar código»: {{1}} código. Para confirmar el registro.
     whatsapp_nomira_plantilla_codigo: str = "nomira_codigo"
-    # SMS con Twilio (códigos de verificación del registro). Vacíos: apagado.
-    # TWILIO_FROM: un número de Twilio en formato +1XXXXXXXXXX o un Messaging Service (empieza con «MG»).
-    twilio_account_sid: str = ""
-    twilio_auth_token: str = ""
-    twilio_from: str = ""
     # API oficial de CURP (opcional, deshabilitada sin credenciales y sin autorización por organización)
     curp_api_url: str = ""
     curp_api_key: str = ""
