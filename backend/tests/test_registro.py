@@ -1,4 +1,4 @@
-"""Registro en línea con prueba gratuita de 2 días (hasta 3 módulos), confirmación por código, entrar con Google,
+"""Registro en línea con prueba gratuita de 3 días (hasta 3 módulos), confirmación por código, entrar con Google,
 recuperar contraseña y bloqueo al terminar la prueba (solo cuentas de registro; los datos se conservan)."""
 import re
 from datetime import timedelta
@@ -55,7 +55,7 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     assert s.status_code == 201, s.text
     s = s.json()
     assert sorted(s["modulos"]) == ["agenda", "leads", "nomina"]
-    assert s["prueba"]["estado"] == "prueba" and s["prueba"]["dias_restantes"] == 2 and not s["prueba"]["bloqueada"]
+    assert s["prueba"]["estado"] == "prueba" and s["prueba"]["dias_restantes"] == 3 and not s["prueba"]["bloqueada"]
     assert "Bienvenido a Nomira" in buzon[-1]["asunto"]
     h = {"Authorization": f"Bearer {s['token']}"}
     assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
@@ -145,6 +145,8 @@ def test_google_registro_y_entrada(cliente, google, db, org):
     assert clave == "registro_google"
     assert cliente.post(f"{A}/registro/google", json={"token": token, "organizacion": "Bufete Google", "modulos": ["a", "b", "c", "d"], "acepto": True}).status_code == 422
     s = cliente.post(f"{A}/registro/google", json={"token": token, "organizacion": "Bufete Google", "modulos": ["escrituracion"], "acepto": True})
+    assert s.status_code == 422  # el celular es obligatorio
+    s = cliente.post(f"{A}/registro/google", json={"token": token, "organizacion": "Bufete Google", "telefono": "55 3333 4444", "modulos": ["escrituracion"], "acepto": True})
     assert s.status_code == 201, s.text
     assert s.json()["modulos"] == ["escrituracion"] and s.json()["usuario"]["email"] == "pedro@gmail.test"
     # la cuenta de Google no tiene contraseña: con contraseña no entra
@@ -170,3 +172,32 @@ def test_registro_cerrado(cliente, plataforma, buzon, db):
     db.commit()
     assert cliente.post(f"{A}/registro", json=DATOS).status_code == 403
     assert cliente.get("/api/publico").json()["permitir_registro"] is False
+
+
+def test_registro_pide_celular_y_manda_codigo_por_whatsapp(cliente, buzon, db, monkeypatch):
+    """Con el WhatsApp de Nomira conectado, el código llega por WhatsApp al celular (y no por correo)."""
+    from app.services import whatsapp_nomira
+    enviados = []
+    monkeypatch.setattr(whatsapp_nomira, "configurado", lambda: True)
+    monkeypatch.setattr(whatsapp_nomira, "enviar_codigo", lambda tel, c: enviados.append((whatsapp_nomira.destino(tel), c)) or "wamid.1")
+    sin_tel = {**DATOS, "email": "wa@despacho-prueba.test", "telefono": ""}
+    assert cliente.post(f"{A}/registro", json=sin_tel).status_code == 422
+    assert cliente.post(f"{A}/registro", json={**sin_tel, "telefono": "123"}).status_code == 422
+    r = cliente.post(f"{A}/registro", json={**sin_tel, "telefono": "55 1234 5678", "invitacion": None}).json()
+    assert r["canal"] == "whatsapp" and enviados[-1][0] == "525512345678" and not buzon
+    rr = cliente.post(f"{A}/registro/reenviar", json={"reto": r["reto"]}).json()
+    assert rr["canal"] == "whatsapp" and len(enviados) == 2
+    s = cliente.post(f"{A}/registro/verificar", json={"reto": rr["reto"], "codigo": enviados[-1][1]})
+    assert s.status_code == 201, s.text
+    assert db.query(m.Usuario).filter_by(email="wa@despacho-prueba.test").one()
+
+
+def test_si_whatsapp_falla_usa_el_correo(cliente, buzon, monkeypatch):
+    from app.services import whatsapp_nomira
+
+    def falla(tel, c):
+        raise whatsapp_nomira.WaNomiraError("sin plantilla")
+    monkeypatch.setattr(whatsapp_nomira, "configurado", lambda: True)
+    monkeypatch.setattr(whatsapp_nomira, "enviar_codigo", falla)
+    r = cliente.post(f"{A}/registro", json={**DATOS, "email": "falla@despacho-prueba.test"}).json()
+    assert r["canal"] == "correo" and buzon[-1]["para"] == ["falla@despacho-prueba.test"]

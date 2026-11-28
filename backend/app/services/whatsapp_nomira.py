@@ -114,6 +114,17 @@ def enviar_plantilla(tel: str, plantilla: str, parametros: list[str]) -> str:
 # ---------------------------------------------------------------- entrada
 
 
+def enviar_codigo(tel: str, codigo: str) -> str:
+    """Código de verificación con la plantilla de AUTENTICACIÓN aprobada por Meta (cuerpo {{1}} y botón «Copiar código»)."""
+    to = destino(tel)
+    if not to:
+        raise WaNomiraError("Teléfono inválido para WhatsApp.")
+    comp = [{"type": "body", "parameters": [{"type": "text", "text": codigo}]},
+            {"type": "button", "sub_type": "url", "index": "0", "parameters": [{"type": "text", "text": codigo}]}]
+    return _enviar({"to": to, "type": "template", "template": {"name": ajustes().whatsapp_nomira_plantilla_codigo,
+                                                                "language": {"code": ajustes().whatsapp_nomira_idioma}, "components": comp}})
+
+
 def _primera_vez(db: Session, llave: str) -> bool:
     try:
         with db.begin_nested():

@@ -132,7 +132,7 @@ function Marco({ children }: { children: React.ReactNode }) {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <div className="flex items-center gap-4 text-sm"><Link href="/login?registro=1" className="font-semibold text-marino hover:underline">Probar 2 días gratis</Link>
+          <div className="flex items-center gap-4 text-sm"><Link href="/login?registro=1" className="font-semibold text-marino hover:underline">Probar 3 días gratis</Link>
             <Link href="/login" className="btn-sec">Iniciar sesión</Link></div>
         </div>
       </header>

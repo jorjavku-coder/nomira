@@ -34,11 +34,11 @@ export default function Invitacion() {
           <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-turquesa-brillante/25 blur-3xl" aria-hidden />
           {error ? <div className="relative"><h1 className="font-marca text-3xl font-extrabold">Esta invitación ya no está vigente</h1>
             <p className="mt-2 text-white/75">Puede probar Nomira gratis de todos modos.</p>
-            <Link href="/login?registro=1" className="btn-turquesa mt-6 inline-block px-6 py-3">Probar 2 días gratis</Link></div>
+            <Link href="/login?registro=1" className="btn-turquesa mt-6 inline-block px-6 py-3">Probar 3 días gratis</Link></div>
           : <div className="relative max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Invitación</p>
             <h1 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">{d ? <>{d.despacho} le invita a usar Nomira</> : "Cargando su invitación…"}</h1>
-            <p className="mt-3 text-lg text-white/80">El software para despachos jurídicos en México. Pruébelo 2 días gratis, sin tarjeta.</p>
+            <p className="mt-3 text-lg text-white/80">El software para despachos jurídicos en México. Pruébelo 3 días gratis, sin tarjeta.</p>
             {d && <p className="mt-4 inline-block rounded-2xl bg-white/10 px-4 py-2 text-sm ring-1 ring-white/20">🎁 Al contratar su primer plan, <b>usted y {d.despacho} reciben {d.meses} {d.meses === 1 ? "mes" : "meses"} gratis</b>.</p>}
             <div className="mt-7"><button className="btn-turquesa px-6 py-3 text-base" disabled={!d} onClick={() => router.push("/login?registro=1")}>Crear mi cuenta gratis</button></div>
           </div>}

@@ -53,7 +53,7 @@ const BENTO = [
 ];
 const ANCHO: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4" };
 
-const CIFRAS = [["10", "módulos para elegir"], ["2 días", "de prueba, sin tarjeta"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
+const CIFRAS = [["10", "módulos para elegir"], ["3 días", "de prueba, sin tarjeta"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
 
 const INCLUIDO = [
   ["Clientes y cobranza", "Directorio, saldos, pagos y recibos."],
@@ -63,7 +63,7 @@ const INCLUIDO = [
 ];
 
 const PASOS = [
-  ["Cree su cuenta", "Elija hasta 3 módulos y úselos 2 días gratis. Sin tarjeta."],
+  ["Cree su cuenta", "Elija hasta 3 módulos y úselos 3 días gratis. Sin tarjeta."],
   ["Pruébelo con un caso real", "Suba sus documentos y vea el resultado. Si quiere, le acompañamos en el primero."],
   ["Quédese solo con lo que use", "Encienda o apague módulos desde su perfil y pague mes a mes. Su información se conserva."],
 ];
@@ -245,7 +245,7 @@ export default function SitioPublico() {
           </nav>
           <div className="flex items-center gap-2">
             <BotonTema oscuro={oscuro} onCambiar={cambiar} />
-            {prueba && !conSesion ? <Link href="/login?registro=1" className="btn-primario hidden sm:inline-flex">Pruebe 2 días gratis</Link>
+            {prueba && !conSesion ? <Link href="/login?registro=1" className="btn-primario hidden sm:inline-flex">Pruebe 3 días gratis</Link>
               : <a href="#informes" className="btn-primario hidden sm:inline-flex">Solicitar informes</a>}
             {acceso}
             <button className="rounded-lg p-2 text-marino md:hidden" aria-label="Abrir menú" aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -278,13 +278,13 @@ export default function SitioPublico() {
               <b className="text-marino"> usted decide</b>.</p>
             <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
               {prueba ? <>
-                <Link href="/login?registro=1" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Pruebe 2 días gratis →</Link>
+                <Link href="/login?registro=1" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Pruebe 3 días gratis →</Link>
                 <a href="#modulos" className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">Ver los módulos</a></>
                 : <><a href="#informes" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Solicitar informes →</a>
                 <a href="#modulos" className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">Ver los módulos</a></>}
             </div>
             <ul style={d(420)} className="s-entrada mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
-              {[prueba ? "2 días gratis, sin tarjeta" : "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
+              {[prueba ? "3 días gratis, sin tarjeta" : "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><span className="text-turquesa-700"><Palomita /></span>{t}</li>))}
             </ul>
 
@@ -376,7 +376,7 @@ export default function SitioPublico() {
                     "Texto, ficha PDF, liga oficial y la cita lista para pegar."].map((t) => (
                     <li key={t} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-turquesa text-sm font-bold text-white" aria-hidden>✓</span>{t}</li>))}
                 </ul>
-                <Link href="/login?registro=1" className="btn-turquesa mt-6 inline-flex px-5 py-3">Pruébelo 2 días gratis →</Link>
+                <Link href="/login?registro=1" className="btn-turquesa mt-6 inline-flex px-5 py-3">Pruébelo 3 días gratis →</Link>
               </div>
             </div>
           </div>
@@ -521,7 +521,7 @@ export default function SitioPublico() {
               ))}
             </ol>
             <div className="s-revelar mt-8 flex flex-wrap items-center gap-4">
-              {prueba ? <Link href="/login?registro=1" className="btn-turquesa s-brillo px-5 py-3 text-base">Pruebe 2 días gratis →</Link>
+              {prueba ? <Link href="/login?registro=1" className="btn-turquesa s-brillo px-5 py-3 text-base">Pruebe 3 días gratis →</Link>
                 : <a href="#informes" className="btn-turquesa s-brillo px-5 py-3 text-base">Solicitar informes →</a>}
               {desde && <span className="text-sm text-slate-600">Paquetes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
               <Link href="/precios" className="text-sm font-semibold text-turquesa-700 underline">Ver precios y comprar →</Link>
