@@ -9,7 +9,7 @@ import { api, guardarSesion } from "@/lib/api";
 import { Aviso } from "@/components/ui";
 
 const PUNTOS = [
-  ["2 días gratis, sin tarjeta", "Elija hasta 3 módulos y empiece hoy mismo."],
+  ["3 días gratis, sin tarjeta", "Elija hasta 3 módulos y empiece hoy mismo."],
   ["Sus datos, solo suyos", "Cada despacho ve únicamente su información; ni Nomira la ve."],
   ["Todo en un lugar", "Liquidaciones, agenda, clientes, cobranza, evidencia y más."],
 ];
@@ -80,6 +80,7 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const [pub, setPub] = useState<any>(null);
   const [reto, setReto] = useState<string | null>(null);
+  const [envio, setEnvio] = useState<{ canal: string; destino: string } | null>(null);
   const [codigo, setCodigo] = useState("");
   const [nueva, setNueva] = useState("");
   const [tokenGoogle, setTokenGoogle] = useState<{ token: string; email: string; nombre: string } | null>(null);
@@ -129,15 +130,23 @@ export default function Login() {
   const registrar = (e: React.FormEvent) => {
     e.preventDefault();
     hacer(async () => {
-      const r = await api.post("/auth/registro", { ...f, telefono: f.telefono || null, modulos: mods, acepto, acepta_whatsapp: aceptaWa && !!f.telefono, invitacion: invitacion?.codigo || null });
-      setReto(r.reto); setModo("codigo"); setOk(`Le enviamos un código de 6 dígitos a ${r.email}. Revise también su carpeta de spam.`);
+      const r = await api.post("/auth/registro", { ...f, telefono: f.telefono || null, modulos: mods, acepto, acepta_whatsapp: aceptaWa, invitacion: invitacion?.codigo || null });
+      codigoEnviado(r);
     });
   };
+  function codigoEnviado(r: any) {
+    const wa = r.canal === "whatsapp";
+    setReto(r.reto); setEnvio({ canal: r.canal, destino: wa ? r.telefono : r.email }); setModo("codigo");
+    setOk(wa ? `Le enviamos un código de 6 dígitos por WhatsApp al ${r.telefono}.` : `Le enviamos un código de 6 dígitos a ${r.email}. Revise también su carpeta de spam.`);
+  }
   const verificar = (e: React.FormEvent) => { e.preventDefault(); hacer(async () => listo(await api.post("/auth/registro/verificar", { reto, codigo }))); };
-  const reenviar = () => hacer(async () => { const r = await api.post("/auth/registro/reenviar", { reto }); setReto(r.reto); setOk("Le enviamos un código nuevo."); });
+  const reenviar = () => hacer(async () => { const r = await api.post("/auth/registro/reenviar", { reto }); setReto(r.reto); setEnvio({ canal: r.canal, destino: r.canal === "whatsapp" ? r.telefono : r.email }); setOk(r.canal === "whatsapp" ? "Le enviamos un código nuevo por WhatsApp." : "Le enviamos un código nuevo a su correo."); });
   const registrarGoogle = (e: React.FormEvent) => {
     e.preventDefault();
-    hacer(async () => listo(await api.post("/auth/registro/google", { token: tokenGoogle!.token, organizacion: f.organizacion, nombre: f.nombre, telefono: f.telefono || null, modulos: mods, acepto, acepta_whatsapp: aceptaWa && !!f.telefono, invitacion: invitacion?.codigo || null })));
+    hacer(async () => {
+      const r = await api.post("/auth/registro/google", { token: tokenGoogle!.token, organizacion: f.organizacion, nombre: f.nombre, telefono: f.telefono || null, modulos: mods, acepto, acepta_whatsapp: aceptaWa, invitacion: invitacion?.codigo || null });
+      if (r.reto) codigoEnviado(r); else listo(r);  // con WhatsApp conectado, primero se confirma el celular
+    });
   };
   const pedirRecuperar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +163,7 @@ export default function Login() {
 
   const pestañas = registro && (modo === "entrar" || modo === "registro") && (
     <div className="flex rounded-xl bg-crema p-1" role="tablist">
-      {([["entrar", "Iniciar sesión"], ["registro", "Crear cuenta · 2 días gratis"]] as [Modo, string][]).map(([m, t]) => (
+      {([["entrar", "Iniciar sesión"], ["registro", "Crear cuenta · 3 días gratis"]] as [Modo, string][]).map(([m, t]) => (
         <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => ir(m)}
           className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${modo === m ? "bg-white text-marino shadow-sm" : "text-slate-500 hover:text-marino"}`}>{t}</button>))}
     </div>);
@@ -210,47 +219,47 @@ export default function Login() {
           </form>}
 
           {modo === "registro" && <form onSubmit={registrar} className="space-y-4">
-            <div><h2 className="text-2xl font-bold text-marino">Pruebe Nomira 2 días gratis</h2>
+            <div><h2 className="text-2xl font-bold text-marino">Pruebe Nomira 3 días gratis</h2>
               <p className="mt-1 text-sm text-slate-500">Sin tarjeta. Usted será el administrador de su despacho.</p></div>
             {invitacion && <p className="rounded-xl bg-turquesa-50 p-3 text-sm text-marino" data-prueba="invitacion">🤝 Le invitó <b>{invitacion.despacho}</b>. Cuando contrate su primer plan, los dos reciben {invitacion.meses} {invitacion.meses === 1 ? "mes" : "meses"} gratis.</p>}
             {pub?.google && <><BotonGoogle modo="registro" texto="Registrarse con Google" /><Separador /></>}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2"><span className="etiqueta">Despacho o notaría</span><input className="campo" required minLength={2} value={f.organizacion} onChange={cambiar("organizacion")} /></label>
               <label className="block"><span className="etiqueta">Su nombre</span><input className="campo" required minLength={2} autoComplete="name" value={f.nombre} onChange={cambiar("nombre")} /></label>
-              <label className="block"><span className="etiqueta">Teléfono (opcional)</span><input className="campo" type="tel" autoComplete="tel" value={f.telefono} onChange={cambiar("telefono")} /></label>
+              <label className="block"><span className="etiqueta">Celular (WhatsApp)</span><input className="campo" type="tel" required inputMode="tel" autoComplete="tel" placeholder="55 1234 5678" value={f.telefono} onChange={cambiar("telefono")} /></label>
               <label className="block"><span className="etiqueta">Correo electrónico</span><input className="campo" type="email" required autoComplete="email" value={f.email} onChange={cambiar("email")} /></label>
               <label className="block"><span className="etiqueta">Contraseña (mínimo 10)</span><input className="campo" type="password" required minLength={10} autoComplete="new-password" value={f.contrasena} onChange={cambiar("contrasena")} /></label>
             </div>
             {pub && <ElegirModulos lista={pub.modulos_prueba} max={pub.max_modulos_prueba} valor={mods} onCambio={setMods} />}
-            {f.telefono.trim() && <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" className="mt-1" checked={aceptaWa} onChange={(e) => setAceptaWa(e.target.checked)} />
-              <span>Acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>}
+            <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" className="mt-1" checked={aceptaWa} onChange={(e) => setAceptaWa(e.target.checked)} />
+              <span>Además, acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>
             <Acepto valor={acepto} onCambio={setAcepto} />
             {avisos}
             <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Un momento…" : "Crear mi cuenta gratis"}</button>
-            <p className="text-center text-xs text-slate-500">Le enviaremos un código a su correo para confirmarlo.</p>
+            <p className="text-center text-xs text-slate-500">{pub?.codigo_whatsapp ? "Le enviaremos un código por WhatsApp para activar su prueba." : "Le enviaremos un código a su correo para activar su prueba."}</p>
           </form>}
 
           {modo === "codigo" && <form onSubmit={verificar} className="space-y-4">
-            <div><h2 className="text-2xl font-bold text-marino">Confirme su correo</h2>
-              <p className="mt-1 text-sm text-slate-500">Escriba el código que le enviamos a <b>{f.email}</b>.</p></div>
+            <div><h2 className="text-2xl font-bold text-marino">{envio?.canal === "whatsapp" ? "Revise su WhatsApp" : "Confirme su correo"}</h2>
+              <p className="mt-1 text-sm text-slate-500">Escriba el código de 6 dígitos que le enviamos {envio?.canal === "whatsapp" ? "por WhatsApp al" : "a"} <b>{envio?.destino || f.email}</b>.</p></div>
             {campoCodigo}
             {avisos}
             <button className="btn-turquesa w-full py-2.5" disabled={cargando || codigo.length !== 6}>{cargando ? "Creando su cuenta…" : "Confirmar y empezar"}</button>
             <div className="flex justify-between text-sm"><button type="button" className="font-semibold text-turquesa-700 hover:underline" onClick={reenviar} disabled={cargando}>Reenviar código</button>
-              <button type="button" className="text-slate-500 hover:underline" onClick={() => ir("registro")}>Corregir datos</button></div>
+              <button type="button" className="text-slate-500 hover:underline" onClick={() => ir(tokenGoogle ? "google" : "registro")}>Corregir datos</button></div>
           </form>}
 
           {modo === "google" && tokenGoogle && <form onSubmit={registrarGoogle} className="space-y-4">
             <div><h2 className="text-2xl font-bold text-marino">Un paso más</h2>
-              <p className="mt-1 text-sm text-slate-500">Entrará con su cuenta de Google <b>{tokenGoogle.email}</b>. Díganos de su despacho para crear su prueba gratuita de 2 días.</p></div>
+              <p className="mt-1 text-sm text-slate-500">Entrará con su cuenta de Google <b>{tokenGoogle.email}</b>. Díganos de su despacho para crear su prueba gratuita de 3 días.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2"><span className="etiqueta">Despacho o notaría</span><input className="campo" required minLength={2} autoFocus value={f.organizacion} onChange={cambiar("organizacion")} /></label>
               <label className="block"><span className="etiqueta">Su nombre</span><input className="campo" required minLength={2} value={f.nombre} onChange={cambiar("nombre")} /></label>
-              <label className="block"><span className="etiqueta">Teléfono (opcional)</span><input className="campo" type="tel" value={f.telefono} onChange={cambiar("telefono")} /></label>
+              <label className="block"><span className="etiqueta">Celular (WhatsApp)</span><input className="campo" type="tel" required inputMode="tel" autoComplete="tel" placeholder="55 1234 5678" value={f.telefono} onChange={cambiar("telefono")} /></label>
             </div>
             {pub && <ElegirModulos lista={pub.modulos_prueba} max={pub.max_modulos_prueba} valor={mods} onCambio={setMods} />}
-            {f.telefono.trim() && <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" className="mt-1" checked={aceptaWa} onChange={(e) => setAceptaWa(e.target.checked)} />
-              <span>Acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>}
+            <label className="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" className="mt-1" checked={aceptaWa} onChange={(e) => setAceptaWa(e.target.checked)} />
+              <span>Además, acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>
             <Acepto valor={acepto} onCambio={setAcepto} />
             {avisos}
             <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Creando su cuenta…" : "Empezar mi prueba gratis"}</button>

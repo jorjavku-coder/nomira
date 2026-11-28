@@ -9,6 +9,7 @@ from urllib.parse import quote, urlencode
 
 import httpx
 import jwt
+from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
@@ -77,16 +78,16 @@ def registro(d: RegistroIn, request: Request, db: Session = Depends(get_db)):
     elegidos = rg.validar_modulos(d.modulos)
     if db.scalar(select(m.Usuario.id).where(m.Usuario.email == email)):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión o recupere su contraseña.")
-    tel = _texto(d.telefono, 40)
-    if tel and not re.fullmatch(r"[\d\s+()\-]{7,40}", tel):
-        raise HTTPException(422, "Teléfono inválido.")
+    if len(_texto(d.nombre, 200) or "") < 2:
+        raise HTTPException(422, "Escriba su nombre.")
+    tel = rg.telefono_valido(_texto(d.telefono, 40))
     datos = {"org": _texto(d.organizacion, 200), "nombre": _texto(d.nombre, 200), "email": email, "tel": tel,
              "hc": hash_contrasena(d.contrasena), "mods": elegidos, "wa": bool(tel and d.acepta_whatsapp),
              "inv": (d.invitacion or "")[:12] or None}
     reto, codigo = rg.reto_con_codigo("registro", datos)
-    rg.enviar_codigo(db, email, datos["nombre"], codigo, "registro")
+    canal = rg.enviar_codigo_registro(db, email, datos["nombre"], tel, codigo)
     db.commit()
-    return {"reto": reto, "email": email, "minutos": rg.MINUTOS_CODIGO}
+    return {"reto": reto, "email": email, "telefono": tel, "canal": canal, "minutos": rg.MINUTOS_CODIGO}
 
 
 class CodigoIn(BaseModel):
@@ -107,10 +108,13 @@ def registro_verificar(d: CodigoIn, request: Request, db: Session = Depends(get_
         _intentos.fallo(ip, llave)
         raise HTTPException(401, "Código incorrecto.")
     _intentos.exito(ip, llave)
+    if db.scalar(select(m.Usuario.id).where(m.Usuario.email == datos["email"])):
+        raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión.")
+    via = "google" if datos.get("g") else "correo"
     u = rg.crear_cuenta(db, organizacion=datos["org"], nombre=datos["nombre"], email=datos["email"], hash_contrasena=datos["hc"],
-                        elegidos=rg.validar_modulos(datos["mods"]), telefono=datos.get("tel"), via="correo", ip=ip,
+                        elegidos=rg.validar_modulos(datos["mods"]), telefono=datos.get("tel"), via=via, google_sub=datos.get("g"), ip=ip,
                         acepta_whatsapp=bool(datos.get("wa")), invitacion=datos.get("inv"))
-    auditar(db, u, "organizacion_creada", "organizacion", u.organizacion_id, {"via": "registro_correo", "modulos": datos["mods"]}, request)
+    auditar(db, u, "organizacion_creada", "organizacion", u.organizacion_id, {"via": f"registro_{via}", "modulos": datos["mods"]}, request)
     db.commit()
     return _sesion(db, u, db.get(m.Organizacion, u.organizacion_id))
 
@@ -125,11 +129,11 @@ def registro_reenviar(d: RetoIn, request: Request, db: Session = Depends(get_db)
     datos = rg.leer(d.reto, "registro")
     if not datos:
         raise HTTPException(401, "El registro venció. Vuelva a llenarlo.")
-    limpio = {k: datos[k] for k in ("org", "nombre", "email", "tel", "hc", "mods")}
+    limpio = {k: datos.get(k) for k in ("org", "nombre", "email", "tel", "hc", "mods", "wa", "inv", "g")}
     reto, codigo = rg.reto_con_codigo("registro", limpio)
-    rg.enviar_codigo(db, datos["email"], datos["nombre"], codigo, "registro")
+    canal = rg.enviar_codigo_registro(db, datos["email"], datos["nombre"], datos.get("tel"), codigo)
     db.commit()
-    return {"reto": reto, "email": datos["email"], "minutos": rg.MINUTOS_CODIGO}
+    return {"reto": reto, "email": datos["email"], "telefono": datos.get("tel"), "canal": canal, "minutos": rg.MINUTOS_CODIGO}
 
 
 # ------------------------------------------------------------------ Google
@@ -252,14 +256,21 @@ def registro_google(d: RegistroGoogleIn, request: Request, db: Session = Depends
         raise HTTPException(401, "El registro con Google venció. Vuelva a elegir «Continuar con Google».")
     if not d.acepto:
         raise HTTPException(422, "Acepte los términos y el aviso de privacidad para continuar.")
-    tel = _texto(d.telefono, 40)
-    if tel and not re.fullmatch(r"[\d\s+()\-]{7,40}", tel):
-        raise HTTPException(422, "Teléfono inválido.")
+    tel = rg.telefono_valido(_texto(d.telefono, 40))
     if db.scalar(select(m.Usuario.id).where(m.Usuario.google_sub == g["sub"])):
         raise HTTPException(409, "Esa cuenta de Google ya tiene acceso. Inicie sesión.")
+    from ..services import whatsapp_nomira
+    if whatsapp_nomira.configurado():  # el correo ya lo confirmó Google; el celular se confirma con un código por WhatsApp
+        datos = {"org": _texto(d.organizacion, 200), "nombre": _texto(d.nombre, 200) or g["nombre"], "email": g["email"], "tel": tel,
+                 "hc": rg.SIN_CONTRASENA, "mods": rg.validar_modulos(d.modulos), "wa": bool(d.acepta_whatsapp),
+                 "inv": (d.invitacion or "")[:12] or None, "g": g["sub"]}
+        reto, codigo = rg.reto_con_codigo("registro", datos)
+        canal = rg.enviar_codigo_registro(db, g["email"], datos["nombre"], tel, codigo)
+        db.commit()
+        return JSONResponse({"reto": reto, "email": g["email"], "telefono": tel, "canal": canal, "minutos": rg.MINUTOS_CODIGO}, status_code=200)
     u = rg.crear_cuenta(db, organizacion=_texto(d.organizacion, 200), nombre=_texto(d.nombre, 200) or g["nombre"], email=g["email"],
                         hash_contrasena=rg.SIN_CONTRASENA, elegidos=rg.validar_modulos(d.modulos), telefono=tel, via="google",
-                        google_sub=g["sub"], ip=ip, acepta_whatsapp=bool(tel and d.acepta_whatsapp),
+                        google_sub=g["sub"], ip=ip, acepta_whatsapp=bool(d.acepta_whatsapp),
                         invitacion=d.invitacion)
     auditar(db, u, "organizacion_creada", "organizacion", u.organizacion_id, {"via": "registro_google", "modulos": d.modulos}, request)
     db.commit()

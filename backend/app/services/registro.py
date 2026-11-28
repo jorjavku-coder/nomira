@@ -1,4 +1,4 @@
-"""Registro en línea con prueba gratuita de 2 días, inicio de sesión con Google y recuperación de contraseña.
+"""Registro en línea con prueba gratuita de 3 días, inicio de sesión con Google y recuperación de contraseña.
 
 - Registro con correo: se confirma con un código de 6 dígitos que llega al correo. Nada se guarda en la base
   hasta confirmar: los datos viajan en un «reto» firmado (con «aud», así nunca sirve como sesión) y el código
@@ -8,6 +8,9 @@
 - Al terminar la prueba sin plan, el uso se bloquea (los datos se conservan) solo para cuentas de registro.
 """
 from __future__ import annotations
+
+import logging
+import re
 
 import hashlib
 import hmac
@@ -96,10 +99,33 @@ def enviar_codigo(db: Session, email: str, nombre: str, codigo: str, para: str) 
         raise HTTPException(502, "No pudimos enviar el correo. Revise la dirección o intente más tarde.")
 
 
+def telefono_valido(tel: str | None) -> str:
+    """Teléfono obligatorio para la prueba: celular de México (10 dígitos) o internacional con lada."""
+    from . import whatsapp_nomira
+    t = (tel or "").strip()
+    if not t or not re.fullmatch(r"[\d\s+()\-]{7,40}", t) or not whatsapp_nomira.destino(t):
+        raise HTTPException(422, "Escriba su celular a 10 dígitos (o con lada internacional).")
+    return t
+
+
+def enviar_codigo_registro(db: Session, email: str, nombre: str, tel: str | None, codigo: str) -> str:
+    """Manda el código de alta por WhatsApp al celular si el WhatsApp de Nomira está conectado; si no (o si falla),
+    por correo. Devuelve el canal usado: «whatsapp» o «correo»."""
+    from . import whatsapp_nomira
+    if tel and whatsapp_nomira.configurado():
+        try:
+            whatsapp_nomira.enviar_codigo(tel, codigo)
+            return "whatsapp"
+        except whatsapp_nomira.WaNomiraError as e:
+            logging.getLogger("nomira.registro").warning("Código por WhatsApp no enviado (%s); se usa el correo.", type(e).__name__)
+    enviar_codigo(db, email, nombre, codigo, "registro")
+    return "correo"
+
+
 def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, hash_contrasena: str, elegidos: list[str],
                  telefono: str | None, via: str, google_sub: str | None = None, ip: str | None = None,
                  acepta_whatsapp: bool = False, invitacion: str | None = None) -> m.Usuario:
-    """Organización + primer administrador + módulos elegidos + prueba de 2 días + lead en Ventas. No hace commit."""
+    """Organización + primer administrador + módulos elegidos + prueba de 3 días + lead en Ventas. No hace commit."""
     if db.scalar(select(m.Usuario.id).where(m.Usuario.email == email)):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión o recupere su contraseña.")
     org = m.Organizacion(nombre=organizacion, origen="registro", modulos_prueba=elegidos)
@@ -122,7 +148,7 @@ def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, has
     invitado = crecimiento.registrar_referido(db, org.id, invitacion)
     nombres = [modulos.MODULOS[x]["nombre"] for x in elegidos]
     sol = m.Solicitud(tipo="prueba", nombre=nombre, empresa=organizacion, email=email, telefono=telefono, acepta_whatsapp=bool(telefono and acepta_whatsapp), ip=(ip or "")[:60] or None,
-                      mensaje=f"Se registró en línea con prueba gratuita de 2 días ({'con Google' if via == 'google' else 'con su correo'}). "
+                      mensaje=f"Se registró en línea con prueba gratuita de 3 días ({'con Google' if via == 'google' else 'con su correo'}). "
                               f"Módulos elegidos: {', '.join(nombres)}. La prueba termina el {fin.isoformat()}."
                               + (" Llegó con la invitación de otro despacho." if invitado else ""))
     db.add(sol)

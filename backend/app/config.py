@@ -66,6 +66,8 @@ class Ajustes(BaseSettings):
     whatsapp_nomira_idioma: str = "es_MX"
     whatsapp_nomira_plantilla_bienvenida: str = "nomira_bienvenida"  # {{1}} nombre · {{2}} despacho · {{3}} fin de la prueba
     whatsapp_nomira_plantilla_vencimiento: str = "nomira_vencimiento"  # {{1}} nombre · {{2}} plan · {{3}} fecha de vencimiento
+    # Plantilla de categoría «Autenticación» (Meta) con botón «Copiar código»: {{1}} código. Para confirmar el registro.
+    whatsapp_nomira_plantilla_codigo: str = "nomira_codigo"
     # API oficial de CURP (opcional, deshabilitada sin credenciales y sin autorización por organización)
     curp_api_url: str = ""
     curp_api_key: str = ""
@@ -105,7 +107,7 @@ class Ajustes(BaseSettings):
     tesis_epoca_minima: int = 10  # Décima Época en adelante
     ia_modelo_asistente: str = "claude-sonnet-5-5"  # Asistente IA: más económico para poder incluirlo en todos los planes
     ia_usos_incluidos: int = 30  # Asistente IA: usos al mes incluidos en cualquier plan
-    ia_usos_prueba: int = 10  # durante la prueba gratis de 2 días
+    ia_usos_prueba: int = 10  # durante la prueba gratis de 3 días
     ia_paquete_usos: int = 100  # paquete extra (no caduca)
     ia_paquete_precio: str = "149"  # MXN antes de IVA  # Asistente IA: solicitudes por organización al mes (control de costo)
 
