@@ -260,6 +260,12 @@ def calcular(db: Session, e: dict) -> dict:
                        "unitario": txt(precio), "meses": None, "importe": txt(precio), "tipo": "unico"})
 
     recurrente = (mensual * meses).quantize(CENT)
+    desc_anual, pct_anual = Decimal("0"), (c.descuento_anual_pct or Decimal("0"))
+    if per == "anual" and pct_anual > 0:  # descuento automático por pagar el año por adelantado (solo lo recurrente)
+        desc_anual = (recurrente * pct_anual / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+        lineas.append({"concepto": f"Descuento por pago anual ({pct_anual.normalize():f}%)", "detalle": "Se aplica al pagar los 12 meses por adelantado",
+                       "cantidad": 1, "unitario": txt(-desc_anual), "meses": None, "importe": txt(-desc_anual), "tipo": "descuento_periodo"})
+        recurrente -= desc_anual
     subtotal = recurrente + unico
     d = e.get("descuento") or {}
     descuento, desc_info = Decimal("0"), None
@@ -295,6 +301,7 @@ def calcular(db: Session, e: dict) -> dict:
         "servicios": servicios, "cursos": cursos, "cursos_extra": cursos_extra,
         "lineas": lineas,
         "mensual": txt(mensual), "recurrente": txt(recurrente), "unico": txt(unico),
+        "descuento_anual": {"pct": txt(pct_anual), "importe": txt(desc_anual)} if desc_anual else None,
         "subtotal": txt(subtotal), "descuento": desc_info, "base_iva": txt(base), "iva_pct": txt(iva_pct), "iva": txt(iva),
         "total": txt(total), "moneda": "MXN",
     }

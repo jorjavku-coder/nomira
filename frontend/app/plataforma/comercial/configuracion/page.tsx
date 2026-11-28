@@ -18,7 +18,7 @@ export default function ConfiguracionComercial() {
   async function guardar() {
     setError(""); setOk("");
     try {
-      const r = await apiP.put("/comercial/config", { ...f, mb_promedio_por_asunto: f.mb_promedio_por_asunto ? Number(f.mb_promedio_por_asunto) : null, vigencia_dias: Number(f.vigencia_dias) });
+      const r = await apiP.put("/comercial/config", { ...f, descuento_anual_pct: f.descuento_anual_pct || "0", mb_promedio_por_asunto: f.mb_promedio_por_asunto ? Number(f.mb_promedio_por_asunto) : null, vigencia_dias: Number(f.vigencia_dias) });
       setF({ ...r.config }); setInteg(r.integraciones); setOk("Configuración guardada. Las cotizaciones ya enviadas conservan los datos con los que se enviaron.");
     } catch (e: any) { setError(e.message); }
   }
@@ -36,7 +36,7 @@ export default function ConfiguracionComercial() {
         <section className="tarjeta p-5"><h2 className="font-semibold text-marino">Impuestos, vigencia y descuentos</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {txt("iva_pct", "IVA general %", { modo: "decimal" })}{txt("vigencia_dias", "Vigencia por defecto (días)", { modo: "numeric" })}
-            {txt("descuento_maximo_pct", "Descuento máximo autorizado %", { modo: "decimal" })}{txt("mb_promedio_por_asunto", "MB promedio por asunto (solo referencia; vacío = no estimar)", { modo: "numeric" })}
+            {txt("descuento_maximo_pct", "Descuento máximo autorizado %", { modo: "decimal" })}{txt("descuento_anual_pct", "Descuento automático por pago anual %", { modo: "decimal" })}{txt("mb_promedio_por_asunto", "MB promedio por asunto (solo referencia; vacío = no estimar)", { modo: "numeric" })}
             <fieldset className="sm:col-span-2"><legend className="etiqueta">Periodicidades habilitadas</legend><div className="flex gap-4 text-sm">
               {PER.map(([k, t]) => <label key={k} className="flex items-center gap-2"><input type="checkbox" className="accent-turquesa" checked={f.periodicidades.includes(k)}
                 onChange={(e) => setF({ ...f, periodicidades: e.target.checked ? [...f.periodicidades, k] : f.periodicidades.filter((x: string) => x !== k) })} />{t}</label>)}</div></fieldset>

@@ -41,7 +41,7 @@ _e = {
 
 def pesos(v) -> str:
     d = Decimal(str(v or 0))
-    return f"${d:,.2f}"
+    return f"-${-d:,.2f}" if d < 0 else f"${d:,.2f}"
 
 
 def pct(v) -> str:
@@ -144,7 +144,7 @@ def generar(*, folio: str, version: int, emision: date | str | None, vence_en: d
         concepto = escape(ln["concepto"]) + (f"<br/><font size=7.5 color='#64748B'>{escape(ln['detalle'])}</font>" if ln.get("detalle") else "")
         filas.append([Paragraph(concepto, _e["normal"]), _p(str(ln["cantidad"]), "der"),
                       _p(pesos(ln["unitario"]) + (" /mes" if ln["tipo"] == "recurrente" else ""), "der"),
-                      _p(str(ln["meses"]) if ln.get("meses") else "Pago único", "der"), _p(pesos(ln["importe"]), "der")])
+                      _p(str(ln["meses"]) if ln.get("meses") else ("12" if ln["tipo"] == "descuento_periodo" else "Pago único"), "der"), _p(pesos(ln["importe"]), "der")])
     td = Table(filas, colWidths=[ancho * 0.42, ancho * 0.08, ancho * 0.18, ancho * 0.12, ancho * 0.2], repeatRows=1)
     td.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), MARINO), ("LINEBELOW", (0, 1), (-1, -1), 0.4, CREMA_300),
                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))

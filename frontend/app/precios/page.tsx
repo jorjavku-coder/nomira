@@ -33,6 +33,8 @@ export default function Precios() {
       .catch((e) => { if (e.status === 404) setOculto(true); else setError(e.message); });
   }, []);
   const paquete = cat?.paquetes.find((p: any) => p.id === paq);
+  const pctAnual = Number(cat?.descuento_anual_pct || 0);
+  const factor = per === "anual" && pctAnual > 0 ? 1 - pctAnual / 100 : 1;
   const entrada = useMemo(() => ({ paquete_id: paq, modulos: mods, periodicidad: per, usuarios_extra: usuarios, cupon: cuponAplicado || null }), [paq, mods, per, usuarios, cuponAplicado]);
   useEffect(() => {
     if (!paq || !mods.length) { setCalc(null); return; }
@@ -56,14 +58,18 @@ export default function Precios() {
         <div className="space-y-6">
           {cat.periodicidades.length > 1 && <div className="flex w-fit rounded-xl bg-white p-1 ring-1 ring-crema-300" role="radiogroup" aria-label="Forma de pago">
             {cat.periodicidades.map((p: any) => <button key={p.clave} role="radio" aria-checked={per === p.clave} onClick={() => setPer(p.clave)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold ${per === p.clave ? "bg-marino text-white" : "text-slate-600"}`}>Pago {p.nombre.toLowerCase()}</button>)}</div>}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${per === p.clave ? "bg-marino text-white" : "text-slate-600"}`}>Pago {p.nombre.toLowerCase()}
+              {p.clave === "anual" && pctAnual > 0 && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${per === p.clave ? "bg-turquesa text-white" : "bg-emerald-100 text-emerald-800"}`}>−{pctAnual}%</span>}</button>)}</div>}
+          {per === "anual" && pctAnual > 0 && <p className="-mt-3 text-sm font-semibold text-emerald-700">Pagando el año por adelantado ahorra {pctAnual}% en su suscripción.</p>}
 
           <section aria-labelledby="t-paq"><h2 id="t-paq" className="text-lg font-bold text-marino">1. Elija su paquete</h2>
             <div className={`mt-3 grid gap-3 sm:grid-cols-2 ${cat.paquetes.length === 3 ? "xl:grid-cols-3" : ""}`}>{cat.paquetes.map((p: any) => (
               <button key={p.id} onClick={() => setPaq(p.id)} aria-pressed={paq === p.id}
                 className={`tarjeta relative p-5 text-left transition ${paq === p.id ? "ring-2 ring-turquesa" : "hover:-translate-y-0.5"}`}>
                 <p className="font-bold text-marino">{p.nombre}</p>
-                <p className="mt-1"><span className="font-marca text-3xl font-extrabold text-marino">{entero(p.precio_mensual)}</span><span className="text-sm text-slate-500"> /mes + IVA</span></p>
+                <p className="mt-1">{factor < 1 && <span className="mr-1.5 text-base text-slate-400 line-through">{entero(p.precio_mensual)}</span>}
+                  <span className="font-marca text-3xl font-extrabold text-marino">{mxn((Number(p.precio_mensual) * factor).toFixed(2)).replace(/\.00$/, "")}</span><span className="text-sm text-slate-500"> /mes + IVA</span></p>
+                {factor < 1 && <p className="text-xs font-semibold text-emerald-700">pagando anual</p>}
                 <ul className="mt-3 space-y-1 text-sm text-slate-600">
                   <li>✓ {p.modulos_incluidos} {p.modulos_incluidos === 1 ? "módulo incluido" : "módulos incluidos"}</li>
                   <li>✓ {p.usuarios} usuarios</li><li>✓ {p.almacenamiento_gb} GB de almacenamiento</li>
@@ -78,7 +84,7 @@ export default function Precios() {
               return <label key={x.clave} className={`tarjeta flex cursor-pointer items-start gap-3 p-4 transition ${sel ? "ring-2 ring-turquesa" : ""}`}>
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-turquesa" checked={sel} onChange={() => alternar(x.clave)} />
                 <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><b className="text-marino">{x.nombre}</b>
-                  <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{inc ? "Incluido" : `+${entero(x.precio_adicional)}/mes`}</span></span>
+                  <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{inc ? "Incluido" : `+${mxn((Number(x.precio_adicional) * factor).toFixed(2)).replace(/\.00$/, "")}/mes`}</span></span>
                   {x.descripcion && <span className="mt-0.5 block text-xs text-slate-500">{x.descripcion}</span>}</span></label>;
             })}</div></section>
 
@@ -96,13 +102,14 @@ export default function Precios() {
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">🛒 Su plan</p>
             {!mods.length ? <p className="text-sm text-slate-500">Marque al menos un módulo para ver el total.</p> : calc ? <>
               <ul className="space-y-1.5 text-sm">{calc.lineas.map((l: any, k: number) => (
-                <li key={k} className="flex justify-between gap-3"><span className="text-slate-700">{l.concepto}{l.cantidad > 1 ? ` × ${l.cantidad}` : ""}</span><span className="tabular-nums text-slate-700">{mxn(l.importe)}</span></li>))}</ul>
+                <li key={k} className={`flex justify-between gap-3 ${Number(l.importe) < 0 ? "font-semibold text-emerald-700" : "text-slate-700"}`}><span>{l.concepto}{l.cantidad > 1 ? ` × ${l.cantidad}` : ""}</span><span className="tabular-nums">{Number(l.importe) < 0 ? `−${mxn((-Number(l.importe)).toFixed(2))}` : mxn(l.importe)}</span></li>))}</ul>
               <dl className="space-y-1 border-t border-crema-300 pt-3 text-sm">
                 {calc.cupon && <div className="flex justify-between text-emerald-700"><dt>Cupón {calc.cupon.codigo}</dt><dd className="tabular-nums">−{mxn(calc.cupon.importe)}</dd></div>}
                 <div className="flex justify-between"><dt className="text-slate-500">Subtotal</dt><dd className="tabular-nums">{mxn(calc.base_iva)}</dd></div>
                 <div className="flex justify-between"><dt className="text-slate-500">IVA {Number(calc.iva_pct)}%</dt><dd className="tabular-nums">{mxn(calc.iva)}</dd></div></dl>
               <div><p className="text-xs text-slate-500">Total {calc.periodicidad.meses === 1 ? "al mes" : `por ${calc.periodicidad.meses} meses`}</p>
-                <p className="font-marca text-4xl font-extrabold text-marino" data-prueba="total">{mxn(calc.total)}</p></div>
+                <p className="font-marca text-4xl font-extrabold text-marino" data-prueba="total">{mxn(calc.total)}</p>
+                {calc.periodicidad.meses > 1 && <p className="text-xs text-slate-500">Equivale a {mxn(String((Number(calc.total) / calc.periodicidad.meses).toFixed(2)))} al mes con IVA{calc.descuento_anual ? `; ahorra ${mxn((Number(calc.descuento_anual.importe) * (1 + Number(calc.iva_pct) / 100)).toFixed(2))} en el año` : ""}.</p>}</div>
             </> : <p className="text-sm text-slate-500">Calculando…</p>}
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
             <div className="flex gap-2"><input className="campo" placeholder="Cupón (opcional)" aria-label="Cupón" value={cupon} onChange={(e) => setCupon(e.target.value.toUpperCase())} />

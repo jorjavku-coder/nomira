@@ -75,7 +75,7 @@ CAMPOS_CONFIG = ("nombre_comercial", "razon_social", "rfc", "domicilio", "correo
 def config_dict(c: m.CmConfig) -> dict:
     d = {k: getattr(c, k) for k in CAMPOS_CONFIG}
     d.update({"iva_pct": _txt(c.iva_pct), "vigencia_dias": c.vigencia_dias, "descuento_maximo_pct": _txt(c.descuento_maximo_pct),
-              "periodicidades": cm.periodicidades_habilitadas(c), "mb_promedio_por_asunto": c.mb_promedio_por_asunto,
+              "descuento_anual_pct": _txt(c.descuento_anual_pct or 0), "periodicidades": cm.periodicidades_habilitadas(c), "mb_promedio_por_asunto": c.mb_promedio_por_asunto,
               "aceptacion_en_linea": c.aceptacion_en_linea, "registro_prueba": c.registro_prueba, "precios_publicos": c.precios_publicos, "pago_tarjeta": c.pago_tarjeta,
               "spei_habilitado": c.spei_habilitado, "otro_habilitado": c.otro_habilitado,
               "actualizado_en": _iso(c.actualizado_en)})
@@ -123,6 +123,7 @@ class ConfigIn(BaseModel):
     iva_pct: Decimal = Field(Decimal("16"), ge=0, le=30)
     vigencia_dias: int = Field(15, ge=1, le=120)
     descuento_maximo_pct: Decimal = Field(Decimal("20"), ge=0, le=100)
+    descuento_anual_pct: Decimal = Field(Decimal("0"), ge=0, le=60)
     periodicidades: list[str] = ["mensual", "anual"]
     condiciones: str | None = Field(None, max_length=6000)
     instrucciones_contratar: str | None = Field(None, max_length=3000)
@@ -162,7 +163,7 @@ def guardar_config(d: ConfigIn, request: Request, a: m.AdminPlataforma = Depends
     pers = [p for p in dict.fromkeys(datos["periodicidades"]) if p in cm.PERIODICIDADES]
     if not pers:
         raise HTTPException(422, "Habilite al menos una periodicidad.")
-    antes = {k: getattr(c, k) for k in ("spei_clabe", "spei_banco", "spei_titular", "iva_pct", "descuento_maximo_pct", "precios_publicos")}
+    antes = {k: getattr(c, k) for k in ("spei_clabe", "spei_banco", "spei_titular", "iva_pct", "descuento_maximo_pct", "descuento_anual_pct", "precios_publicos")}
     for k, v in datos.items():
         if k == "periodicidades":
             v = pers
