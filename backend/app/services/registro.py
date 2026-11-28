@@ -109,30 +109,17 @@ def telefono_valido(tel: str | None) -> str:
 
 
 def enviar_codigo_registro(db: Session, email: str, nombre: str, tel: str | None, codigo: str) -> str:
-    """Manda el código de alta al celular: por WhatsApp si el de Nomira está conectado; si no (o si falla), por SMS
-    (Twilio); y si tampoco, por correo. Devuelve el canal usado: «whatsapp», «sms» o «correo»."""
-    from . import sms, whatsapp_nomira
-    log = logging.getLogger("nomira.registro")
+    """Manda el código de alta por WhatsApp al celular si el WhatsApp de Nomira está conectado; si no (o si falla),
+    por correo. Devuelve el canal usado: «whatsapp» o «correo»."""
+    from . import whatsapp_nomira
     if tel and whatsapp_nomira.configurado():
         try:
             whatsapp_nomira.enviar_codigo(tel, codigo)
             return "whatsapp"
         except whatsapp_nomira.WaNomiraError as e:
-            log.warning("Código por WhatsApp no enviado (%s); se intenta otro canal.", type(e).__name__)
-    if tel and sms.configurado():
-        try:
-            sms.codigo(tel, codigo, MINUTOS_CODIGO)
-            return "sms"
-        except sms.SmsError as e:
-            log.warning("Código por SMS no enviado (%s); se usa el correo.", type(e).__name__)
+            logging.getLogger("nomira.registro").warning("Código por WhatsApp no enviado (%s); se usa el correo.", type(e).__name__)
     enviar_codigo(db, email, nombre, codigo, "registro")
     return "correo"
-
-
-def canal_codigo() -> str:
-    """Por dónde llegará el código del registro (para avisarlo antes de enviarlo)."""
-    from . import sms, whatsapp_nomira
-    return "whatsapp" if whatsapp_nomira.configurado() else "sms" if sms.configurado() else "correo"
 
 
 def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, hash_contrasena: str, elegidos: list[str],
