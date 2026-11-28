@@ -259,8 +259,7 @@ def registro_google(d: RegistroGoogleIn, request: Request, db: Session = Depends
     tel = rg.telefono_valido(_texto(d.telefono, 40))
     if db.scalar(select(m.Usuario.id).where(m.Usuario.google_sub == g["sub"])):
         raise HTTPException(409, "Esa cuenta de Google ya tiene acceso. Inicie sesión.")
-    from ..services import whatsapp_nomira
-    if whatsapp_nomira.configurado():  # el correo ya lo confirmó Google; el celular se confirma con un código por WhatsApp
+    if rg.canal_codigo() != "correo":  # el correo ya lo confirmó Google; el celular se confirma con un código (WhatsApp o SMS)
         datos = {"org": _texto(d.organizacion, 200), "nombre": _texto(d.nombre, 200) or g["nombre"], "email": g["email"], "tel": tel,
                  "hc": rg.SIN_CONTRASENA, "mods": rg.validar_modulos(d.modulos), "wa": bool(d.acepta_whatsapp),
                  "inv": (d.invitacion or "")[:12] or None, "g": g["sub"]}
