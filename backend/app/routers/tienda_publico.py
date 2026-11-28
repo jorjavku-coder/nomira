@@ -64,7 +64,7 @@ def catalogo(db: Session = Depends(get_db)):
         "almacenamiento": {"precio": cm.txt(precios["almacenamiento"].precio_mensual), "gb": precios["almacenamiento"].unidad_gb}
         if "almacenamiento" in precios else None,
         "periodicidades": [{"clave": k, "nombre": cm.PERIODICIDADES[k][0], "meses": cm.PERIODICIDADES[k][1]} for k in cm.periodicidades_habilitadas(c)],
-        "iva_pct": cm.txt(c.iva_pct), "formas_pago": [f["nombre"] for f in cm.formas_pago(c)], "vigencia_dias": c.vigencia_dias,
+        "iva_pct": cm.txt(c.iva_pct), "descuento_anual_pct": cm.txt(c.descuento_anual_pct or 0), "formas_pago": [f["nombre"] for f in cm.formas_pago(c)], "vigencia_dias": c.vigencia_dias,
     }
     db.commit()
     return datos

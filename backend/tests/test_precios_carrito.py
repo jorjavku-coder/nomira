@@ -74,3 +74,21 @@ def test_sin_correo_igual_entrega_el_enlace(cliente):
     r = cliente.post("/api/precios/cotizar", json={"paquete_id": paquete_id(cliente), "modulos": ["agenda"], "contacto": "Ana", "despacho": "Desp",
                                                    "email": "ana@desp.test", "acepto": True}).json()
     assert r["correo_enviado"] is False and r["url"]
+
+
+def test_descuento_por_pago_anual(cliente):
+    publicar()
+    with SessionLocal() as db:
+        c = cm.config(db)
+        c.descuento_anual_pct, c.periodicidades = 25, ["mensual", "anual"]
+        db.commit()
+    assert cliente.get("/api/precios").json()["descuento_anual_pct"] == "25.00"
+    pid = paquete_id(cliente)
+    men = cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["agenda"]}).json()
+    anu = cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["agenda"], "periodicidad": "anual"}).json()
+    from decimal import Decimal as D
+    bruto = D(men["recurrente"]) * 12
+    assert anu["descuento_anual"]["pct"] == "25.00" and D(anu["descuento_anual"]["importe"]) == (bruto * D("0.25")).quantize(D("0.01"))
+    assert D(anu["subtotal"]) == bruto - D(anu["descuento_anual"]["importe"])
+    assert any(l["tipo"] == "descuento_periodo" and D(l["importe"]) < 0 for l in anu["lineas"])
+    assert men["descuento_anual"] is None

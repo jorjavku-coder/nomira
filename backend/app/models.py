@@ -1357,6 +1357,7 @@ class CmConfig(Base):
     iva_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("16"))
     vigencia_dias: Mapped[int] = mapped_column(Integer, default=15)
     descuento_maximo_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("20"))
+    descuento_anual_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("0"))  # automático al pagar un año por adelantado
     periodicidades: Mapped[list | None] = mapped_column(JSON)  # claves habilitadas: mensual | semestral | anual
     condiciones: Mapped[str | None] = mapped_column(Text)  # condiciones comerciales generales
     instrucciones_contratar: Mapped[str | None] = mapped_column(Text)
