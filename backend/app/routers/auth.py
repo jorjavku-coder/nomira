@@ -12,7 +12,7 @@ from ..db import get_db
 from ..deps import auditar, ip_cliente, solo_admin, usuario_actual
 from ..freno import FrenoAcceso
 from ..models import ahora
-from ..services import whatsapp_nomira, dos_pasos, fotos, modulos
+from ..services import dos_pasos, fotos, modulos
 from ..services import registro as rg
 from ..security import ROLES, crear_token, gastar_tiempo_de_verificacion, hash_contrasena, verificar_contrasena
 
@@ -173,7 +173,7 @@ def publico(db: Session = Depends(get_db)):
             "precio_desde": desde, "google": bool(ajustes().google_client_id and ajustes().google_client_secret),
             "modulos_prueba": [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"]} for k, v in modulos.MODULOS.items()],
             "max_modulos_prueba": rg.MAX_MODULOS, "precios": bool(c and c.precios_publicos == "completos"),
-            "codigo_whatsapp": whatsapp_nomira.configurado()}
+            "codigo_canal": rg.canal_codigo()}
 
 
 @router.get("/auth/yo")

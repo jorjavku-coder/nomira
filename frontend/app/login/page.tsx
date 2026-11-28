@@ -135,12 +135,12 @@ export default function Login() {
     });
   };
   function codigoEnviado(r: any) {
-    const wa = r.canal === "whatsapp";
-    setReto(r.reto); setEnvio({ canal: r.canal, destino: wa ? r.telefono : r.email }); setModo("codigo");
-    setOk(wa ? `Le enviamos un código de 6 dígitos por WhatsApp al ${r.telefono}.` : `Le enviamos un código de 6 dígitos a ${r.email}. Revise también su carpeta de spam.`);
+    const cel = r.canal === "whatsapp" || r.canal === "sms";
+    setReto(r.reto); setEnvio({ canal: r.canal, destino: cel ? r.telefono : r.email }); setModo("codigo");
+    setOk(cel ? `Le enviamos un código de 6 dígitos por ${r.canal === "sms" ? "SMS" : "WhatsApp"} al ${r.telefono}.` : `Le enviamos un código de 6 dígitos a ${r.email}. Revise también su carpeta de spam.`);
   }
   const verificar = (e: React.FormEvent) => { e.preventDefault(); hacer(async () => listo(await api.post("/auth/registro/verificar", { reto, codigo }))); };
-  const reenviar = () => hacer(async () => { const r = await api.post("/auth/registro/reenviar", { reto }); setReto(r.reto); setEnvio({ canal: r.canal, destino: r.canal === "whatsapp" ? r.telefono : r.email }); setOk(r.canal === "whatsapp" ? "Le enviamos un código nuevo por WhatsApp." : "Le enviamos un código nuevo a su correo."); });
+  const reenviar = () => hacer(async () => { const r = await api.post("/auth/registro/reenviar", { reto }); setReto(r.reto); setEnvio({ canal: r.canal, destino: r.canal === "correo" ? r.email : r.telefono }); setOk(r.canal === "whatsapp" ? "Le enviamos un código nuevo por WhatsApp." : r.canal === "sms" ? "Le enviamos un código nuevo por SMS." : "Le enviamos un código nuevo a su correo."); });
   const registrarGoogle = (e: React.FormEvent) => {
     e.preventDefault();
     hacer(async () => {
@@ -236,12 +236,12 @@ export default function Login() {
             <Acepto valor={acepto} onCambio={setAcepto} />
             {avisos}
             <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Un momento…" : "Crear mi cuenta gratis"}</button>
-            <p className="text-center text-xs text-slate-500">{pub?.codigo_whatsapp ? "Le enviaremos un código por WhatsApp para activar su prueba." : "Le enviaremos un código a su correo para activar su prueba."}</p>
+            <p className="text-center text-xs text-slate-500">{pub?.codigo_canal === "whatsapp" ? "Le enviaremos un código por WhatsApp para activar su prueba." : pub?.codigo_canal === "sms" ? "Le enviaremos un código por SMS a su celular para activar su prueba." : "Le enviaremos un código a su correo para activar su prueba."}</p>
           </form>}
 
           {modo === "codigo" && <form onSubmit={verificar} className="space-y-4">
-            <div><h2 className="text-2xl font-bold text-marino">{envio?.canal === "whatsapp" ? "Revise su WhatsApp" : "Confirme su correo"}</h2>
-              <p className="mt-1 text-sm text-slate-500">Escriba el código de 6 dígitos que le enviamos {envio?.canal === "whatsapp" ? "por WhatsApp al" : "a"} <b>{envio?.destino || f.email}</b>.</p></div>
+            <div><h2 className="text-2xl font-bold text-marino">{envio?.canal === "whatsapp" ? "Revise su WhatsApp" : envio?.canal === "sms" ? "Revise sus mensajes (SMS)" : "Confirme su correo"}</h2>
+              <p className="mt-1 text-sm text-slate-500">Escriba el código de 6 dígitos que le enviamos {envio?.canal === "whatsapp" ? "por WhatsApp al" : envio?.canal === "sms" ? "por SMS al" : "a"} <b>{envio?.destino || f.email}</b>.</p></div>
             {campoCodigo}
             {avisos}
             <button className="btn-turquesa w-full py-2.5" disabled={cargando || codigo.length !== 6}>{cargando ? "Creando su cuenta…" : "Confirmar y empezar"}</button>
