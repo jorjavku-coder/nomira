@@ -1,16 +1,29 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
 import SitioPublico from "@/components/SitioPublico";
+import { BASE, catalogo, faq, grafo, organizacion, precioMinimo, software } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Nomira — Software para despachos de abogados y notarías en México",
-  description: "Liquidaciones LFT, agenda con revisión de estrados, portal para su cliente, cobranza, nómina, evidencia, AFORE, prospectos y escrituración para notarías. Contrate solo los módulos que necesita.",
-  openGraph: {
-    title: "Nomira — Cada prestación, en claro",
-    description: "Software para despachos y notarías: liquidaciones, agenda, estrados, portal del cliente y más.",
-    type: "website", locale: "es_MX", siteName: "Nomira",
-  },
-};
+export const revalidate = 3600;
 
-export default function Inicio() {
-  return <SitioPublico />;
+export async function generateMetadata(): Promise<Metadata> {
+  const min = precioMinimo(await catalogo());
+  const desde = min ? ` Desde $${min.toLocaleString("es-MX")} al mes + IVA, prueba gratis de 3 días.` : " Prueba gratis de 3 días.";
+  return {
+    title: "Nomira — Software para despachos de abogados y notarías en México",
+    description: "Agenda con días hábiles, liquidaciones LFT, tesis del SJF, clientes y cobranza, portal para su cliente, AFORE y escrituración. Contrate solo los módulos que necesita." + desde,
+    alternates: { canonical: "/" },
+    openGraph: { title: "Nomira — Software para despachos de abogados en México", description: "Toda su práctica en un solo lugar." + desde,
+      type: "website", locale: "es_MX", siteName: "Nomira", url: BASE },
+  };
+}
+
+export default async function Inicio() {
+  const c = await catalogo();
+  return (
+    <>
+      <JsonLd datos={grafo(organizacion(), { "@type": "WebSite", "@id": `${BASE}/#sitio`, url: BASE, name: "Nomira", inLanguage: "es-MX",
+        publisher: { "@id": `${BASE}/#organizacion` } }, software(c), faq())} />
+      <SitioPublico />
+    </>
+  );
 }

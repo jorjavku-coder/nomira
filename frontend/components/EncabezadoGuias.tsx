@@ -1,0 +1,11 @@
+import Link from "next/link";
+import Logo from "@/components/Logo";
+
+/** Encabezado de las guías públicas. */
+export default function Encabezado() {
+  return (
+    <header className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4"><Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
+      <nav className="flex items-center gap-4 text-sm"><Link href="/precios" className="font-semibold text-marino hover:underline">Precios</Link>
+        <Link href="/login?registro=1" className="btn-turquesa px-4 py-2 text-sm">Probar gratis</Link></nav></header>
+  );
+}
