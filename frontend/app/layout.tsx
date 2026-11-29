@@ -6,7 +6,11 @@ import IndicadorCarga from "@/components/CargaNomira";
 import { RegistrarApp } from "@/components/AppInstalable";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://nomirasoft.com"),
   title: "Nomira — Cada prestación, en claro",
+  keywords: ["software para abogados", "software jurídico México", "software para despachos", "calculadora de finiquito",
+    "días hábiles", "tesis SCJN", "portal para clientes de abogados", "software para notarías", "Nomira"],
+  twitter: { card: "summary_large_image" },
   description: "Software para despachos jurídicos en México: agenda, clientes, cálculos laborales, tesis y portal para sus clientes.",
   applicationName: "Nomira",
   appleWebApp: { capable: true, title: "Nomira", statusBarStyle: "default" },
