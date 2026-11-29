@@ -92,3 +92,52 @@ export function AsistenteAsunto({ asunto }: { asunto: { id: number } }) {
     </section>
   );
 }
+
+/** Estimación de ISR y lo que recibiría la persona. */
+export function Neto({ r }: { r: any }) {
+  const i = r?.isr;
+  if (!i) return null;
+  return (
+    <section className="rounded-2xl bg-marino p-4 text-white">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-xs font-bold uppercase tracking-wider text-turquesa-200">Recibiría (estimado, después de ISR)</p>
+        <p className="text-2xl font-black" data-prueba="neto">{mxn(i.neto)}</p>
+      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-white/80">
+        <dt>Exento de ISR</dt><dd className="text-right">{mxn(i.exento)}</dd>
+        <dt>Gravado</dt><dd className="text-right">{mxn(i.gravado)}</dd>
+        <dt className="font-semibold text-white">Retención estimada</dt><dd className="text-right font-semibold text-white">− {mxn(i.retencion)}</dd>
+      </dl>
+      <details className="mt-2 text-xs text-white/80">
+        <summary className="cursor-pointer font-semibold text-turquesa-200">Ver cómo se estimó</summary>
+        <ul className="mt-1 space-y-1">{i.detalle.map((x: any) => (
+          <li key={x.concepto}><span className="font-semibold text-white">{x.concepto}: {mxn(x.importe)}</span><br />{x.operacion} · {x.fundamento}</li>))}</ul>
+        <p className="mt-1 text-white/60">{i.nota}</p>
+      </details>
+    </section>
+  );
+}
+
+/** Comparativo: cuánto daría el mismo caso según cómo terminó la relación. */
+export function Escenarios({ r, onElegir }: { r: any; onElegir?: (causa: string, veinte: boolean | null) => void }) {
+  const xs: any[] = r?.escenarios;
+  if (!xs?.length) return null;
+  const max = Math.max(...xs.map((x) => Number(x.total)), 1);
+  return (
+    <section>
+      <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-turquesa-700">Compare escenarios</h3>
+      <ul className="space-y-1.5">{xs.map((x) => (
+        <li key={x.nombre}>
+          <button type="button" disabled={!onElegir || x.actual} onClick={() => onElegir?.(x.causa, x.veinte_dias)}
+            className={`w-full rounded-xl p-2 text-left text-xs ring-1 ${x.actual ? "bg-turquesa-50 ring-turquesa" : "bg-white ring-crema-300 hover:ring-turquesa"}`}>
+            <span className="flex items-baseline justify-between gap-2"><span className="font-semibold text-slate-700">{x.nombre}{x.actual && " · actual"}</span>
+              <span className="whitespace-nowrap font-mono font-bold text-marino">{mxn(x.total)}</span></span>
+            <span className="mt-1 block h-1.5 rounded-full bg-crema-200"><span className="block h-1.5 rounded-full bg-turquesa" style={{ width: `${(Number(x.total) / max) * 100}%` }} /></span>
+          </button></li>))}</ul>
+      <p className="mt-1 text-[11px] text-slate-500">Mismos datos, distinta forma de terminación. Los escenarios con despido incluyen salarios caídos a la fecha de cálculo.</p>
+    </section>
+  );
+}
+
+/** Convierte un sueldo semanal, quincenal o mensual a diario (LFT art. 89: mensual ÷ 30). */
+export const DIVISOR_SALARIO: Record<string, number> = { diario: 1, semanal: 7, quincenal: 15, mensual: 30 };

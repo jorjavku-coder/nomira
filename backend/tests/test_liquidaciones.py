@@ -146,3 +146,71 @@ def test_calculadora_publica(cliente):
     assert r.status_code == 200 and r.json()["total"] == "7684.93"
     assert cliente.post("/api/publico/finiquito", json={**DATOS, "otros": [{"concepto": "PTU", "importe": "1"}]}).status_code == 422
     assert cliente.post("/api/publico/finiquito", json={**DATOS, "fecha_baja": "2019-01-01"}).status_code == 422
+
+
+# ---- mejoras 2026: ISR, salario variable, vacaciones del último año, piso de la prima, escenarios y plazos
+from datetime import date as _date
+from decimal import Decimal as _D
+
+from app.services.liquidacion import motor as _m
+
+
+def _caso(**kw):
+    base = dict(fecha_ingreso=_date(2019, 3, 1), fecha_baja=_date(2026, 10, 15), causa="despido_injustificado", salario_diario=_D("600"))
+    base.update(kw)
+    return _m.calcular(_m.Datos(**base), _date(2026, 11, 29))
+
+
+def _imp(r, clave):
+    return next(_D(c["importe"]) for s in r["secciones"] for c in s["conceptos"] if c["clave"] == clave)
+
+
+def test_isr_exenciones_y_neto():
+    r = _caso()
+    i = r["isr"]
+    assert i["uma"] == "117.31"
+    # 90 UMA × 8 años (7 completos + fracción mayor a 6 meses)
+    assert any(x["importe"] == "84463.20" for x in i["detalle"])
+    assert _D(i["neto"]) == _D(r["total"]) - _D(i["retencion"])
+    assert _D(i["retencion"]) > 0
+
+
+def test_tarifa_isr_2026():
+    assert _m.isr_mensual(_D("18240"), 2026) == _D("2007.72")  # 1856.84 + (18240 − 17533.65) × 21.36 %
+    assert _m.isr_mensual(_D("10000"), 2025) == _D("770.90")  # 371.83 + (10000 − 6332.06) × 10.88 %
+
+
+def test_variables_integran_el_salario():
+    sin = _caso()
+    con = _caso(percepciones_variables=_D("3000"))
+    assert _D(con["salarios"]["integrado"]) - _D(sin["salarios"]["integrado"]) == _D("100.00")
+
+
+def test_vacaciones_del_ultimo_anio():
+    sin = _caso()
+    con = _caso(vacaciones_ultimo_anio=True)
+    assert _imp(con, "vacaciones") - _imp(sin, "vacaciones") == _D("13200.00")  # 22 días del año 7 × 600
+
+
+def test_prima_antiguedad_nunca_menor_al_minimo():
+    r = _caso(salario_diario=_D("200"), causa="despido_justificado", calcular_isr=False)
+    assert "salario mínimo (art. 485)" in next(c["operacion"] for s in r["secciones"] for c in s["conceptos"] if c["clave"] == "prima_antiguedad")
+
+
+def test_escenarios_y_plazo():
+    r = _caso(con_escenarios=True)
+    totales = {(e["causa"], e["veinte_dias"]): _D(e["total"]) for e in r["escenarios"]}
+    assert totales[("renuncia", None)] < totales[("despido_injustificado", False)] < totales[("despido_injustificado", True)]
+    assert sum(e["actual"] for e in r["escenarios"]) == 1
+    assert any("15/12/2026" in a for a in r["avisos"])
+    vencido = _caso(fecha_baja=_date(2026, 6, 1))
+    assert any(a.startswith("Atención: el plazo de 2 meses") for a in vencido["avisos"])
+
+
+def test_publica_acepta_nuevos_campos(cliente):
+    r = cliente.post("/api/publico/finiquito", json={"fecha_ingreso": "2020-01-10", "fecha_baja": "2026-09-30", "causa": "renuncia",
+                                                     "salario_diario": "450", "percepciones_variables": "1500", "vacaciones_ultimo_anio": True,
+                                                     "con_escenarios": True})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["isr"]["neto"] and len(j["escenarios"]) == 4

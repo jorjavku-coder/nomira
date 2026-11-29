@@ -58,6 +58,10 @@ class DatosIn(BaseModel):
     incluir_20_dias: bool | None = None
     incluir_salarios_caidos: bool | None = None
     tipo_jornada: Literal["diurna", "mixta", "nocturna"] = "diurna"
+    percepciones_variables: Monto = Decimal("0")
+    vacaciones_ultimo_anio: bool = False
+    calcular_isr: bool = True
+    con_escenarios: bool = False
     horas_extra: list[PeriodoExtraIn] = Field(default_factory=list, max_length=40)
     otros: list[OtroIn] = Field(default_factory=list, max_length=30)
 
