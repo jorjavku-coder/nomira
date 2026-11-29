@@ -282,7 +282,7 @@ async def stripe_webhook(request: Request, stripe_signature: str | None = Header
                 p.fecha_pago = cm.ahora().date()
                 v = cm.version(db, c, p.version)
                 cm.evento(db, c, "pago_registrado", actor="stripe", version_num=p.version,
-                          detalle={"metodo": "tarjeta", "monto": cm.txt(p.monto), "modo": "real" if real else "prueba"})
+                          detalle={"metodo": "stripe", "monto": cm.txt(p.monto), "modo": "real" if real else "prueba"})
                 _aplicar_pagos(db, c, v, actor="stripe")
         if p is None and obj.get("payment_status") == "paid":
             tipo = (obj.get("metadata") or {}).get("tipo")

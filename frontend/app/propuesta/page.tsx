@@ -71,7 +71,7 @@ export default function Propuesta() {
             <Contacto c={p.contacto} />
           </div>)}
         {p?.disponible && c && <>
-          {pago === "procesando" && !p.pagada && <Nota tipo="info">Estamos esperando la confirmación de su pago con tarjeta. Puede tardar unos minutos; recargue esta página más tarde.</Nota>}
+          {pago === "procesando" && !p.pagada && <Nota tipo="info">Estamos esperando la confirmación de su pago. Con tarjeta suele tardar unos minutos; si eligió OXXO, se confirma cuando pague la ficha en tienda (puede tardar hasta el siguiente día hábil). Recargue esta página más tarde.</Nota>}
           {pago === "cancelado" && !p.pagada && p.estado !== "pagada" && <Nota tipo="alerta">El pago con tarjeta no se completó. Puede intentarlo de nuevo.</Nota>}
           {p.pagada && <Nota tipo="ok"><b>Pago confirmado.</b> Gracias. El equipo de Nomira se pondrá en contacto para activar su cuenta.</Nota>}
           {p.estado === "aceptada" && !p.pagada && <Nota tipo="ok">Registramos su aceptación de la versión {p.version}{p.aceptada_en ? ` el ${fechaHora(p.aceptada_en)}` : ""}.</Nota>}
@@ -167,7 +167,7 @@ export default function Propuesta() {
                     <dt className="text-slate-500">CLABE</dt><dd className="font-mono">{f.clabe}</dd><dt className="text-slate-500">Referencia</dt><dd>{p.folio}</dd></dl>}
                   <p className="mt-1 text-slate-600">{f.instrucciones}</p>
                   {p.puede_pagar && !p.pagada && f.disponible && (f.clave === "tarjeta"
-                    ? <button className="btn-turquesa mt-3" disabled={ocupado} onClick={async () => { const r = await accion(() => llamar("/pagar", token!, { metodo: "tarjeta" })); if (r?.url) window.location.href = r.url; }}>Pagar con tarjeta</button>
+                    ? <button className="btn-turquesa mt-3" disabled={ocupado} onClick={async () => { const r = await accion(() => llamar("/pagar", token!, { metodo: "tarjeta" })); if (r?.url) window.location.href = r.url; }}>Pagar con tarjeta u OXXO</button>
                     : <button className="btn-sec mt-3" disabled={ocupado} onClick={async () => { const r = await accion(() => llamar("/pagar", token!, { metodo: f.clave })); if (r) { setOk(r.mensaje); setP({ ...p, estado: "pendiente_pago" }); } }}>Pagaré por este medio</button>)}
                 </div>))}
             </div>
