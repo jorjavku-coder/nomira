@@ -4,6 +4,7 @@ import "@fontsource-variable/montserrat";
 import "./globals.css";
 import IndicadorCarga from "@/components/CargaNomira";
 import { RegistrarApp } from "@/components/AppInstalable";
+import ChatAyuda from "@/components/ChatAyuda";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://nomirasoft.com"),
@@ -23,7 +24,7 @@ export const viewport: Viewport = { themeColor: "#0F263C", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-MX">
-      <body>{children}<IndicadorCarga /><RegistrarApp /></body>
+      <body>{children}<IndicadorCarga /><RegistrarApp /><ChatAyuda /></body>
     </html>
   );
 }

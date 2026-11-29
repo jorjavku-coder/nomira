@@ -68,6 +68,9 @@ def _limpiar():
     from app.routers import crecimiento_publico
     crecimiento_publico._casos_ip._eventos.clear()
     crecimiento_publico._consultas_ip._eventos.clear()
+    from app.routers import chat_ventas
+    chat_ventas._por_ip._eventos.clear()
+    chat_ventas._global._eventos.clear()
     from app.routers import comercial_publico
     comercial_publico._ver_ip._eventos.clear()
     comercial_publico._accion_ip._eventos.clear()

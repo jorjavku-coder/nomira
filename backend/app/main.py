@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, chat_ventas, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -220,6 +220,7 @@ app.include_router(cupones.router)  # cupones: ver todo el equipo; gestionar sup
 app.include_router(ventas.router)  # CRM de Nomira: todo el equipo del panel
 app.include_router(plataforma_academia.router)  # solo superadministrador (dependencia en el propio router)
 app.include_router(comercial_publico.router)
+app.include_router(chat_ventas.router)  # chat de ayuda del sitio público (sin sesión)
 
 
 @app.get("/api/salud")
