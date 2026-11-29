@@ -146,7 +146,7 @@ def formas_pago(c: m.CmConfig) -> list[dict]:
     """Solo las formas de pago habilitadas Y completas. Sin datos, la opción no aparece."""
     res = []
     if c.pago_tarjeta and stripe_estado()["conectado"]:
-        res.append({"clave": "tarjeta", "nombre": "Tarjeta (pago en línea)", "instrucciones": "Pago seguro procesado por Stripe. Nomira no guarda datos de su tarjeta."})
+        res.append({"clave": "tarjeta", "nombre": "Tarjeta u OXXO (pago en línea)", "instrucciones": "Pago seguro procesado por Stripe: con tarjeta o en efectivo en OXXO (pagos únicos de hasta $10,000; el pago en OXXO se confirma cuando Stripe lo recibe). Nomira no guarda datos de su tarjeta."})
     if c.spei_habilitado and c.spei_banco and c.spei_titular and c.spei_clabe and len(c.spei_clabe) == 18:
         res.append({"clave": "spei", "nombre": "Transferencia SPEI", "banco": c.spei_banco, "titular": c.spei_titular, "clabe": c.spei_clabe,
                     "instrucciones": c.spei_instrucciones or "Use el folio de la cotización como referencia."})
