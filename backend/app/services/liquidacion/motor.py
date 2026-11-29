@@ -13,7 +13,7 @@ Tablas que cambian con el tiempo (aquí, en un solo lugar):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -47,6 +47,27 @@ SALARIOS_MINIMOS: dict[int, tuple[str, str]] = {
 }
 # Año -> (jornada máxima semanal, horas extra pagadas al doble por semana). Antes de 2027: 48 y 9.
 JORNADA_POR_ANIO: dict[int, tuple[int, int]] = {2027: (46, 9), 2028: (44, 10), 2029: (42, 11), 2030: (40, 12)}
+# UMA diaria (INEGI, DOF): rige del 1 de febrero de cada año al 31 de enero del siguiente.
+UMAS: list[tuple[date, str]] = [
+    (date(2023, 2, 1), "103.74"), (date(2024, 2, 1), "108.57"), (date(2025, 2, 1), "113.14"), (date(2026, 2, 1), "117.31"),
+]
+# Tarifa mensual del art. 96 LISR (Anexo 8 RMF): (límite inferior, cuota fija, % sobre excedente).
+TARIFA_2023 = [("0.01", "0", "1.92"), ("746.05", "14.32", "6.40"), ("6332.06", "371.83", "10.88"), ("11128.02", "893.63", "16.00"),
+               ("12935.83", "1182.88", "17.92"), ("15487.72", "1640.18", "21.36"), ("31236.50", "5004.12", "23.52"),
+               ("49233.01", "9236.89", "30.00"), ("93993.91", "22665.17", "32.00"), ("125325.21", "32691.18", "34.00"),
+               ("375975.62", "117912.32", "35.00")]
+TARIFA_2026 = [("0.01", "0", "1.92"), ("844.60", "16.22", "6.40"), ("7168.52", "420.95", "10.88"), ("12598.03", "1011.68", "16.00"),
+               ("14644.65", "1339.14", "17.92"), ("17533.65", "1856.84", "21.36"), ("35362.84", "5665.16", "23.52"),
+               ("55736.69", "10457.09", "30.00"), ("106410.51", "25659.23", "32.00"), ("141880.67", "37009.69", "34.00"),
+               ("425642.00", "133488.54", "35.00")]
+TARIFAS_ISR = {2023: TARIFA_2023, 2024: TARIFA_2023, 2025: TARIFA_2023, 2026: TARIFA_2026}
+DIAS_MES_ISR = Decimal("30.4")
+# Conceptos que la LISR trata como pagos por separación (art. 93 fr. XIII y 95).
+SEPARACION = ("prima_antiguedad", "tres_meses", "veinte_dias", "salarios_caidos", "intereses")
+ESCENARIOS = [("renuncia", None, "Renuncia voluntaria"),
+              ("despido_injustificado", False, "Despido injustificado (3 meses + salarios caídos)"),
+              ("despido_injustificado", True, "Despido injustificado con negativa a reinstalar (+20 días por año)"),
+              ("rescision_trabajador", None, "Rescisión por causa del patrón (art. 51)")]
 REFORMA_VACACIONES = date(2023, 1, 1)
 REFORMA_SALARIOS_CAIDOS = date(2012, 12, 1)
 
@@ -85,6 +106,27 @@ def salario_minimo(anio: int, zona: str) -> tuple[Decimal | None, int | None]:
         g, f = SALARIOS_MINIMOS[ult]
         return Decimal(f if zona == "frontera" else g), ult
     return None, None
+
+
+def uma(al: date) -> Decimal | None:
+    v = None
+    for desde, valor in UMAS:
+        if al >= desde:
+            v = Decimal(valor)
+    return v
+
+
+def isr_mensual(base: Decimal, anio: int) -> Decimal:
+    """ISR del art. 96 sobre una base mensual. Años posteriores a la tabla usan la más reciente."""
+    tarifa = TARIFAS_ISR.get(anio) or TARIFAS_ISR[max(TARIFAS_ISR)]
+    if base <= 0:
+        return CERO
+    fila = tarifa[0]
+    for f in tarifa:
+        if base >= Decimal(f[0]):
+            fila = f
+    li, cuota, pct = (Decimal(x) for x in fila)
+    return r2(cuota + (base - li) * pct / 100)
 
 
 def dias_vacaciones(anio_servicio: int, al: date) -> int:
@@ -142,6 +184,10 @@ class Datos:
     incluir_20_dias: bool | None = None  # None = según la causa
     incluir_salarios_caidos: bool | None = None
     tipo_jornada: str = "diurna"
+    percepciones_variables: Decimal = CERO  # comisiones, bonos u otras percepciones variables de los últimos 30 días (art. 89)
+    vacaciones_ultimo_anio: bool = False  # no disfrutó las vacaciones del último año de servicio cumplido
+    calcular_isr: bool = True
+    con_escenarios: bool = False
     horas_extra: list[PeriodoExtra] = field(default_factory=list)
     otros: list[OtroConcepto] = field(default_factory=list)
 
@@ -179,7 +225,8 @@ def calcular(d: Datos, hoy: date) -> dict:
     vac_actual = dias_vacaciones(completos + 1, d.fecha_baja)
     pv = d.prima_vacacional_pct / Decimal(100)
     factor = Decimal(1) + (d.aguinaldo_dias + Decimal(vac_actual) * pv) / D365
-    sdi_calc = r2(sd * factor + d.otras_prestaciones_diarias)
+    variables_diario = r2(d.percepciones_variables / Decimal(30)) if d.percepciones_variables > 0 else CERO
+    sdi_calc = r2(sd * factor + d.otras_prestaciones_diarias + variables_diario)
     sdi = r2(d.salario_integrado) if d.salario_integrado and d.salario_integrado > 0 else sdi_calc
 
     # ---- salario mínimo y tope de la prima de antigüedad (art. 162, 485 y 486)
@@ -206,12 +253,22 @@ def calcular(d: Datos, hoy: date) -> dict:
         fin.append(_c("aguinaldo", "Aguinaldo proporcional", ag,
                       f"{num(d.aguinaldo_dias)} días × {dias_anio}/365 días trabajados en {d.fecha_baja.year} × {pesos(sd)}", "Art. 87 LFT"))
     prop = Decimal(vac_actual) * Decimal(dias_aniv) / D365
-    vac_dias = max(CERO, prop - d.vacaciones_tomadas_actual) + d.vacaciones_anteriores_dias
+    vac_ultimo = 0
+    if d.vacaciones_ultimo_anio and completos >= 1:
+        vac_ultimo = dias_vacaciones(completos, ult_aniv)
+        # Se gozan dentro de los 6 meses siguientes al aniversario y prescriben un año después (art. 81 y 516).
+        if (d.fecha_baja - ult_aniv).days > 548:
+            avisos.append("Las vacaciones del último año cumplido pueden estar prescritas: pasaron más de 18 meses desde el aniversario (art. 81 y 516).")
+    elif d.vacaciones_ultimo_anio:
+        avisos.append("Aún no cumple su primer año de servicio: no hay vacaciones de un año anterior que sumar.")
+    vac_dias = max(CERO, prop - d.vacaciones_tomadas_actual) + d.vacaciones_anteriores_dias + Decimal(vac_ultimo)
     if vac_dias > 0:
         tabla = "tabla vigente desde 2023" if d.fecha_baja >= REFORMA_VACACIONES else "tabla anterior a 2023"
         partes = [f"{vac_actual} días del año {completos + 1} de servicio × {dias_aniv}/365 ({tabla})"]
         if d.vacaciones_tomadas_actual > 0:
             partes.append(f"− {num(d.vacaciones_tomadas_actual)} ya disfrutados")
+        if vac_ultimo:
+            partes.append(f"+ {vac_ultimo} días del año {completos} de servicio no disfrutados")
         if d.vacaciones_anteriores_dias > 0:
             partes.append(f"+ {num(d.vacaciones_anteriores_dias)} pendientes de periodos anteriores")
         vac = r2(vac_dias * sd)
@@ -226,8 +283,9 @@ def calcular(d: Datos, hoy: date) -> dict:
         avisos.append("La prima de antigüedad no procede: en la separación voluntaria se paga solo con 15 años o más de servicio (art. 162, fr. III).")
     elif sm is not None:
         tope = r2(sm * 2)
-        base = min(sdi, tope)
-        nota = "tope: 2 salarios mínimos" if base == tope and sdi > tope else "salario integrado (no rebasa el tope)"
+        base = max(min(sdi, tope), sm)  # art. 485 y 486: nunca menos del mínimo ni más del doble
+        nota = ("tope: 2 salarios mínimos" if sdi > tope else
+                "se aplica el salario mínimo (art. 485)" if sdi < sm else "salario integrado (no rebasa el tope)")
         ind.append(_c("prima_antiguedad", "Prima de antigüedad", r2(Decimal(12) * anios * base),
                       f"12 días × {num(anios)} años × {pesos(base)} ({nota}; mínimo {pesos(sm)})", "Art. 162, 485 y 486 LFT"))
 
@@ -319,7 +377,33 @@ def calcular(d: Datos, hoy: date) -> dict:
         s["subtotal"] = txt(sum((Decimal(c["importe"]) for c in s["conceptos"]), CERO))
         total += Decimal(s["subtotal"])
     secciones = [s for s in secciones if s["conceptos"]]
-    avisos.append("Estimación con importes brutos, antes de ISR. Revise cada concepto con las constancias del caso.")
+    # ---- plazos para reclamar (prescripción)
+    if d.causa == "despido_injustificado":
+        limite = _sumar_meses(d.fecha_baja, 2)
+        if hoy > limite:
+            avisos.append(f"Atención: el plazo de 2 meses para demandar por despido venció el {limite:%d/%m/%Y} (art. 518 LFT), salvo que se haya interrumpido o suspendido, por ejemplo con la solicitud de conciliación.")
+        else:
+            avisos.append(f"Plazo para reclamar el despido: 2 meses, hasta el {limite:%d/%m/%Y} (art. 518 LFT). La solicitud de conciliación prejudicial debe presentarse antes.")
+    elif d.causa == "rescision_trabajador":
+        limite = _sumar_meses(d.fecha_baja, 1)
+        if hoy > limite:
+            avisos.append(f"Atención: el plazo de 1 mes para separarse por causa del patrón venció el {limite:%d/%m/%Y} (art. 517 fr. II LFT); verifique desde cuándo se conoció la causa.")
+        else:
+            avisos.append(f"Plazo para separarse por causa del patrón: 1 mes desde que se conoció la causa, a más tardar el {limite:%d/%m/%Y} si fue a la fecha de baja (art. 517 fr. II LFT).")
+    if d.causa != "fallecimiento":
+        avisos.append("Si la empresa reparte utilidades, la persona conserva su derecho a la PTU del año trabajado aunque ya no labore ahí (art. 117 y 122 LFT).")
+
+    isr = _isr(d, secciones, sd, completos, dias_aniv, total, avisos) if d.calcular_isr else None
+    avisos.append("Importes brutos" + (" con una estimación de ISR aparte" if isr else ", antes de ISR") + ". Revise cada concepto con las constancias del caso.")
+
+    escenarios = None
+    if d.con_escenarios:
+        escenarios = []
+        for causa, veinte, nombre in ESCENARIOS:
+            alt = replace(d, causa=causa, incluir_20_dias=veinte, incluir_salarios_caidos=None, con_escenarios=False, calcular_isr=False)
+            r = calcular(alt, hoy)
+            actual = causa == d.causa and (veinte is None or bool(veinte) == bool(d.incluir_20_dias))
+            escenarios.append({"causa": causa, "veinte_dias": veinte, "nombre": nombre, "total": r["total"], "actual": actual})
     return {
         "causa": d.causa, "causa_nombre": CAUSAS[d.causa],
         "antiguedad": {"dias": dias_ant, "anios": num(anios), "anios_completos": completos, "dias_ultimo_anio": dias_aniv},
@@ -327,8 +411,76 @@ def calcular(d: Datos, hoy: date) -> dict:
                      "vacaciones_dias_anio": vac_actual, "minimo": txt(sm), "minimo_anio": sm_anio, "zona": d.zona,
                      "tope_prima": txt(sm * 2) if sm is not None else None},
         "fecha_calculo": calc_al.isoformat(),
-        "secciones": secciones, "total": txt(total), "avisos": avisos,
+        "variables_diario": txt(variables_diario),
+        "secciones": secciones, "total": txt(total), "avisos": avisos, "isr": isr, "escenarios": escenarios,
     }
+
+
+def _sumar_meses(f: date, n: int) -> date:
+    m = f.month - 1 + n
+    a, m = f.year + m // 12, m % 12 + 1
+    for dia in (f.day, 30, 29, 28):
+        try:
+            return date(a, m, dia)
+        except ValueError:
+            continue
+    return date(a, m, 28)
+
+
+def _isr(d: Datos, secciones: list[dict], sd: Decimal, completos: int, dias_aniv: int, total: Decimal, avisos: list[str]) -> dict | None:
+    """Estimación de la retención de ISR (LISR art. 93, 95 y 96). Método aproximado y conservador:
+    - Exento: aguinaldo hasta 30 UMA, prima vacacional hasta 15 UMA y pagos por separación hasta 90 UMA por año de servicio.
+    - Lo ordinario gravado (salarios, vacaciones, excedentes de aguinaldo y prima, horas extra, otros) se suma a un mes de sueldo.
+    - Los pagos por separación gravados usan la tasa efectiva del último sueldo mensual ordinario (art. 95); si son menores
+      que ese sueldo, se suman a lo ordinario.
+    No considera el subsidio para el empleo ni la exención parcial de horas extra."""
+    u = uma(d.fecha_baja)
+    if u is None or d.fecha_baja.year < 2023:
+        avisos.append("No se estimó el ISR: la calculadora tiene la UMA y la tarifa del ISR a partir de febrero de 2023.")
+        return None
+    if d.fecha_baja.year > max(TARIFAS_ISR):
+        avisos.append(f"El ISR se estimó con la tarifa de {max(TARIFAS_ISR)}; revise si ya se publicó la de {d.fecha_baja.year}.")
+    importes = {c["clave"]: Decimal(c["importe"]) for s in secciones for c in s["conceptos"]}
+    lineas: list[dict] = []
+    ag = importes.get("aguinaldo", CERO)
+    pv = importes.get("prima_vacacional", CERO)
+    ex_ag = min(ag, r2(u * 30))
+    ex_pv = min(pv, r2(u * 15))
+    if ag:
+        lineas.append({"concepto": "Aguinaldo exento", "importe": txt(ex_ag), "operacion": f"hasta 30 UMA ({pesos(u)} × 30 = {pesos(u * 30)})", "fundamento": "Art. 93 fr. XIV LISR"})
+    if pv:
+        lineas.append({"concepto": "Prima vacacional exenta", "importe": txt(ex_pv), "operacion": f"hasta 15 UMA ({pesos(u * 15)})", "fundamento": "Art. 93 fr. XIV LISR"})
+    sep = sum((v for k, v in importes.items() if k in SEPARACION), CERO)
+    anios_isr = completos + (1 if dias_aniv > 182 else 0)  # la fracción de más de 6 meses cuenta como año
+    ex_sep = min(sep, r2(u * 90 * anios_isr))
+    if sep:
+        lineas.append({"concepto": "Indemnizaciones y prima de antigüedad exentas", "importe": txt(ex_sep),
+                       "operacion": f"hasta 90 UMA × {anios_isr} año(s) de servicio = {pesos(u * 90 * anios_isr)}", "fundamento": "Art. 93 fr. XIII LISR"})
+    ordinario = sum((v for k, v in importes.items() if k not in SEPARACION and k not in ("aguinaldo", "prima_vacacional")), CERO)
+    ordinario += (ag - ex_ag) + (pv - ex_pv)
+    sep_gravado = sep - ex_sep
+    sueldo_mes = r2(sd * DIAS_MES_ISR)
+    anio = d.fecha_baja.year
+    isr_sueldo = isr_mensual(sueldo_mes, anio)
+    tasa = (isr_sueldo / sueldo_mes) if sueldo_mes else CERO
+    if sep_gravado and sep_gravado < sueldo_mes:
+        ordinario += sep_gravado  # art. 95, segundo párrafo
+        isr_sep = CERO
+    else:
+        isr_sep = r2(sep_gravado * tasa)
+    isr_ord = max(CERO, isr_mensual(sueldo_mes + ordinario, anio) - isr_sueldo) if ordinario else CERO
+    if ordinario:
+        lineas.append({"concepto": "ISR sobre lo ordinario gravado", "importe": txt(isr_ord),
+                       "operacion": f"{pesos(ordinario)} gravados sumados a un mes de sueldo ({pesos(sueldo_mes)}) con la tarifa mensual {anio}",
+                       "fundamento": "Art. 96 LISR"})
+    if isr_sep:
+        lineas.append({"concepto": "ISR sobre indemnizaciones gravadas", "importe": txt(isr_sep),
+                       "operacion": f"{pesos(sep_gravado)} × tasa del último sueldo mensual ordinario ({num(tasa * 100, 2)} %)", "fundamento": "Art. 95 LISR"})
+    retencion = r2(isr_ord + isr_sep)
+    exento = r2(ex_ag + ex_pv + ex_sep)
+    return {"uma": txt(u), "exento": txt(exento), "gravado": txt(r2(total - exento)), "retencion": txt(retencion),
+            "neto": txt(r2(total - retencion)), "detalle": lineas,
+            "nota": "Estimación aproximada. No incluye subsidio para el empleo, la exención parcial de horas extra ni el ajuste anual; el monto real lo determina el cálculo de nómina del patrón."}
 
 
 def tablas() -> dict:

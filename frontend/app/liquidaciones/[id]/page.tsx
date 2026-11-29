@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import BotonAyuda from "@/components/BotonAyuda";
 import Shell from "@/components/Shell";
 import { ClienteBreve, SelectorCliente } from "@/components/clientes";
-import { Avisos, Desglose, Resumen } from "@/components/liquidaciones";
+import { Avisos, Desglose, Escenarios, Neto, Resumen } from "@/components/liquidaciones";
 import { Aviso, ConfirmarEliminar } from "@/components/ui";
 import { api, mxn } from "@/lib/api";
 
@@ -16,9 +16,10 @@ const INICIAL = {
   salario_integrado: "", otras_prestaciones_diarias: "", zona: "general", salario_minimo: "",
   aguinaldo_dias: "15", prima_vacacional_pct: "25", dias_pendientes_pago: "", incluir_aguinaldo: true,
   vacaciones_anteriores_dias: "", vacaciones_tomadas_actual: "", incluir_20_dias: "auto", incluir_salarios_caidos: "auto", tipo_jornada: "diurna",
+  percepciones_variables: "", vacaciones_ultimo_anio: false, calcular_isr: true,
 };
 const OPCIONAL = ["fecha_calculo", "salario_integrado", "salario_minimo"];
-const CERO_SI_VACIO = ["otras_prestaciones_diarias", "dias_pendientes_pago", "vacaciones_anteriores_dias", "vacaciones_tomadas_actual"];
+const CERO_SI_VACIO = ["percepciones_variables", "otras_prestaciones_diarias", "dias_pendientes_pago", "vacaciones_anteriores_dias", "vacaciones_tomadas_actual"];
 
 function aDatos(f: typeof INICIAL, extras: Extra[], otros: Otro[]) {
   const d: any = { ...f };
@@ -27,12 +28,13 @@ function aDatos(f: typeof INICIAL, extras: Extra[], otros: Otro[]) {
   for (const k of ["incluir_20_dias", "incluir_salarios_caidos"]) d[k] = d[k] === "auto" ? null : d[k] === "si";
   d.horas_extra = extras.filter((x) => x.desde && x.hasta && Number(x.horas_semana) > 0);
   d.otros = otros.filter((x) => x.concepto.trim() && Number(x.importe) > 0);
+  d.con_escenarios = true;
   return d;
 }
 
 function deDatos(d: any): typeof INICIAL {
   const f: any = { ...INICIAL };
-  for (const k of Object.keys(INICIAL)) if (d[k] !== undefined && d[k] !== null) f[k] = typeof d[k] === "boolean" && k !== "incluir_aguinaldo" ? (d[k] ? "si" : "no") : d[k];
+  for (const k of Object.keys(INICIAL)) if (d[k] !== undefined && d[k] !== null) f[k] = typeof d[k] === "boolean" && !["incluir_aguinaldo", "vacaciones_ultimo_anio", "calcular_isr"].includes(k) ? (d[k] ? "si" : "no") : d[k];
   for (const k of CERO_SI_VACIO) if (f[k] === "0" || f[k] === "0.00") f[k] = "";
   return f;
 }
@@ -77,7 +79,7 @@ function Editor() {
       setPersona({ trabajador: c.trabajador, patron: c.patron || "", titulo: c.titulo, ag_asunto_id: c.ag_asunto_id ? String(c.ag_asunto_id) : "",
         propuesta: c.propuesta || "", autorizado: c.autorizado || "", notas: c.notas || "" });
       setCliente(c.cliente);
-      if (c.datos.salario_integrado || c.datos.salario_minimo || Number(c.datos.otras_prestaciones_diarias) > 0 || Number(c.datos.aguinaldo_dias ?? 15) !== 15 || Number(c.datos.prima_vacacional_pct ?? 25) !== 25) setMasSalario(true);
+      if (c.datos.salario_integrado || c.datos.salario_minimo || Number(c.datos.percepciones_variables) > 0 || Number(c.datos.otras_prestaciones_diarias) > 0 || Number(c.datos.aguinaldo_dias ?? 15) !== 15 || Number(c.datos.prima_vacacional_pct ?? 25) !== 25) setMasSalario(true);
       setCargado(true);
     }).catch((e) => setError(e.message));
   }, [id, nuevo, sp]);
@@ -155,6 +157,7 @@ function Editor() {
               <Campo e="Días de aguinaldo" ayuda="Mínimo de ley: 15."><input inputMode="decimal" className="campo" value={f.aguinaldo_dias} onChange={pon("aguinaldo_dias")} /></Campo>
               <Campo e="Prima vacacional (%)" ayuda="Mínimo de ley: 25 %."><input inputMode="decimal" className="campo" value={f.prima_vacacional_pct} onChange={pon("prima_vacacional_pct")} /></Campo>
               <Campo e="Otras prestaciones diarias" ayuda="Vales, fondo de ahorro, bonos fijos (art. 84)."><input inputMode="decimal" className="campo" value={f.otras_prestaciones_diarias} onChange={pon("otras_prestaciones_diarias")} placeholder="0.00" /></Campo>
+              <Campo e="Percepciones variables (últimos 30 días)" ayuda="Comisiones, propinas, bonos de productividad. Se suman al integrado ÷ 30 (art. 89)."><input inputMode="decimal" className="campo" value={f.percepciones_variables} onChange={pon("percepciones_variables")} placeholder="0.00" /></Campo>
               <Campo e="Salario diario integrado" ayuda={res ? `Calculado: ${mxn(res.salarios.integrado_calculado)}. Déjelo vacío para usarlo.` : "Déjelo vacío para calcularlo."}>
                 <input inputMode="decimal" className="campo" value={f.salario_integrado} onChange={pon("salario_integrado")} /></Campo>
               <Campo e="Salario mínimo" ayuda="Vacío: el del año de la baja según la tabla."><input inputMode="decimal" className="campo" value={f.salario_minimo} onChange={pon("salario_minimo")} /></Campo>
@@ -168,7 +171,9 @@ function Editor() {
               <Campo e="Vacaciones ya disfrutadas este año" ayuda="Del año de servicio en curso."><input inputMode="decimal" className="campo" value={f.vacaciones_tomadas_actual} onChange={pon("vacaciones_tomadas_actual")} placeholder="0" /></Campo>
               <Campo e="Vacaciones de años anteriores sin disfrutar" ayuda="Días, si los hay."><input inputMode="decimal" className="campo" value={f.vacaciones_anteriores_dias} onChange={pon("vacaciones_anteriores_dias")} placeholder="0" /></Campo>
             </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.vacaciones_ultimo_anio} onChange={(e) => setF({ ...f, vacaciones_ultimo_anio: e.target.checked })} /> No disfrutó las vacaciones de su último año cumplido (se calculan con la tabla de ese año)</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.incluir_aguinaldo} onChange={(e) => setF({ ...f, incluir_aguinaldo: e.target.checked })} /> Incluir aguinaldo proporcional del año</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.calcular_isr} onChange={(e) => setF({ ...f, calcular_isr: e.target.checked })} /> Estimar ISR y monto neto</label>
           </section>
 
           {conIndemnizacion && <section className="tarjeta space-y-3 p-5">
@@ -225,7 +230,9 @@ function Editor() {
               {res && <p className="text-xs text-slate-500">{res.causa_nombre}</p>}</div>
             {!listo && <p className="text-sm text-slate-500">Capture fecha de ingreso, fecha de baja y salario diario para ver el cálculo.</p>}
             <Aviso>{errCalc}</Aviso>
-            {res && <><Resumen r={res} /><Desglose r={res} /><Avisos avisos={res.avisos} /></>}
+            {res && <><Neto r={res} /><Resumen r={res} /><Desglose r={res} />
+              <Escenarios r={res} onElegir={(causa, veinte) => setF({ ...f, causa, incluir_20_dias: veinte === null ? "auto" : veinte ? "si" : "no" })} />
+              <Avisos avisos={res.avisos} /></>}
           </div>
         </aside>
       </div>

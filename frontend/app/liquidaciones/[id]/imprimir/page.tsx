@@ -49,6 +49,10 @@ export default function Imprimir() {
         <div className="mt-5 flex items-baseline justify-between border-t-2 border-marino pt-3">
           <span className="text-sm font-bold uppercase tracking-wider text-marino">Total estimado</span>
           <span className="text-3xl font-black text-marino">{mxn(r.total)}</span></div>
+        {r.isr && <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+          <p><span className="block text-xs text-slate-500">Exento de ISR</span><b>{mxn(r.isr.exento)}</b></p>
+          <p><span className="block text-xs text-slate-500">Retención estimada de ISR</span><b>− {mxn(r.isr.retencion)}</b></p>
+          <p className="text-right"><span className="block text-xs text-slate-500">Neto estimado</span><b className="text-lg text-marino">{mxn(r.isr.neto)}</b></p></div>}
         {notas && (c.propuesta || c.autorizado || c.notas) && <section className="mt-4 rounded-xl border border-crema-300 p-4 text-sm">
           {c.propuesta && <p>Propuesta de convenio: <b>{mxn(c.propuesta)}</b> ({c.propuesta_pct} %)</p>}
           {c.autorizado && <p>Monto autorizado por el cliente: <b>{mxn(c.autorizado)}</b> ({c.autorizado_pct} %)</p>}
