@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   keywords: ["software para abogados", "software jurídico México", "software para despachos", "calculadora de finiquito",
     "días hábiles", "tesis SCJN", "portal para clientes de abogados", "software para notarías", "Nomira"],
   twitter: { card: "summary_large_image" },
+  verification: { other: { "msvalidate.01": "E75CD846D541924C71449EC345C12BB8" } },  // Bing Webmaster Tools: no borrar
   description: "Software para despachos jurídicos en México: agenda, clientes, cálculos laborales, tesis y portal para sus clientes.",
   applicationName: "Nomira",
   appleWebApp: { capable: true, title: "Nomira", statusBarStyle: "default" },
