@@ -173,3 +173,6 @@ html.s-tema-oscuro .s-sitio .from-turquesa-50 { --tw-gradient-from: rgba(1, 178,
 .cn-contraste .bg-crema, .cn-contraste .bg-crema\/60 { background: #fff; }
 .cn-contraste .text-turquesa-700 { color: #00524c !important; }
 .cn-contraste .btn-turquesa { background: #000; color: #fff; }
+
+/* Ventana «Nomira desde…» del sitio */
+@keyframes s-subir { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

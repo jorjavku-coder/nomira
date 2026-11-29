@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import FormularioInformes from "@/components/FormularioInformes";
 import { EnlacesLegales } from "@/components/legal";
 import Logo from "@/components/Logo";
+import PromoPrecio from "@/components/PromoPrecio";
 import { api, leerSesion, mxn } from "@/lib/api";
 
 const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
@@ -639,6 +640,7 @@ export default function SitioPublico() {
         </div>
       </footer>
       {whatsapp && <BotonWhatsApp numero={whatsapp} />}
+      {!conSesion && <PromoPrecio />}
     </div>
   );
 }
