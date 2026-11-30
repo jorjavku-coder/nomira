@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/chat-ayuda", tags=["Chat de ayuda"])
 _por_ip = Ventana(25, 3600)  # mensajes por conexión por hora
 _global = Ventana(1500, 86400)  # tope diario de todo el sitio (control de costo)
 MAX_MENSAJES = 16
-MAX_TOKENS = 450
+MAX_TOKENS = 1200  # holgura: el modelo puede usar parte en razonar; la regla de 90 palabras mantiene las respuestas cortas
 
 PREGUNTAS = [
     ("¿Los clientes pueden ver cómo va su asunto?", "Sí, con Nomira Connect: el despacho publica las etapas y el cliente las consulta desde el celular, sin app ni cuenta. Las notas internas nunca se muestran."),
@@ -125,7 +125,12 @@ def _llamar(sistema_txt: str, mensajes: list[dict]) -> str:
     import anthropic
     r = anthropic.Anthropic().messages.create(model=ajustes().ia_modelo_asistente, max_tokens=MAX_TOKENS, system=sistema_txt,
                                               messages=mensajes)
-    return "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip()
+    texto = "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip()
+    if getattr(r, "stop_reason", "") == "max_tokens" and texto:
+        # Nunca mostrar una frase cortada: se corta en la última oración completa.
+        corte = max(texto.rfind(". "), texto.rfind(".\n"), texto.rfind("\n- "))
+        texto = texto[:corte + 1].strip() if corte > 40 else texto
+    return texto
 
 
 RESPALDO = ("Por ahora no puedo responder en línea. Puede ver los precios en nomirasoft.com/precios, probar Nomira "
