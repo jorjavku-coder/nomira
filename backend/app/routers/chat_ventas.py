@@ -43,6 +43,8 @@ PREGUNTAS = [
     ("¿Sirve para notarías?", "Sí, con Escrituración. No sustituye el protocolo electrónico, la firma notarial, el timbrado ni los avisos a la UIF."),
     ("¿Puedo cobrar y facturar a mis clientes?", "Sí, con sus propias cuentas de Stripe y Facturapi: ligas de pago y facturas CFDI 4.0. El dinero llega directo a su cuenta."),
     ("¿Qué pasa al terminar la prueba?", "La información se conserva. Para seguir se contratan los módulos desde el perfil o con ayuda de un asesor."),
+    ("¿Qué son las Novedades legales?", "Nomira lee cada día el Diario Oficial de la Federación y lo ordena por materia (laboral, civil y familiar, mercantil, fiscal, amparo, notarial y antilavado, entre otras); también clasifica el sumario de los periódicos oficiales estatales que pegue el despacho. Incluido en todos los planes; página pública: nomirasoft.com/novedades-legales."),
+    ("¿Qué hace Escrituración con la Ley Antilavado?", "En cada expediente dice si el acto es actividad vulnerable, si hay aviso según el monto y la UMA, la fecha límite (día 17 del mes siguiente), el sistema (DECLARANOT o SPPLD) y si aplica la restricción de efectivo. No presenta avisos: apoya al notario."),
     ("¿Funciona con Claude?", "Sí. Hay un conector gratuito para buscar tesis, calcular finiquitos y contar plazos desde Claude: nomirasoft.com/conector-claude."),
 ]
 
@@ -78,7 +80,7 @@ def _catalogo(db: Session) -> str:
     else:
         lineas.append("Los precios se dan en una cotización: invite a pedirla en nomirasoft.com/contacto.")
     lineas.append("Módulos:")
-    for k, v in modulos.MODULOS.items():
+    for k, v in modulos.en_venta().items():
         extra = f" (adicional: ${cm.txt(precios[f'modulo:{k}'].precio_mensual)} al mes)" if publicados and f"modulo:{k}" in precios else ""
         lineas.append(f"- {v['nombre']}: {v.get('descripcion') or ''}{extra}")
     formas = [f["nombre"] for f in cm.formas_pago(c)]

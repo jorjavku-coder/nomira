@@ -21,7 +21,7 @@ from ..deps import auditar, puede_editar, usuario_actual
 from ..services import almacenamiento as almacen
 from ..services.agenda.base import hoy
 from ..services.clientes import base as clientes_base
-from ..services.escrituracion import base as eb
+from ..services.escrituracion import antilavado as pld, base as eb
 from ..services.evidencia import solicitudes as sol
 
 router = APIRouter(prefix="/api/escrituracion", tags=["Nomira Escrituración"])
@@ -118,6 +118,7 @@ def ver(eid: int, u: m.Usuario = Depends(usuario_actual), db: Session = Depends(
             "valor_operacion": str(e.valor_operacion) if e.valor_operacion is not None else None, "numero_escritura": e.numero_escritura,
             "volumen": e.volumen, "folio_registro": e.folio_registro, "mensaje_cliente": e.mensaje_cliente, "notas": e.notas,
             "creado_en": e.creado_en.isoformat(),
+            "antilavado": pld.evaluar(e.acto, e.valor_operacion, e.cita_firma.date() if e.cita_firma else hoy()),
             "partes": [{"id": p.id, "rol": p.rol, "rol_texto": eb.ROLES.get(p.rol, p.rol), "nombre": p.nombre, "tipo": p.tipo, "email": p.email,
                         "telefono": p.telefono, "casado": p.casado, "cr_cliente_id": p.cr_cliente_id} for p in partes.values()],
             "hitos": [{"id": h.id, "clave": h.clave, "nombre": h.nombre, "orden": h.orden, "estado": h.estado, "fecha": h.fecha.isoformat() if h.fecha else None,

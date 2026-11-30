@@ -264,6 +264,26 @@ export const MANUALES: Manual[] = [
     ],
   },
   {
+    clave: "novedades",
+    modulo: null,
+    titulo: "Novedades legales (DOF y periódicos estatales)",
+    resumen: "Cada día Nomira lee el sumario del Diario Oficial de la Federación con el servicio de datos abiertos de la Secretaría de Gobernación y ordena las leyes, decretos, reglamentos y acuerdos por materia. Para los estados, pegue el sumario de su periódico oficial y Nomira lo clasifica igual.",
+    paraQue: ["Enterarse de una reforma el mismo día, sin revisar el DOF completo.", "Saber qué días declaran inhábiles los tribunales y autoridades para contar plazos.",
+      "Avisar a sus clientes de cambios que les afectan (fiscales, laborales, antilavado)."],
+    pasos: [
+      { titulo: "Elija sus materias", texto: "En «Mis materias y avisos», un administrador marca las materias del despacho y los estados donde litiga. Si quiere, activa el correo de cada mañana." },
+      { titulo: "Revise las publicaciones", texto: "Filtre por materia, fuente o periodo. Cada publicación lleva a su liga oficial: ahí está el texto que vale." },
+      { titulo: "Periódicos estatales", texto: "En «Periódicos estatales» abra la liga oficial de su estado, copie el sumario de la edición y péguelo. Nomira guarda cada renglón con su materia, solo para su despacho." },
+    ],
+    consejos: ["La materia se asigna por palabras clave: úsela como filtro, no como opinión jurídica.",
+      "Revise también «Días inhábiles y plazos»: ahí caen los acuerdos de suspensión de labores y vacaciones."],
+    preguntas: [
+      { p: "¿De dónde sale la información del DOF?", r: "Del servicio de datos abiertos del Diario Oficial de la Federación (SIDOF, Secretaría de Gobernación). Nomira guarda el título, el organismo, la edición y la liga oficial." },
+      { p: "¿Por qué los estados no se leen solos?", r: "Cada uno de los 32 periódicos oficiales publica de forma distinta y no hay un servicio común. Por eso Nomira le da la liga oficial y clasifica el sumario que usted pega." },
+      { p: "¿Cuesta extra?", r: "No. Viene incluido en todos los planes, como el buscador de tesis." },
+    ],
+  },
+  {
     clave: "tesis",
     modulo: null,
     titulo: "Tesis del Semanario (SJF)",

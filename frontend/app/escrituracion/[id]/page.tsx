@@ -58,6 +58,21 @@ export default function Expediente() {
       </div>
       <div className="mb-4 space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
 
+      {/* Antilavado (LFPIORPI) — uso interno de la notaría */}
+      {e.antilavado?.aplica && <section className={`mb-5 rounded-2xl border p-4 ${e.antilavado.aviso ? "border-amber-300 bg-amber-50" : "border-crema-300 bg-white"}`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Antilavado · uso interno · {e.antilavado.fundamento}</p>
+            <p className="mt-0.5 font-bold text-marino">{e.antilavado.aviso === true ? "Este acto requiere aviso" : e.antilavado.aviso === false ? "Sin aviso por monto (identificación obligatoria)" : "Falta el valor para saber si hay aviso"}</p>
+            <p className="text-sm text-slate-600">{e.antilavado.actividad}. {e.antilavado.motivo}</p></div>
+          {e.antilavado.plazo && <p className="rounded-xl bg-white px-3 py-2 text-right text-sm ring-1 ring-amber-300"><span className="block text-xs text-slate-500">Presentar a más tardar</span><b>{fechaCorta(e.antilavado.plazo)}</b></p>}
+        </div>
+        <p className="mt-2 text-sm text-slate-700">{e.antilavado.plazo_texto} Medio: {e.antilavado.canal}.</p>
+        {e.antilavado.efectivo && <p className="mt-1 text-sm font-semibold text-amber-900">{e.antilavado.efectivo}</p>}
+        <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold text-turquesa-700">Qué revisar en este expediente</summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-700">{e.antilavado.puntos.map((x: string) => <li key={x}>{x}</li>)}</ul>
+          <p className="mt-1 text-xs text-slate-500">UMA usada: ${e.antilavado.uma}. {e.antilavado.nota} Estos requisitos y la etapa del aviso no se muestran en los enlaces del cliente.</p></details>
+      </section>}
+
       {/* Semáforo listo para firmar */}
       <section className={`mb-5 rounded-2xl border-2 p-4 ${SEMAFORO[s.color].caja}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -171,7 +171,7 @@ def publico(db: Session = Depends(get_db)):
         desde = cm.txt(minimo) if minimo is not None else None
     return {"permitir_registro": rg.registro_abierto(db), "whatsapp": digitos if 10 <= len(digitos) <= 15 else None,
             "precio_desde": desde, "google": bool(ajustes().google_client_id and ajustes().google_client_secret),
-            "modulos_prueba": [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"]} for k, v in modulos.MODULOS.items()],
+            "modulos_prueba": [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"]} for k, v in modulos.en_venta().items()],
             "max_modulos_prueba": rg.MAX_MODULOS, "precios": bool(c and c.precios_publicos == "completos"),
             "codigo_whatsapp": whatsapp_nomira.configurado()}
 

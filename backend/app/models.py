@@ -2860,3 +2860,47 @@ class CxCaso(Base):
     organizacion_id: Mapped[int | None] = mapped_column(ForeignKey("organizaciones.id", ondelete="SET NULL"), index=True)
     prospecto_id: Mapped[int | None] = mapped_column(ForeignKey("ld_prospectos.id", ondelete="SET NULL"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, index=True)
+
+
+# ---------------------------------------------------------------- Novedades legales: DOF y periódicos oficiales estatales
+# Incluido en todos los planes. Las publicaciones del DOF son públicas y comunes (organizacion_id vacío); las de periódicos
+# estatales que un despacho coteja pegando el sumario son de ese despacho.
+
+class GcPublicacion(Base):
+    __tablename__ = "gc_publicaciones"
+    __table_args__ = (UniqueConstraint("fuente", "codigo", "organizacion_id", name="uq_gc_publicacion"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int | None] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    fuente: Mapped[str] = mapped_column(String(20), index=True)  # dof | clave del estado (p. ej. mex, cdmx)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    codigo: Mapped[str] = mapped_column(String(60))  # codNota del DOF o huella del renglón cotejado
+    edicion: Mapped[str | None] = mapped_column(String(20))  # matutina | vespertina | extraordinaria
+    seccion: Mapped[str | None] = mapped_column(String(20))
+    titulo: Mapped[str] = mapped_column(Text)
+    organismo: Mapped[str | None] = mapped_column(String(300))
+    url: Mapped[str | None] = mapped_column(String(500))
+    materias: Mapped[list | None] = mapped_column(JSON)
+    relevante: Mapped[bool] = mapped_column(Boolean, default=False, index=True)  # leyes, decretos, reglamentos, acuerdos, resoluciones
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class GcPreferencia(Base):
+    __tablename__ = "gc_preferencias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), unique=True)
+    materias: Mapped[list | None] = mapped_column(JSON)
+    estados: Mapped[list | None] = mapped_column(JSON)
+    correo_diario: Mapped[bool] = mapped_column(Boolean, default=False)
+    ultimo_envio: Mapped[date | None] = mapped_column(Date)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, onupdate=ahora)
+
+
+class GcSincronizacion(Base):
+    """Qué días del DOF ya se leyeron (una fila por fecha)."""
+    __tablename__ = "gc_sincronizacion"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fuente: Mapped[str] = mapped_column(String(20), default="dof")
+    fecha: Mapped[date] = mapped_column(Date, unique=True)
+    notas: Mapped[int] = mapped_column(Integer, default=0)
+    estado: Mapped[str] = mapped_column(String(12), default="ok")  # ok | vacio | error
+    revisado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
