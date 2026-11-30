@@ -46,7 +46,8 @@ def test_plantillas_y_semaforo(no):
     de = {}
     for r in reqs:
         de.setdefault(r["de"], []).append(r["clave"])
-    assert de["Inmueble / operación"] == ["antecedente", "predial", "agua", "libertad_gravamen", "avaluo"]
+    assert de["Inmueble / operación"] == ["antecedente", "predial", "agua", "libertad_gravamen", "avaluo",
+                                          "pld_identificacion", "pld_beneficiario", "pld_listas", "pld_forma_pago"]
     assert "matrimonio" in de["Bruno Vendedor Ficticio"] and "matrimonio" not in de["Ana Compradora Ficticia"]
     assert e["semaforo"]["color"] == "rojo" and len(e["semaforo"]["faltan"]) == len(reqs)
     # todo validado pero sin cita: amarillo; con cita: verde
@@ -164,3 +165,28 @@ def test_modulo_y_aislamiento(org, org2, plataforma, cliente):
     assert cliente.post(f"{S}/estado", headers={"X-Enlace": t}).status_code == 200
     activar(plataforma, org, "escrituracion", contratado=False)
     assert cliente.post(f"{S}/estado", headers={"X-Enlace": t}).status_code == 410
+
+
+def test_antilavado_y_actos_nuevos(no):
+    e = compraventa(no)
+    a = e["antilavado"]
+    assert a["aplica"] and a["inciso"] == "a" and a["umbral_uma"] == 8000
+    assert a["aviso"] is True  # 2.5 millones > 8,000 UMA
+    assert "DECLARANOT" in a["canal"] and "efectivo" in a["efectivo"]
+    hito = next(h for h in e["hitos"] if h["clave"] == "aviso_pld")
+    assert hito["visible_cliente"] is False
+    barata = no.c.post(f"{E}/expedientes", headers=no.h, json={"acto": "compraventa", "titulo": "Terreno pequeño", "valor_operacion": "300000",
+                                                               "partes": [{"rol": "vendedor", "nombre": "Vendedor Uno Ficticio"}]}).json()
+    assert barata["antilavado"]["aviso"] is False
+    p = no.c.post(f"{E}/expedientes", headers=no.h, json={"acto": "poder_irrevocable", "titulo": "Poder irrevocable de dominio",
+                                                          "partes": [{"rol": "poderdante", "nombre": "Poderdante Ficticio"}]}).json()
+    assert p["antilavado"]["aviso"] is True and p["antilavado"]["inciso"] == "b"
+    f = no.c.post(f"{E}/expedientes", headers=no.h, json={"acto": "fideicomiso", "titulo": "Fideicomiso de garantía",
+                                                          "partes": [{"rol": "fideicomitente", "nombre": "Fideicomitente Ficticio"}]}).json()
+    assert f["antilavado"]["aviso"] is None and "Capture el valor" in f["antilavado"]["motivo"]
+    assert "fiduciaria" in [h["clave"] for h in f["hitos"]]
+    t = no.c.post(f"{E}/expedientes", headers=no.h, json={"acto": "testamento", "titulo": "Testamento", "partes": [{"rol": "testador", "nombre": "Testador Ficticio"}]}).json()
+    assert t["antilavado"]["aplica"] is False and not any(r["clave"].startswith("pld_") for r in t["requisitos"])
+    asam = no.c.post(f"{E}/expedientes", headers=no.h, json={"acto": "asamblea", "titulo": "Aumento de capital",
+                                                             "partes": [{"rol": "sociedad", "nombre": "Sociedad Ficticia SA de CV", "tipo": "moral"}]}).json()
+    assert {"acta_asamblea", "estatutos", "pld_identificacion"} <= {r["clave"] for r in asam["requisitos"]}

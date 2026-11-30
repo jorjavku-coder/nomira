@@ -17,19 +17,27 @@ from ..plantillas_correo import _base, escape, fecha_larga
 ACTOS = {
     "compraventa": "Compraventa de inmueble", "compraventa_credito": "Compraventa con crédito hipotecario", "donacion": "Donación de inmueble",
     "adjudicacion": "Adjudicación por herencia", "testamento": "Testamento", "poder": "Poder notarial", "sociedad": "Constitución de sociedad",
-    "cancelacion_hipoteca": "Cancelación de hipoteca", "otro": "Otro acto",
+    "cancelacion_hipoteca": "Cancelación de hipoteca", "poder_irrevocable": "Poder irrevocable", "fideicomiso": "Fideicomiso",
+    "asamblea": "Protocolización de acta de asamblea", "compraventa_acciones": "Compraventa o cesión de acciones o partes sociales",
+    "mutuo": "Mutuo o crédito con garantía (acreedor no bancario)", "cesion_derechos": "Cesión de derechos sobre inmueble",
+    "fe_hechos": "Fe de hechos", "rectificacion": "Rectificación o aclaración de escritura", "otro": "Otro acto",
 }
 ROLES = {"comprador": "Comprador(a)", "vendedor": "Vendedor(a)", "donante": "Donante", "donatario": "Donatario(a)", "adjudicatario": "Heredero(a) / adjudicatario(a)",
          "albacea": "Albacea", "testador": "Testador(a)", "poderdante": "Poderdante", "apoderado": "Apoderado(a)", "socio": "Socio(a)",
-         "acreditante": "Banco / acreditante", "deudor": "Deudor(a)", "otro": "Otro"}
+         "acreditante": "Banco / acreditante", "deudor": "Deudor(a)", "fideicomitente": "Fideicomitente", "fiduciario": "Fiduciaria",
+         "fideicomisario": "Fideicomisario(a)", "sociedad": "Sociedad", "acreedor": "Acreedor(a)", "cedente": "Cedente", "cesionario": "Cesionario(a)",
+         "solicitante": "Solicitante", "otro": "Otro"}
 ROLES_POR_ACTO = {
     "compraventa": ["comprador", "vendedor"], "compraventa_credito": ["comprador", "vendedor", "acreditante"], "donacion": ["donante", "donatario"],
     "adjudicacion": ["adjudicatario", "albacea"], "testamento": ["testador"], "poder": ["poderdante", "apoderado"], "sociedad": ["socio"],
-    "cancelacion_hipoteca": ["deudor", "acreditante"], "otro": ["otro"],
+    "cancelacion_hipoteca": ["deudor", "acreditante"], "poder_irrevocable": ["poderdante", "apoderado"],
+    "fideicomiso": ["fideicomitente", "fiduciario", "fideicomisario"], "asamblea": ["sociedad", "socio"],
+    "compraventa_acciones": ["vendedor", "comprador", "sociedad"], "mutuo": ["acreedor", "deudor"], "cesion_derechos": ["cedente", "cesionario"],
+    "fe_hechos": ["solicitante"], "rectificacion": ["solicitante"], "otro": ["otro"],
 }
 # Quién aporta los documentos del inmueble (los ve y puede subirlos desde su enlace)
-APORTA_INMUEBLE = {"vendedor", "donante", "albacea", "deudor"}
-INMUEBLE = {"compraventa", "compraventa_credito", "donacion", "adjudicacion", "cancelacion_hipoteca"}
+APORTA_INMUEBLE = {"vendedor", "donante", "albacea", "deudor", "fideicomitente", "cedente"}
+INMUEBLE = {"compraventa", "compraventa_credito", "donacion", "adjudicacion", "cancelacion_hipoteca", "fideicomiso", "mutuo", "cesion_derechos"}
 
 _E_INMUEBLE = [("documentos", "Documentos recibidos"), ("avaluo", "Avalúo"), ("certificados", "Certificados y constancias de no adeudo"),
                ("proyecto", "Proyecto de escritura revisado"), ("firma", "Firma de la escritura"), ("impuestos", "Pago de impuestos y derechos"),
@@ -53,6 +61,24 @@ ETAPAS = {
     "otro": [("documentos", "Documentos recibidos"), ("proyecto", "Proyecto revisado"), ("firma", "Firma"), ("testimonio", "Testimonio listo para entrega"),
              ("entregado", "Testimonio entregado")],
 }
+_E_SIMPLE = ETAPAS["otro"]
+ETAPAS.update({
+    "poder_irrevocable": _E_SIMPLE,
+    "fideicomiso": [("documentos", "Documentos recibidos"), ("fiduciaria", "Aceptación y contrato de la fiduciaria")] + _E_INMUEBLE[1:],
+    "asamblea": [("documentos", "Acta de asamblea y documentos recibidos"), ("proyecto", "Revisión de quórum, votaciones y estatutos"),
+                 ("firma", "Firma de la protocolización"), ("comercio", "Inscripción en el Registro Público de Comercio"),
+                 ("testimonio", "Testimonio listo para entrega"), ("entregado", "Testimonio entregado")],
+    "compraventa_acciones": [("documentos", "Documentos recibidos"), ("libro", "Revisión del libro de registro de acciones o socios"),
+                             ("proyecto", "Proyecto revisado"), ("firma", "Firma"), ("aviso_se", "Aviso en el sistema de la Secretaría de Economía"),
+                             ("testimonio", "Testimonio listo para entrega"), ("entregado", "Testimonio entregado")],
+    "mutuo": [("documentos", "Documentos recibidos")] + _E_INMUEBLE[1:],
+    "cesion_derechos": _E_INMUEBLE,
+    "fe_hechos": [("solicitud", "Solicitud y datos del hecho"), ("diligencia", "Diligencia realizada"), ("acta", "Acta asentada en el protocolo"),
+                  ("testimonio", "Testimonio listo para entrega"), ("entregado", "Testimonio entregado")],
+    "rectificacion": [("documentos", "Documentos recibidos"), ("proyecto", "Proyecto de rectificación revisado"), ("firma", "Firma"),
+                      ("registro", "Ingreso al Registro Público"), ("inscripcion", "Inscripción en el Registro"),
+                      ("testimonio", "Testimonio listo para entrega"), ("entregado", "Testimonio entregado")],
+})
 # (clave, nombre, obligatorio, vigencia sugerida en días)
 REQ_FISICA = [("identificacion", "Identificación oficial vigente (INE o pasaporte)", True, None), ("curp", "CURP", True, None),
               ("csf", "Constancia de situación fiscal", True, 90), ("domicilio", "Comprobante de domicilio", True, 90),
@@ -67,15 +93,33 @@ REQ_INMUEBLE = [("antecedente", "Escritura de propiedad (antecedente) inscrita",
 REQ_OPERACION = {"compraventa_credito": [("carta_banco", "Carta de instrucción del banco", True, None)],
                  "cancelacion_hipoteca": [("carta_acreedor", "Carta de instrucción del acreedor", True, None)],
                  "adjudicacion": [("sucesion", "Documentos del trámite sucesorio", True, None)],
-                 "sociedad": [("denominacion", "Autorización de uso de denominación", True, None)]}
+                 "sociedad": [("denominacion", "Autorización de uso de denominación", True, None)],
+                 "fideicomiso": [("contrato_fiduciaria", "Proyecto de contrato aceptado por la fiduciaria", True, None)],
+                 "asamblea": [("acta_asamblea", "Acta de asamblea firmada", True, None), ("lista_asistencia", "Lista de asistencia y convocatoria", True, None),
+                              ("estatutos", "Estatutos vigentes de la sociedad", True, None)],
+                 "compraventa_acciones": [("libro_acciones", "Libro de registro de acciones o de socios", True, None),
+                                          ("estatutos", "Estatutos vigentes de la sociedad", True, None)],
+                 "mutuo": [("contrato_mutuo", "Términos del crédito (monto, plazo, intereses)", True, None)],
+                 "rectificacion": [("escritura_a_rectificar", "Escritura que se rectifica", True, None)]}
+# Expediente antilavado de la notaría (LFPIORPI art. 17 fr. XII-A): uso interno, nunca se muestran en los enlaces del cliente.
+REQ_PLD = [("pld_identificacion", "Expediente de identificación del cliente (LFPIORPI)", True, None),
+           ("pld_beneficiario", "Beneficiario controlador: información o declaración firmada", True, None),
+           ("pld_listas", "Consulta en listas de la UIF y del Consejo de Seguridad de la ONU", True, None)]
+REQ_PLD_PAGO = ("pld_forma_pago", "Forma de pago documentada (sin efectivo cuando aplica la restricción)", True, None)
 ROLES_SIN_DOCS = {"acreditante"}  # el banco entrega carta, no expediente personal
 
 
 def plantilla_requisitos(acto: str) -> list[tuple]:
+    from .antilavado import ACTO_INCISO
     r = list(REQ_INMUEBLE) if acto in INMUEBLE and acto != "cancelacion_hipoteca" else []
     if acto == "cancelacion_hipoteca":
         r.append(REQ_INMUEBLE[0])
-    return r + REQ_OPERACION.get(acto, [])
+    r += REQ_OPERACION.get(acto, [])
+    if acto in ACTO_INCISO:
+        r += REQ_PLD
+        if ACTO_INCISO[acto] == "a":
+            r.append(REQ_PLD_PAGO)
+    return r
 
 
 def requisitos_parte(p: m.EsParte) -> list[tuple]:
@@ -93,8 +137,13 @@ def agregar_requisitos(db: Session, exp_id: int, lista: list[tuple], parte_id: i
 
 
 def crear_etapas(db: Session, e: m.EsExpediente) -> None:
-    for i, (clave, nombre) in enumerate(ETAPAS.get(e.acto, ETAPAS["otro"]), start=1):
-        db.add(m.EsHito(expediente_id=e.id, clave=clave, nombre=nombre, orden=i))
+    from .antilavado import ACTO_INCISO
+    etapas = list(ETAPAS.get(e.acto, ETAPAS["otro"]))
+    if e.acto in ACTO_INCISO:  # etapa interna: aviso antilavado presentado o descartado (no la ve el cliente)
+        pos = next((i + 1 for i, (c, _) in enumerate(etapas) if c == "firma"), len(etapas))
+        etapas.insert(pos, ("aviso_pld", "Aviso antilavado presentado o descartado (uso interno)"))
+    for i, (clave, nombre) in enumerate(etapas, start=1):
+        db.add(m.EsHito(expediente_id=e.id, clave=clave, nombre=nombre, orden=i, visible_cliente=clave != "aviso_pld"))
 
 
 def siguiente_folio(db: Session, org: int, anio: int) -> str:

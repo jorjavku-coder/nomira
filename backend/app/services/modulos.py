@@ -16,27 +16,33 @@ from .. import models as m
 from ..db import get_db
 
 MODULOS = {
-    "nomina": {"nombre": "Nómina y prestaciones", "descripcion": "Desglose de prestaciones por quincena a partir de comprobantes de nómina y calculadora de finiquitos y liquidaciones (LFT).",
+    "nomina": {"nombre": "Nómina y prestaciones", "descripcion": "Finiquitos y liquidaciones LFT con ISR, neto y comparativo de escenarios, y revisión de recibos de nómina quincena por quincena. Cada concepto con su operación y su artículo: deja el Excel en cada caso laboral.",
                "por_defecto": True},
-    "evidencia": {"nombre": "Nomira Evidencia", "descripcion": "Expediente probatorio: documentos, hechos con fuente, cronología, matriz de evidencia y pendientes.",
+    "evidencia": {"nombre": "Nomira Evidencia", "descripcion": "Prepare la prueba del juicio: documentos, hechos con su página, cronología y matriz de evidencia. Sepa qué hecho no tiene prueba antes de la audiencia.",
                   "por_defecto": False},
-    "afore": {"nombre": "Nomira AFORE", "descripcion": "Casos AFORE y SAR: checklist, folios y seguimientos, portal del cliente y mensajes con aprobación del abogado.",
+    "afore": {"nombre": "Nomira AFORE", "descripcion": "Trámites de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
               "por_defecto": False},
-    "leads": {"nombre": "Nomira Leads", "descripcion": "Prospectos y consultas: bandeja, tablero de seguimiento, próximos pasos, campañas y origen de los clientes.",
+    "leads": {"nombre": "Nomira Leads", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
               "por_defecto": False},
-    "agenda": {"nombre": "Nomira Agenda Jurídica", "descripcion": "Plazos, audiencias y actividades con responsables, alertas escalonadas y cálculo asistido de días hábiles.",
+    "agenda": {"nombre": "Nomira Agenda Jurídica", "descripcion": "Plazos y audiencias con responsables, días hábiles por tribunal, avisos escalonados y vigilancia de estrados (TRIJAEM) y del calendario del PJEdomex. Que no se pase ningún término.",
                "por_defecto": False},
-    "escrituracion": {"nombre": "Nomira Escrituración", "descripcion": "Para notarías: expedientes de escrituras, avance visible para el cliente, requisitos con vigencia y semáforo «listo para firmar».",
+    "escrituracion": {"nombre": "Nomira Escrituración", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
                       "por_defecto": False},
+    # Retirado de la venta (nov 2026): no es trabajo jurídico. Quien ya lo tiene contratado lo conserva.
     "psicometria": {"nombre": "Pruebas psicométricas", "descripcion": "Para la bolsa de trabajo: personalidad, razonamiento, atención, conocimientos jurídicos y exámenes propios, con calificación automática.",
-                    "por_defecto": False},
-    "rh": {"nombre": "Recursos humanos", "descripcion": "Personal del despacho y de sus empresas cliente: expedientes, vacaciones, faltas, avisos con acuse, nómina de control y portal del empleado.",
+                    "por_defecto": False, "en_venta": False},
+    "rh": {"nombre": "Recursos humanos", "descripcion": "Cumplimiento laboral del despacho y de sus empresas cliente: expedientes, vacaciones, faltas, avisos con acuse y portal del empleado. Convierta la asesoría laboral en un servicio mensual.",
            "por_defecto": False},
-    "connect": {"nombre": "Nomira Connect", "descripcion": "Su cliente informado: seguimiento visual de cada asunto por etapas, portal del cliente desde el celular y mensajes con el despacho.",
+    "connect": {"nombre": "Nomira Connect", "descripcion": "Su cliente ve en qué etapa va su asunto desde el celular y le escribe por un solo canal: menos llamadas de «¿cómo va lo mío?» y más confianza.",
                 "por_defecto": False},
-    "academia": {"nombre": "Nomira Academia", "descripcion": "Cursos breves para el equipo: asignación, avance, cuestionarios y constancias de participación.",
+    "academia": {"nombre": "Nomira Academia", "descripcion": "Capacite a pasantes y abogados con cursos breves, cuestionarios y constancias; sepa quién ya terminó.",
                  "por_defecto": False},
 }
+
+
+def en_venta() -> dict[str, dict]:
+    """Módulos que se ofrecen a despachos nuevos (prueba gratis, sitio, chat)."""
+    return {k: v for k, v in MODULOS.items() if v.get("en_venta", True)}
 
 
 def estado(db: Session, organizacion_id: int) -> dict[str, dict]:

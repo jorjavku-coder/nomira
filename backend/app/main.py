@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI
@@ -9,7 +11,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, chat_ventas, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, chat_ventas, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -61,8 +63,9 @@ async def ciclo(app: FastAPI):
     tarea_agenda = asyncio.create_task(_revisar_agenda())
     tarea_tesis = asyncio.create_task(_sincronizar_tesis())
     tarea_connect = asyncio.create_task(_avisos_connect())
+    tarea_dof = asyncio.create_task(_novedades_dof())
     yield
-    for t in (tarea, tarea_agenda, tarea_tesis, tarea_connect):
+    for t in (tarea, tarea_agenda, tarea_tesis, tarea_connect, tarea_dof):
         t.cancel()
         with suppress(asyncio.CancelledError):
             await t
@@ -91,6 +94,30 @@ async def _sincronizar_tesis(espera_inicial: float = 300, cada: float = 3600) ->
                 await asyncio.to_thread(_una_tanda_tesis)
             except Exception:
                 logging.getLogger("nomira.tesis").exception("Falló la sincronización de tesis.")
+        await asyncio.sleep(cada)
+
+
+def _una_vuelta_dof() -> None:
+    from .services.novedades import base as novedades
+    from .services.suscripciones import hoy
+
+    with SessionLocal() as db:
+        r = novedades.sincronizar_dof(db, hoy())
+        if r.get("nuevas") or r.get("errores"):
+            logging.getLogger("nomira.novedades").info("DOF: %s", r)
+        ahora_mx = datetime.now(ZoneInfo("America/Mexico_City"))
+        if 7 <= ahora_mx.hour < 10:  # resumen por correo en la mañana, a quien lo pidió
+            novedades.resumen_diario(db, hoy())
+
+
+async def _novedades_dof(espera_inicial: float = 180, cada: float = 3 * 3600) -> None:
+    """Cada 3 horas: sumario del DOF de hoy y de los días que falten (incluye la edición vespertina)."""
+    await asyncio.sleep(espera_inicial)
+    while True:
+        try:
+            await asyncio.to_thread(_una_vuelta_dof)
+        except Exception:
+            logging.getLogger("nomira.novedades").exception("Falló la lectura del DOF.")
         await asyncio.sleep(cada)
 
 
@@ -221,6 +248,8 @@ app.include_router(ventas.router)  # CRM de Nomira: todo el equipo del panel
 app.include_router(plataforma_academia.router)  # solo superadministrador (dependencia en el propio router)
 app.include_router(comercial_publico.router)
 app.include_router(chat_ventas.router)  # chat de ayuda del sitio público (sin sesión)
+app.include_router(novedades_r.router)  # Novedades legales (DOF y periódicos estatales): incluido en todos los planes
+app.include_router(novedades_r.publico)
 
 
 @app.get("/api/salud")

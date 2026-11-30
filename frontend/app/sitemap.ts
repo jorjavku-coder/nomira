@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/`, lastModified: ahora, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/precios`, lastModified: ahora, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/calculadora-finiquito`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/novedades-legales`, lastModified: ahora, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE}/guias`, changeFrequency: "weekly", priority: 0.8 },
     ...GUIAS.map((g) => ({ url: `${BASE}/guias/${g.slug}`, lastModified: new Date(g.actualizado), changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${BASE}/conector-claude`, changeFrequency: "monthly", priority: 0.7 },

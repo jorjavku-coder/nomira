@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { AvisoCorto } from "@/components/legal";
 
 /** Páginas públicas donde aparece el chat (nunca dentro del sistema de los despachos). */
-const PUBLICAS = ["/precios", "/guias", "/calculadora-finiquito", "/conector-claude", "/descargar", "/contacto", "/prueba", "/aliados", "/invita"];
+const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/conector-claude", "/descargar", "/contacto", "/prueba", "/aliados", "/invita"];
 const SALUDO = "Hola, soy el asistente de Nomira. Le ayudo con precios, módulos, la prueba gratis o cómo funciona el sistema. ¿Qué le gustaría saber?";
 const SUGERENCIAS = ["¿Cuánto cuesta?", "¿Qué incluye la prueba gratis?", "¿Sirve para despachos laborales?", "¿Quién ve mis expedientes?"];
 

@@ -11,6 +11,7 @@ import { Sesion, alCambiarSesion, api, guardarSesion, leerSesion } from "@/lib/a
 const ROLES: Record<string, string> = { administrador: "Administrador", analista: "Analista", consulta: "Consulta" };
 
 const ICONOS: Record<string, React.ReactNode> = {
+  novedades: <><path d="M5 4h11l3 3v13H5zM16 4v3h3M8 10h8M8 13h8M8 16h5" /></>,
   tesis: <><path d="M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0L7 8Zm10 0-3 6a3 3 0 0 0 6 0l-3-6ZM8 20h8" /></>,
   rh: <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 11h5M18.5 8.5v5" /></>,
   inicio: <><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1v-7.5Z" /></>,
@@ -164,6 +165,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       { grupo: "Día a día", href: "/agenda", texto: "Agenda", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
     { grupo: "Día a día", href: "/clientes", texto: "Clientes y cobranza", icono: "clientes", activo: ruta.startsWith("/clientes") },
     { grupo: "Día a día", href: "/asistente", texto: "Asistente IA", icono: "asistente", activo: deAsistente },
+    { grupo: "Día a día", href: "/novedades", texto: "Novedades legales (DOF)", icono: "novedades", activo: ruta.startsWith("/novedades") },
     ...(activos.includes("connect") ? [
       { grupo: "Día a día", href: "/connect", texto: "Connect: mis clientes", icono: "connect", activo: deConnect, n: connectN }] : []),
     ...(activos.includes("evidencia") ? [

@@ -224,12 +224,8 @@ export function EditorPrueba({ prueba, onCerrar, onListo }: { prueba?: any; onCe
   );
 }
 
-export function Premium({ texto }: { texto: string }) {
-  return (
-    <div className="rounded-xl border border-turquesa/40 bg-turquesa-50 p-4 text-sm text-marino">
-      <p className="font-semibold">Pruebas psicométricas · versión premium</p>
-      <p className="mt-1 text-slate-700">{texto}</p>
-      <Link href="/organizacion" className="mt-2 inline-block font-semibold text-turquesa-700 underline">Ver cómo contratarlas</Link>
-    </div>
-  );
+/** Las pruebas psicométricas se retiraron de la venta (nov 2026): ya no se anuncian. Quien las tiene las sigue usando. */
+export function Premium(_: { texto: string }) {
+  return null;
 }
+

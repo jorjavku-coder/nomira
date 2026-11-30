@@ -5,10 +5,11 @@ import FormularioInformes from "@/components/FormularioInformes";
 import { EnlacesLegales } from "@/components/legal";
 import Logo from "@/components/Logo";
 import PromoPrecio from "@/components/PromoPrecio";
+import { REFORMAS } from "@/lib/reformas";
 import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
 
-const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
+const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -61,7 +62,7 @@ const INCLUIDO = [
   ["Clientes y cobranza", "Directorio, saldos, pagos y recibos."],
   ["Asistente IA", "Borradores y resúmenes; 30 usos al mes."],
   ["Buscador de tesis", "Jurisprudencia del SJF con filtros."],
-  ["Bolsa de trabajo", "Publique vacantes y reciba CVs gratis."],
+  ["Novedades legales", "El DOF de cada día, ordenado por su materia."],
 ];
 
 const PASOS = [
@@ -409,8 +410,29 @@ export default function SitioPublico() {
                   <li key={t} className="flex gap-2"><span className="mt-0.5 text-turquesa-700"><Palomita /></span>
                     <span><span className="block font-bold text-marino">{t}</span><span className="block text-sm text-slate-600">{dd}</span></span></li>))}
               </ul>
-              <p className="mt-5 text-sm text-slate-600">Además, módulo opcional de <b className="text-marino">Pruebas psicométricas</b> para sus vacantes.</p>
+              <p className="mt-5 text-sm text-slate-600">Además, <b className="text-marino">Bolsa de trabajo</b> gratis: publique vacantes y reciba CVs.</p>
             </div>
+          </div>
+        </section>
+
+        {/* Reformas por materia */}
+        <section id="reformas" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-5 pt-20">
+            <div className="s-revelar max-w-3xl">
+              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Ley mexicana de hoy</span>
+              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-5xl">Al día con las reformas de su materia</h2>
+              <p className="mt-3 text-slate-600">La jornada de 40 horas, la reforma a la Ley de Amparo, la nueva Ley Antilavado, el Código Nacional de Procedimientos Civiles y Familiares… Nomira ya trabaja con ellas y le avisa de lo que se publique después.</p>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {REFORMAS.slice(0, 4).map((r, i) => (
+                <article key={r.titulo} style={d(i * 90)} className="s-revelar tarjeta flex flex-col p-5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{r.materia}</span>
+                  <h3 className="mt-1 font-bold text-marino">{r.titulo}</h3>
+                  <p className="mt-2 text-sm text-slate-600">{r.nomira}</p>
+                  <div className="mt-auto flex flex-wrap gap-1.5 pt-3">{r.modulos.map((x) => <span key={x} className="rounded-full bg-turquesa-50 px-2 py-0.5 text-[11px] font-semibold text-turquesa-700">{x}</span>)}</div>
+                </article>))}
+            </div>
+            <Link href="/novedades-legales" className="mt-5 inline-block font-semibold text-turquesa-700 underline">Ver todas las reformas y lo publicado hoy en el DOF →</Link>
           </div>
         </section>
 

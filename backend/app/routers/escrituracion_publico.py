@@ -43,7 +43,8 @@ def _acceso(db: Session, request: Request, token: str | None) -> tuple[m.EsAcces
 
 
 def _requisitos_visibles(db: Session, a: m.EsAcceso, e: m.EsExpediente) -> list[m.EsRequisito]:
-    reqs = db.scalars(select(m.EsRequisito).where(m.EsRequisito.expediente_id == e.id, m.EsRequisito.estado != "no_aplica").order_by(m.EsRequisito.id)).all()
+    reqs = [r for r in db.scalars(select(m.EsRequisito).where(m.EsRequisito.expediente_id == e.id, m.EsRequisito.estado != "no_aplica")
+                                  .order_by(m.EsRequisito.id)) if not r.clave.startswith("pld_")]  # antilavado: uso interno
     if a.tipo in ("inmobiliaria", "otro"):
         return list(reqs)
     if a.tipo == "banco":
@@ -76,7 +77,7 @@ def estado(request: Request, x_enlace: str | None = Header(None), db: Session = 
     return {
         "notaria": {"nombre": org.nombre, "logo": logo}, "para": a.nombre, "tipo": a.tipo,
         "folio": e.folio, "acto": eb.ACTOS.get(e.acto, e.acto), "titulo": e.titulo, "inmueble": e.inmueble, "estado": e.estado,
-        "avance": eb.avance(hitos), "mensaje": e.mensaje_cliente,
+        "avance": eb.avance([h for h in hitos if h.visible_cliente]), "mensaje": e.mensaje_cliente,
         "etapas": [{"nombre": h.nombre, "estado": h.estado, "fecha": h.fecha.isoformat() if h.fecha else None, "nota": h.nota_publica} for h in visibles],
         "cita_firma": e.cita_firma.isoformat() if e.cita_firma else None, "cita_lugar": e.cita_lugar,
         "folio_registro": e.folio_registro if reg else None, "numero_escritura": e.numero_escritura if any(h.clave == "firma" and h.estado == "hecho" for h in hitos) else None,

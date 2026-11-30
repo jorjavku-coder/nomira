@@ -85,7 +85,7 @@ def validar_modulos(lista: list[str]) -> list[str]:
     if len(elegidos) > MAX_MODULOS:
         raise HTTPException(422, f"Puede elegir hasta {MAX_MODULOS} módulos para la prueba gratuita.")
     for x in elegidos:
-        if x not in modulos.MODULOS:
+        if x not in modulos.en_venta():
             raise HTTPException(422, "Módulo desconocido.")
     return elegidos
 
