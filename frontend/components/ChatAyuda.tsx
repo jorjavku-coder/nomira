@@ -22,8 +22,13 @@ async function publico<T = any>(ruta: string, cuerpo: unknown): Promise<T> {
 
 type Msg = { rol: "usuario" | "asistente"; texto: string };
 
-/** Convierte «nomirasoft.com/precios» en un enlace dentro del sitio. */
+/** Muestra **negritas** como negritas y convierte «nomirasoft.com/precios» en un enlace dentro del sitio. */
 function ConEnlaces({ texto }: { texto: string }) {
+  const trozos = texto.split(/\*\*([^*]+)\*\*/g);
+  return <>{trozos.map((t, i) => (i % 2 ? <b key={i} className="font-semibold text-marino"><Enlaces texto={t} /></b> : <Enlaces key={i} texto={t.replace(/\*\*/g, "")} />))}</>;
+}
+
+function Enlaces({ texto }: { texto: string }) {
   const partes = texto.split(/((?:https?:\/\/)?(?:www\.)?nomirasoft\.com(?:\/[\w\-/]*)?)/g);
   return <>{partes.map((p, i) => {
     const m = p.match(/nomirasoft\.com(\/[\w\-/]*)?/);
