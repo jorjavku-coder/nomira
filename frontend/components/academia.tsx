@@ -13,7 +13,7 @@ export function usePermisosAcademia(): { es_instructor: boolean; es_admin: boole
   return p;
 }
 
-/** Marco de Nomira Academia: «Mi aprendizaje», «Cursos», «Equipo» y «Administrar». */
+/** Marco de la Academia de Nomira: «Mi aprendizaje», «Cursos», «Equipo» y «Administrar». */
 export function AcademiaShell({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
   const p = usePermisosAcademia();
@@ -24,9 +24,9 @@ export function AcademiaShell({ children }: { children: React.ReactNode }) {
   ];
   return (
     <Shell>
-      <div className="mb-1 flex items-center justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Nomira Academia</p>
+      <div className="mb-1 flex items-center justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Academia de Nomira</p>
         <p className="text-sm text-slate-500">Capacitación de su equipo: cursos cortos, cuestionarios y constancias; usted ve quién ya terminó.</p></div><BotonAyuda modulo="academia" /></div>
-      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Nomira Academia">
+      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Academia de Nomira">
         {enlaces.map(([href, t, activo]) => (
           <Link key={href} href={href} aria-current={activo ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${activo ? "border-turquesa text-marino" : "border-transparent text-slate-500 hover:text-marino"}`}>{t}</Link>

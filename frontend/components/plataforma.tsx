@@ -284,11 +284,11 @@ export function EnviarBienvenida({ valor, onCambio }: { valor: boolean; onCambio
 }
 
 const MODULOS_ALTA = [
-  ["nomina", "Nómina y prestaciones", "Desglose de prestaciones por quincena."],
-  ["evidencia", "Nomira Evidencia", "Expediente probatorio con hechos, cronología y matriz."],
-  ["afore", "Nomira AFORE", "Casos AFORE/SAR, portal del cliente y mensajes con aprobación."],
-  ["leads", "Nomira Leads", "Prospectos, seguimiento, campañas y origen de los clientes."],
-  ["academia", "Nomira Academia", "Cursos para el equipo, avance y constancias de participación."],
+  ["nomina", "Finiquitos, liquidaciones y nómina", "Liquidaciones LFT con ISR y escenarios, y revisión de recibos de nómina."],
+  ["evidencia", "Pruebas del juicio", "Expediente probatorio con hechos, cronología y matriz."],
+  ["afore", "AFORE y pensiones", "Casos AFORE/SAR, portal del cliente y mensajes con aprobación."],
+  ["leads", "Prospectos y consultas", "Prospectos, seguimiento, campañas y origen de los clientes."],
+  ["academia", "Academia: capacitación del equipo", "Cursos para el equipo, avance y constancias de participación."],
 ];
 
 /** Módulos que el cliente contrata desde el alta (al menos uno). */

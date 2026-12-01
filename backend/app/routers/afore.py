@@ -1,4 +1,4 @@
-"""API de Nomira AFORE para el despacho. Todas las rutas exigen el módulo activo (vea main.py), se
+"""API de AFORE y pensiones para el despacho. Todas las rutas exigen el módulo activo (vea main.py), se
 filtran por organización y respetan los casos restringidos. Nomira organiza información: no decide
 derechos, beneficiarios, estrategia ni resultados."""
 from __future__ import annotations
@@ -29,7 +29,7 @@ from ..services.afore.identificadores import (enmascarar_telefono, limpiar, pist
 from ..services.evidencia import solicitudes as sol
 from .evidencia import EXT, MIME, PRIVADO, _leer_archivo, puede_ver
 
-router = APIRouter(prefix="/api/afore", tags=["Nomira AFORE"])
+router = APIRouter(prefix="/api/afore", tags=["AFORE y pensiones"])
 AFOREWEB = "https://www.aforeweb.com.mx/localiza-tu-afore"
 
 
@@ -1264,11 +1264,11 @@ def cambiar_config(d: ConfigCambio, request: Request, u: m.Usuario = Depends(sol
     return ver_config(u, db)
 
 
-# ---------- Nomira Evidencia (opcional) ----------
+# ---------- Pruebas del juicio (opcional) ----------
 
 def _exigir_evidencia(db, u):
     if "evidencia" not in modulos.activos(db, u.organizacion_id):
-        raise HTTPException(409, "Nomira Evidencia no está activo para su organización.")
+        raise HTTPException(409, "Pruebas del juicio no está activo para su organización.")
 
 
 @router.get("/casos/{cid}/evidencia")

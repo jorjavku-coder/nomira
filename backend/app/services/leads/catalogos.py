@@ -1,4 +1,4 @@
-"""Catálogos de Nomira Leads. Lenguaje sencillo: el despacho puede ajustar etapas, materias y motivos."""
+"""Catálogos de Prospectos y consultas. Lenguaje sencillo: el despacho puede ajustar etapas, materias y motivos."""
 
 CANALES = {
     "whatsapp": "WhatsApp", "correo": "Correo electrónico", "facebook": "Facebook", "instagram": "Instagram",

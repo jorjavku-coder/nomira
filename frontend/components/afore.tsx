@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import { api, fechaHora } from "@/lib/api";
 
-/** Marco de Nomira AFORE: submenú del módulo y aviso de alcance. */
+/** Marco de AFORE y pensiones: submenú del módulo y aviso de alcance. */
 export function AforeShell({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
   const enlaces: [string, string, boolean][] = [
@@ -18,12 +18,12 @@ export function AforeShell({ children }: { children: React.ReactNode }) {
     <Shell>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Nomira AFORE</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">AFORE y pensiones</p>
           <p className="text-xs text-slate-500">Casos de AFORE (Administradora de Fondos para el Retiro) y del SAR (Sistema de Ahorro para el Retiro).</p>
         </div>
         <BotonAyuda modulo="afore" />
       </div>
-      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Nomira AFORE">
+      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="AFORE y pensiones">
         {enlaces.map(([href, t, activo]) => (
           <Link key={href} href={href} aria-current={activo ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${activo ? "border-turquesa text-marino" : "border-transparent text-slate-500 hover:text-marino"}`}>{t}</Link>

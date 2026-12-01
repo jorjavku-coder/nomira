@@ -246,7 +246,7 @@ def calcular(db: Session, e: dict) -> dict:
             raise HTTPException(422, "Uno de los cursos de Academia elegidos ya no está a la venta.")
         cursos.append({"id": cur.id, "titulo": cur.titulo, "precio": txt(cur.precio)})
         unico += cur.precio
-        lineas.append({"concepto": f"Curso de Nomira Academia: {cur.titulo}"[:200], "detalle": "Acceso para todo el despacho (pago único)",
+        lineas.append({"concepto": f"Curso de la Academia de Nomira: {cur.titulo}"[:200], "detalle": "Acceso para todo el despacho (pago único)",
                        "cantidad": 1, "unitario": txt(cur.precio), "meses": None, "importe": txt(cur.precio), "tipo": "unico"})
     servicios = []
     for s in e.get("servicios") or []:

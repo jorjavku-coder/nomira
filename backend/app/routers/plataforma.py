@@ -449,7 +449,7 @@ class CurpOficial(BaseModel):
 @router.patch("/clientes/{cid}/curp-oficial")
 def autorizar_curp_oficial(cid: int, d: CurpOficial, request: Request, a: m.AdminPlataforma = Depends(admin_plataforma),
                            db: Session = Depends(get_db)):
-    """Nomira AFORE: habilita la consulta oficial de CURP para un despacho que acreditó su autorización.
+    """AFORE y pensiones: habilita la consulta oficial de CURP para un despacho que acreditó su autorización.
     Sin credenciales del servicio en el servidor sigue deshabilitada."""
     from ..services.afore import curp_oficial, mensajes as af_msj
 

@@ -43,7 +43,7 @@ async def ciclo(app: FastAPI):
         with SessionLocal() as db:
             cursos_nomira.asegurar(db)
     except Exception:
-        logging.getLogger("quincena").warning("No se pudieron revisar los cursos de Nomira Academia.")
+        logging.getLogger("quincena").warning("No se pudieron revisar los cursos de la Academia de Nomira.")
     try:
         from .services.crecimiento import base as crecimiento
         with SessionLocal() as db:  # preguntas nuevas de la trivia y premios de fábrica (idempotente)
@@ -222,16 +222,16 @@ app.include_router(cobro.router)  # Cobro en línea y CFDI con las cuentas del p
 app.include_router(clientes.router)  # Clientes del despacho: incluido en todos los planes
 app.include_router(escrituracion.router, dependencies=[Depends(requiere_modulo("escrituracion"))])
 app.include_router(escrituracion_publico.router)  # seguimiento por enlace (X-Enlace)
-app.include_router(connect.router, dependencies=[Depends(requiere_modulo("connect"))])  # Nomira Connect (panel)
+app.include_router(connect.router, dependencies=[Depends(requiere_modulo("connect"))])  # Portal del cliente (panel)
 app.include_router(connect_publico.router)
 app.include_router(club.router)  # Club Nomira: beneficios para los usuarios de los despachos (sin módulo: todos)
 app.include_router(club_publico.router)  # verificar credencial, logos de aliados y «Quiero ser aliado»
-app.include_router(crecimiento_r.router)  # Gana con Nomira: trivia, ruleta, tienda, invitaciones y red de casos
+app.include_router(crecimiento_r.router)  # Premios y referidos: trivia, ruleta, tienda, invitaciones y red de casos
 app.include_router(crecimiento_publico.router)
 app.include_router(tienda_publico.router)
 app.include_router(mcp_r.router)  # conector de Nomira para Claude (MCP, solo consultas públicas)  # precios públicos y carrito → cotización formal  # invitaciones y «quiero que un abogado revise mi caso»
 app.include_router(plataforma_crecimiento.router)
-app.include_router(plataforma_club.router)  # panel de Nomira: aliados, beneficios y métricas  # portal del cliente de Nomira Connect (X-Enlace + código)
+app.include_router(plataforma_club.router)  # panel de Nomira: aliados, beneficios y métricas  # portal del cliente de Portal del cliente (X-Enlace + código)
 app.include_router(liquidaciones.router, dependencies=[Depends(requiere_modulo("nomina"))])
 app.include_router(asistente.router)  # Asistente IA: incluido en todos los planes, con usos al mes
 app.include_router(liquidaciones_publico.router)  # calculadora gratuita del sitio (sin sesión, con límite por IP)

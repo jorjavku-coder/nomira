@@ -1,4 +1,4 @@
-"""Reglas comunes de Nomira Agenda Jurídica: catálogos, calendarios, estados y alertas."""
+"""Reglas comunes de Asuntos y plazos: catálogos, calendarios, estados y alertas."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta

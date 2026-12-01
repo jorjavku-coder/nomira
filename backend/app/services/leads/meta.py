@@ -1,4 +1,4 @@
-"""Integraciones OFICIALES de Meta para Nomira Leads. Sin WhatsApp Web, scraping ni envíos masivos.
+"""Integraciones OFICIALES de Meta para Prospectos y consultas. Sin WhatsApp Web, scraping ni envíos masivos.
 
 - WhatsApp Business Platform (Cloud API): el despacho registra su número empresarial. Se puede
   responder con texto libre solo dentro de las 24 h siguientes al último mensaje del prospecto (regla

@@ -34,7 +34,7 @@ MAX_MENSAJES = 16
 MAX_TOKENS = 1200  # holgura: el modelo puede usar parte en razonar; la regla de 90 palabras mantiene las respuestas cortas
 
 PREGUNTAS = [
-    ("¿Los clientes pueden ver cómo va su asunto?", "Sí, con Nomira Connect: el despacho publica las etapas y el cliente las consulta desde el celular, sin app ni cuenta. Las notas internas nunca se muestran."),
+    ("¿Los clientes pueden ver cómo va su asunto?", "Sí, con el Portal del cliente (Connect): el despacho publica las etapas y el cliente las consulta desde el celular, sin app ni cuenta. Las notas internas nunca se muestran."),
     ("¿Hay que instalar algo?", "No. Funciona en el navegador de computadora, tableta o celular, y se puede instalar como app en Android y iPhone desde nomirasoft.com/descargar."),
     ("¿Hay que contratar todos los módulos?", "No. Cada módulo funciona por separado. Clientes y cobranza, el Asistente IA y el buscador de tesis vienen incluidos. Apagar un módulo no borra información."),
     ("¿La IA inventa tesis?", "No. Solo cita tesis de la biblioteca de Nomira, tomada de fuentes oficiales de la SCJN. Si escribe una que no puede verificar, Nomira la elimina y lo avisa."),

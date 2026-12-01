@@ -1,4 +1,4 @@
-"""Asunto de demostración de Nomira Evidencia con documentos 100 % ficticios (reproducibles byte a
+"""Asunto de demostración de Pruebas del juicio con documentos 100 % ficticios (reproducibles byte a
 byte, para poder regenerarlos si el disco del servicio de demostración se borra)."""
 from __future__ import annotations
 

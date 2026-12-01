@@ -7,7 +7,7 @@ import Shell from "@/components/Shell";
 import { Aviso, Modal } from "@/components/ui";
 import { api, fecha } from "@/lib/api";
 
-/** Marco de Nomira Leads: submenú del módulo. */
+/** Marco de Prospectos y consultas: submenú del módulo. */
 export function LeadsShell({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
   const enlaces: [string, string, boolean][] = [
@@ -18,9 +18,9 @@ export function LeadsShell({ children }: { children: React.ReactNode }) {
   const cat = useCatalogosLeads();
   return (
     <Shell>
-      <div className="mb-1 flex items-center justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Prospectos (Nomira Leads)</p>
+      <div className="mb-1 flex items-center justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Prospectos (Prospectos y consultas)</p>
         <p className="text-sm text-slate-500">Las personas que preguntan por sus servicios: a quién contestar, citas, seguimientos y de dónde llegan sus clientes.</p></div><BotonAyuda modulo="leads" /></div>
-      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Nomira Leads">
+      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Prospectos y consultas">
         {enlaces.map(([href, t, activo]) => (
           <Link key={href} href={href} aria-current={activo ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${activo ? "border-turquesa text-marino" : "border-transparent text-slate-500 hover:text-marino"}`}>{t}</Link>

@@ -1,4 +1,4 @@
-"""Portal del cliente de Nomira Connect (/api/mi-portal/*).
+"""Portal del cliente de Portal del cliente (/api/mi-portal/*).
 
 El cliente entra con el enlace que le dio su despacho (token en X-Enlace) y, si tiene correo, con un código.
 Ve SOLO: los asuntos donde él es el cliente y cuyo seguimiento el despacho publicó, con sus campos públicos;
@@ -30,7 +30,7 @@ from ..services.connect import portal
 from ..services.evidencia import solicitudes as sol
 from .connect import MOTIVOS
 
-router = APIRouter(prefix="/api/mi-portal", tags=["Nomira Connect — portal del cliente"])
+router = APIRouter(prefix="/api/mi-portal", tags=["Portal del cliente — portal del cliente"])
 _fallos_ip = Ventana(30, 900)
 _mensajes_ip = Ventana(20, 3600)
 

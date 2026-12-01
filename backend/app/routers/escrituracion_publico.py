@@ -20,7 +20,7 @@ from ..services.escrituracion import base as eb
 from ..services.evidencia import solicitudes as sol
 from .escrituracion import guardar
 
-router = APIRouter(prefix="/api/seguimiento", tags=["Nomira Escrituración — seguimiento público"])
+router = APIRouter(prefix="/api/seguimiento", tags=["Escrituración para notarías — seguimiento público"])
 _fallos_ip = Ventana(30, 900)
 _subidas_ip = Ventana(40, 3600)
 

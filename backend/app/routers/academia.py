@@ -1,4 +1,4 @@
-"""API de Nomira Academia. Todas las rutas exigen el módulo activo (vea main.py) y se filtran por
+"""API de la Academia de Nomira. Todas las rutas exigen el módulo activo (vea main.py) y se filtran por
 organización: los cursos internos nunca son públicos ni visibles para otro despacho. Roles:
 participante (todos), instructor (crea y edita cursos del despacho y ve su avance) y administrador
 (además asigna, administra equipos e instructores y descarga reportes). Actualizar o archivar un
@@ -24,7 +24,7 @@ from ..db import get_db
 from ..deps import auditar, solo_admin, usuario_actual
 from ..services.academia import base, diploma, importar, lms, nomira, scorm, sesiones as ses
 
-router = APIRouter(prefix="/api/academia", tags=["Nomira Academia"])
+router = APIRouter(prefix="/api/academia", tags=["Academia de Nomira"])
 PRIVADO = {"Cache-Control": "no-store"}
 MAX_ARCHIVO = 25 * 1024 * 1024
 FORMATOS = {"pdf": "application/pdf", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -498,7 +498,7 @@ def comprar(cid: int, request: Request, u: m.Usuario = Depends(solo_admin), db: 
     db.flush()
     base_url = ajustes().url_publica.rstrip("/")
     try:
-        sesion = st.crear_checkout(nombre=f"Nomira Academia · {c.titulo}", total=compra.total, email=u.email,
+        sesion = st.crear_checkout(nombre=f"Academia de Nomira · {c.titulo}", total=compra.total, email=u.email,
                                    url_exito=f"{base_url}/academia/cursos/{c.id}?compra=procesando", url_cancelar=f"{base_url}/academia/cursos/{c.id}?compra=cancelada",
                                    idempotencia=f"nomira-curso-{compra.id}", referencia=f"curso-{c.id}-org-{u.organizacion_id}",
                                    metadata={"tipo": "curso", "compra_id": str(compra.id), "curso_id": str(c.id), "organizacion_id": str(u.organizacion_id)})

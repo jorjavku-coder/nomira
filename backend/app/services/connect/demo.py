@@ -1,4 +1,4 @@
-"""Nomira Connect en la demo: el juicio laboral de Juan Demo Ficticio publicado en su portal, con etapas avanzadas,
+"""Portal del cliente en la demo: el juicio laboral de Juan Demo Ficticio publicado en su portal, con etapas avanzadas,
 un mensaje del abogado y una pregunta del cliente. Datos ficticios."""
 from __future__ import annotations
 

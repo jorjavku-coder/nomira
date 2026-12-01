@@ -1,4 +1,4 @@
-"""Nomira Escrituración: plantillas de etapas y requisitos por acto, semáforo «listo para firmar», avance y avisos.
+"""Escrituración para notarías: plantillas de etapas y requisitos por acto, semáforo «listo para firmar», avance y avisos.
 
 Las vigencias de los documentos son SUGERIDAS (varían por estado, municipio y criterio de cada notaría): el despacho
 las ajusta en cada expediente. Nomira no decide si un documento es válido: lo valida una persona de la notaría."""

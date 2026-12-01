@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
 import { fecha } from "@/lib/api";
 
-/** Verificación pública de un diploma de Nomira Academia (a esta página lleva el código QR). */
+/** Verificación pública de un diploma de la Academia de Nomira (a esta página lleva el código QR). */
 export default function Verificar() {
   const [folio, setFolio] = useState("");
   const [r, setR] = useState<any>(null);
@@ -49,7 +49,7 @@ export default function Verificar() {
               {r.duracion_min && <><dt className="text-slate-500">Duración</dt><dd>{r.duracion_min >= 60 ? `${r.duracion_min / 60} h` : `${r.duracion_min} min`}</dd></>}
               <dt className="text-slate-500">Folio</dt><dd className="font-mono">{r.folio}</dd>
             </dl>
-            <p className="mt-4 text-xs text-slate-500">Reconocimiento interno de capacitación emitido con Nomira Academia. No es una certificación oficial ni un aval institucional.</p>
+            <p className="mt-4 text-xs text-slate-500">Reconocimiento interno de capacitación emitido con la Academia de Nomira. No es una certificación oficial ni un aval institucional.</p>
           </section>)}
       </div>
     </main>

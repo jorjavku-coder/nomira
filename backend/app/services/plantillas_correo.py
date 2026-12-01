@@ -54,7 +54,7 @@ def _base(preencabezado: str, contenido: str, pie: str = PIE_CUENTA) -> str:
       {contenido}
     </td></tr>
     <tr><td style="padding:24px 36px;font-family:{FUENTE};font-size:12px;line-height:1.6;color:#64748b;text-align:center">
-      Nomira · Cada prestación, en claro<br>
+      Nomira · Todo su despacho, en claro<br>
       <a href="{_url()}" style="color:{TURQUESA_700};text-decoration:none">{escape(_url().split('://')[-1])}</a>
       <br>{escape(pie)}
     </td></tr>
@@ -243,7 +243,7 @@ def mensaje_de_cliente(nombre: str, cliente: str, motivo: str, url: str) -> tupl
 
 def connect_aviso(despacho: str, nombre: str, asunto_nombre: str | None, titulo: str, parrafos: list[str], url: str,
                   accion: bool) -> tuple[str, str, str]:
-    """Aviso al cliente de Nomira Connect. Solo dice QUÉ cambió; el detalle está en el portal seguro."""
+    """Aviso al cliente de Portal del cliente. Solo dice QUÉ cambió; el detalle está en el portal seguro."""
     sobre = f" «{asunto_nombre}»" if asunto_nombre else ""
     asunto = f"{titulo}{sobre} — {despacho}"[:250]
     cuerpo = "".join(f'<p style="margin:0 0 10px">{escape(x)}</p>' for x in parrafos)

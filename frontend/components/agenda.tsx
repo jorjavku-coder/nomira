@@ -8,7 +8,7 @@ import { type ClienteBreve, SelectorCliente } from "@/components/clientes";
 import { Aviso, Modal } from "@/components/ui";
 import { api, fecha } from "@/lib/api";
 
-/** Marco de Nomira Agenda Jurídica: submenú del módulo y aviso permanente sobre el cálculo asistido. */
+/** Marco de Asuntos y plazos: submenú del módulo y aviso permanente sobre el cálculo asistido. */
 export function AgendaShell({ children }: { children: React.ReactNode }) {
   const ruta = usePathname();
   const enlaces: [string, string, boolean][] = [
@@ -19,8 +19,8 @@ export function AgendaShell({ children }: { children: React.ReactNode }) {
   ];
   return (
     <Shell>
-      <div className="mb-1 flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Nomira Agenda Jurídica</p><BotonAyuda modulo="agenda" /></div>
-      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Nomira Agenda">
+      <div className="mb-1 flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wider text-turquesa-700">Asuntos y plazos</p><BotonAyuda modulo="agenda" /></div>
+      <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-crema-300" aria-label="Asuntos y plazos">
         {enlaces.map(([href, t, activo]) => (
           <Link key={href} href={href} aria-current={activo ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${activo ? "border-turquesa text-marino" : "border-transparent text-slate-500 hover:text-marino"}`}>{t}</Link>))}

@@ -117,7 +117,7 @@ def pdf(*, participante: str, curso: str, organizacion: str, fecha: datetime, fo
     c.drawRightString(w - 32 - 92, 80, "Verifique su autenticidad con el código QR")
     c.drawRightString(w - 32 - 92, 68, url_verificacion[:70])
     c.setFont("Helvetica-Oblique", 7.5)
-    c.drawString(40, 46, "Reconocimiento interno de capacitación emitido con Nomira Academia.")
+    c.drawString(40, 46, "Reconocimiento interno de capacitación emitido con la Academia de Nomira.")
     c.drawString(40, 36, "No es una certificación oficial, una acreditación profesional ni un aval de ninguna institución.")
     c.showPage()
     c.save()

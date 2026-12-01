@@ -380,7 +380,7 @@ class OrganizacionModulo(Base):
 
 
 # ---------------------------------------------------------------------------------------------
-# Nomira Evidencia (módulo independiente: no usa ninguna tabla de nómina)
+# Pruebas del juicio (módulo independiente: no usa ninguna tabla de nómina)
 # ---------------------------------------------------------------------------------------------
 
 class EvAsunto(Base):
@@ -574,11 +574,11 @@ class EvSolicitud(Base):
 
 
 # ---------------------------------------------------------------------------------------------
-# Nomira AFORE (módulo independiente: no usa tablas de Nómina ni de Evidencia)
+# AFORE y pensiones (módulo independiente: no usa tablas de Nómina ni de Evidencia)
 # ---------------------------------------------------------------------------------------------
 
 class AfConfig(Base):
-    """Configuración de Nomira AFORE por organización. El token de WhatsApp se guarda cifrado."""
+    """Configuración de AFORE y pensiones por organización. El token de WhatsApp se guarda cifrado."""
     __tablename__ = "af_config"
     id: Mapped[int] = mapped_column(primary_key=True)
     organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), unique=True)
@@ -822,7 +822,7 @@ class AfConsultaCurp(Base):
 
 
 class AfVinculoEvidencia(Base):
-    """Referencia a un documento o hecho de Nomira Evidencia (no se copia el archivo)."""
+    """Referencia a un documento o hecho de Pruebas del juicio (no se copia el archivo)."""
     __tablename__ = "af_vinculos_evidencia"
     id: Mapped[int] = mapped_column(primary_key=True)
     organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id"), index=True)
@@ -835,11 +835,11 @@ class AfVinculoEvidencia(Base):
 
 
 # ---------------------------------------------------------------------------------------------
-# Nomira Leads (módulo independiente: prospectos, seguimiento y origen de los clientes)
+# Prospectos y consultas (módulo independiente: prospectos, seguimiento y origen de los clientes)
 # ---------------------------------------------------------------------------------------------
 
 class LdConfig(Base):
-    """Configuración de Nomira Leads por organización. Los tokens y claves se guardan cifrados o
+    """Configuración de Prospectos y consultas por organización. Los tokens y claves se guardan cifrados o
     como huella; nunca vuelven al navegador."""
     __tablename__ = "ld_config"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1016,7 +1016,7 @@ class LdEventoExterno(Base):
 
 
 # ---------------------------------------------------------------------------------------------
-# Nomira Academia (módulo independiente: cursos breves para el equipo del despacho)
+# Academia de Nomira (módulo independiente: cursos breves para el equipo del despacho)
 # ---------------------------------------------------------------------------------------------
 
 class AcCurso(Base):
@@ -1560,7 +1560,7 @@ class CmAsignacion(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
-# ================================================================== Nomira Agenda Jurídica
+# ================================================================== Asuntos y plazos
 
 class AgConfig(Base):
     """Ajustes de la agenda por despacho (una fila por organización)."""
@@ -1938,7 +1938,7 @@ class VtActividad(Base):
 
 
 # ---------------------------------------------------------------------------
-# Nomira Escrituración (módulo para notarías): expediente por acto, avance por etapas visible para el cliente,
+# Escrituración para notarías (módulo para notarías): expediente por acto, avance por etapas visible para el cliente,
 # requisitos con vigencia y semáforo «listo para firmar», y portal de seguimiento por enlace.
 
 class EsExpediente(Base):
@@ -2462,7 +2462,7 @@ class MdSuscripcion(Base):
     cancelada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-# ======================================================================== Nomira Connect
+# ======================================================================== Portal del cliente
 # Seguimiento del cliente: plantillas de etapas, seguimiento por asunto (Agenda), portal y mensajes.
 # Regla de oro: lo «interno» (nota_interna) nunca sale por ninguna ruta pública.
 
@@ -2579,7 +2579,7 @@ class CnMensaje(Base):
 
 
 class CnConfig(Base):
-    """Avisos automáticos de Nomira Connect por despacho. Las credenciales de WhatsApp son las del despacho
+    """Avisos automáticos de Portal del cliente por despacho. Las credenciales de WhatsApp son las del despacho
     (AfConfig, cifradas): un solo número para todo el despacho."""
     __tablename__ = "cn_config"
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -1,4 +1,4 @@
-"""Utilidades de Nomira Leads: configuración, etapas, teléfonos y alta de prospectos desde
+"""Utilidades de Prospectos y consultas: configuración, etapas, teléfonos y alta de prospectos desde
 cualquier fuente (manual, formulario, WhatsApp, anuncios de Meta u otros sistemas)."""
 from __future__ import annotations
 

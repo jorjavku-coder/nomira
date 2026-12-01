@@ -72,7 +72,7 @@ export default function Cliente() {
               <input type="checkbox" className="mt-0.5 h-4 w-4 accent-turquesa" checked={!!c.curp_oficial_autorizado}
                 onChange={(e) => accion(() => apiP.patch(`/clientes/${c.id}/curp-oficial`, { autorizado: e.target.checked }),
                   e.target.checked ? "Consulta oficial de CURP autorizada para este cliente." : "Consulta oficial de CURP retirada.")} />
-              <span><b className="text-marino">Nomira AFORE: autorizar consulta oficial de CURP</b>
+              <span><b className="text-marino">AFORE y pensiones: autorizar consulta oficial de CURP</b>
                 <span className="block text-xs text-slate-500">Márquelo solo si el despacho acreditó su autorización. Además se requieren las credenciales del servicio oficial en el servidor (CURP_API_URL y CURP_API_KEY); sin ellas sigue «no configurada».</span></span>
             </label>
           )}

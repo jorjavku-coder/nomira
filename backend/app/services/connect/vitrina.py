@@ -1,5 +1,5 @@
 """Vitrina de la cuenta demo (demo@nomirasoft.com): «Despacho Nomira» con 5 clientes y asuntos FICTICIOS para
-presentar Nomira Connect a despachos. Una sola vez (si ya existe la primera clienta, no hace nada), así que
+presentar Portal del cliente a despachos. Una sola vez (si ya existe la primera clienta, no hace nada), así que
 lo que el presentador cambie a mano se conserva.
 
 Los clientes no tienen correo ni teléfono: su portal abre sin código (cómodo para presentar) y no se envía

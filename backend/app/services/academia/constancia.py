@@ -69,7 +69,7 @@ def pdf(*, participante: str, curso: str, organizacion: str, fecha: datetime, fo
         c.drawCentredString(w / 2, h - 365, f"Instructor o autor: {instructor[:90]}")
     c.setFont("Helvetica", 10)
     c.drawString(60, 92, f"Folio: {folio}")
-    c.drawRightString(w - 60, 92, "Emitida con Nomira Academia")
+    c.drawRightString(w - 60, 92, "Emitida con la Academia de Nomira")
     c.setFont("Helvetica-Oblique", 8.5)
     c.drawCentredString(w / 2, 62, "Constancia de participación interna. No es una certificación oficial, una acreditación profesional ni un aval "
                                    "de ninguna institución.")

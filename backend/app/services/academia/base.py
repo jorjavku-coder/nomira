@@ -1,4 +1,4 @@
-"""Reglas de Nomira Academia: permisos, vigencia del contenido y cálculo del avance."""
+"""Reglas de la Academia de Nomira: permisos, vigencia del contenido y cálculo del avance."""
 from __future__ import annotations
 
 import secrets

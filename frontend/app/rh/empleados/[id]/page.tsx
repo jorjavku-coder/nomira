@@ -123,7 +123,7 @@ function Baja({ id, onCerrar, onListo }: { id: string; onCerrar: () => void; onL
     <form className="space-y-3" onSubmit={async (ev) => { ev.preventDefault(); try { await api.post(`/rh/empleados/${id}/baja`, f); onListo(); } catch (x: any) { setError(x.message); } }}>
       <label className="block"><span className="etiqueta">Fecha de baja</span><input className="campo" type="date" value={f.fecha} onChange={(x) => setF({ ...f, fecha: x.target.value })} required /></label>
       <label className="block"><span className="etiqueta">Motivo</span><input className="campo" value={f.motivo} onChange={(x) => setF({ ...f, motivo: x.target.value })} required minLength={3} placeholder="Renuncia voluntaria, término de contrato…" /></label>
-      <p className="text-xs text-slate-500">¿Necesita el finiquito? Calcúlelo en Liquidaciones LFT con su salario y antigüedad.</p>
+      <p className="text-xs text-slate-500">¿Necesita el finiquito? Calcúlelo en Finiquitos y liquidaciones con su salario y antigüedad.</p>
       <Aviso>{error}</Aviso><div className="flex justify-end gap-2"><button type="button" className="btn-sec" onClick={onCerrar}>Cancelar</button><button className="btn-turquesa">Dar de baja</button></div>
     </form></Modal>;
 }

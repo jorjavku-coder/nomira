@@ -1,4 +1,4 @@
-"""Vigilancia de estrados digitales dentro de Nomira Agenda Jurídica (vea services/agenda/estrados.py).
+"""Vigilancia de estrados digitales dentro de Asuntos y plazos (vea services/agenda/estrados.py).
 
 Leer: cualquier rol del despacho. Vigilar, cotejar y registrar: administrador y analista.
 Todo se filtra por organización."""
@@ -17,7 +17,7 @@ from ..db import get_db
 from ..deps import auditar, puede_editar, usuario_actual
 from ..services.agenda import base, estrados as est, pjf
 
-router = APIRouter(prefix="/api/agenda", tags=["Nomira Agenda Jurídica · Estrados"])
+router = APIRouter(prefix="/api/agenda", tags=["Asuntos y plazos · Estrados"])
 MAX_PDF = 15 * 1024 * 1024
 
 

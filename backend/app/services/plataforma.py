@@ -36,16 +36,16 @@ def eliminar_organizacion(db: Session, org: m.Organizacion) -> int:
     n = db.query(m.Expediente).filter(m.Expediente.organizacion_id == oid).count()
     db.execute(delete(m.TicketSoporte).where(m.TicketSoporte.organizacion_id == oid))  # mensajes: CASCADE
     db.execute(delete(m.PeriodoSuscripcion).where(m.PeriodoSuscripcion.organizacion_id == oid))
-    # Nomira AFORE: mensajes, casos (requisitos, documentos, cronología, plazos: CASCADE), accesos y clientes
+    # AFORE y pensiones: mensajes, casos (requisitos, documentos, cronología, plazos: CASCADE), accesos y clientes
     for modelo in (m.AfMensaje, m.AfCaso, m.AfAcceso, m.AfConsentimiento, m.AfCliente, m.AfPlantilla, m.AfConfig):
         db.execute(delete(modelo).where(modelo.organizacion_id == oid))
-    # Nomira Leads y Nomira Academia
+    # Prospectos y consultas y la Academia de Nomira
     for modelo in (m.LdMensaje, m.LdProspecto, m.LdCampana, m.LdEtapa, m.LdConfig, m.AcSesion, m.AcAsignacion, m.AcAvance,
                    m.AcInstructor, m.AcEquipo):
         db.execute(delete(modelo).where(modelo.organizacion_id == oid))
     for c in db.scalars(select(m.AcCurso.id).where(m.AcCurso.organizacion_id == oid)).all():
         db.execute(delete(m.AcCurso).where(m.AcCurso.id == c))  # módulos, lecciones y preguntas: CASCADE
-    db.execute(delete(m.LqCalculo).where(m.LqCalculo.organizacion_id == oid))  # Liquidaciones LFT
+    db.execute(delete(m.LqCalculo).where(m.LqCalculo.organizacion_id == oid))  # Finiquitos y liquidaciones
     db.execute(delete(m.AsSolicitud).where(m.AsSolicitud.organizacion_id == oid))  # Asistente IA
     db.execute(delete(m.AsPaquete).where(m.AsPaquete.organizacion_id == oid))
     for rel in db.scalars(select(m.BtCandidato.cv_archivo).where(m.BtCandidato.organizacion_id == oid, m.BtCandidato.cv_archivo.is_not(None))):

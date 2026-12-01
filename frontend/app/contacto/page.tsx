@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
 
-/** Formulario público de contacto de un despacho (Nomira Leads). El enlace llega como /contacto#token:
+/** Formulario público de contacto de un despacho (Prospectos y consultas). El enlace llega como /contacto#token:
  *  el fragmento no viaja al servidor; aquí se lee y se manda en un encabezado. Los datos van en el
  *  cuerpo, nunca en la URL. No es asesoría jurídica: solo registra la solicitud. */
 const CLAVE = "nomira_contacto";

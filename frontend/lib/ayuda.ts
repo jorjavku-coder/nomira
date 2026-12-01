@@ -50,7 +50,7 @@ export const MANUALES: Manual[] = [
     modulo: null,
     titulo: "Clientes y cobranza",
     resumen: "Un solo directorio de clientes para todo el despacho: datos, documentos, asuntos de cada módulo y control de honorarios y pagos.",
-    paraQue: ["Capturar a cada cliente una sola vez y elegirlo en Agenda, Evidencia, AFORE y Nómina.", "Dar de alta clientes leyendo su Constancia de Situación Fiscal o importando su Excel.",
+    paraQue: ["Capturar a cada cliente una sola vez y elegirlo en Asuntos y plazos, Pruebas del juicio, AFORE y Nómina.", "Dar de alta clientes leyendo su Constancia de Situación Fiscal o importando su Excel.",
       "Guardar INE, constancia, contrato y poderes del cliente.", "Llevar honorarios, igualas, abonos, saldos y recibos de pago."],
     pasos: [
       { titulo: "Dé de alta a sus clientes", imagen: "clientes-lista", alt: "Directorio de Clientes con totales por cobrar",
@@ -58,7 +58,7 @@ export const MANUALES: Manual[] = [
       { titulo: "Únalo con lo que ya capturó",
         texto: "Si en Evidencia, AFORE, Leads o Nómina ya había escrito clientes, verá el aviso «Encontramos clientes que ya capturó en los módulos». Revise y pulse «Crear y ligar»: el cliente queda en el directorio y ligado a cada asunto." },
       { titulo: "Úselo en cada módulo",
-        texto: "Al crear un asunto en Agenda, una carpeta en Evidencia, un caso de AFORE o un expediente de nómina, busque al cliente en «Cliente (de su directorio)». También puede abrirlos desde la ficha del cliente con «+ Asunto en Agenda», «+ Carpeta en Evidencia», etc. Cuando un prospecto de Leads contrata, se da de alta solo." },
+        texto: "Al crear un asunto en «Asuntos y plazos», una carpeta en «Pruebas del juicio», un caso de AFORE o un expediente de nómina, busque al cliente en «Cliente (de su directorio)». También puede abrirlos desde la ficha del cliente con «+ Asunto en Agenda», «+ Carpeta en Evidencia», etc. Cuando un prospecto de Leads contrata, se da de alta solo." },
       { titulo: "Lleve sus honorarios y pagos", imagen: "clientes-ficha", alt: "Ficha del cliente con honorarios, pagos y asuntos ligados",
         texto: "En la ficha del cliente → «+ Honorario» registre un pago único o una iguala por varios meses. Cuando el cliente le pague, «Registrar pago»: elija si se aplica a un cargo o «a cuenta» (se aplica a lo más antiguo). Al guardar se abre el recibo para imprimir o guardar en PDF. Con «Enviar recordatorio» le manda por correo su estado de cuenta (o copie el texto para WhatsApp)." },
       { titulo: "Cobre en línea y facture (opcional)",
@@ -227,7 +227,7 @@ export const MANUALES: Manual[] = [
       { titulo: "Revise cada concepto",
         texto: "Cada importe muestra la operación (días × salario) y su fundamento. Nomira usa la tabla de vacaciones que corresponde a la fecha (la de 2023 o la anterior), el salario mínimo del año y la zona para el tope de la prima de antigüedad, el tope de 12 meses de salarios caídos con el 2 % mensual después, y la jornada y el tope de horas dobles de cada año según la reforma de 40 horas." },
       { titulo: "Ligue el cálculo y guarde la propuesta",
-        texto: "Elija el asunto de la Agenda y el cliente. En «Propuesta de convenio» capture lo que se propone y lo que el cliente autorizó; Nomira le dice qué porcentaje del total representa. En el asunto verá la suma de todas las personas trabajadoras." },
+        texto: "Elija el asunto en «Asuntos y plazos» y el cliente. En «Propuesta de convenio» capture lo que se propone y lo que el cliente autorizó; Nomira le dice qué porcentaje del total representa. En el asunto verá la suma de todas las personas trabajadoras." },
       { titulo: "Imprima o exporte",
         texto: "«Imprimir o PDF» genera una hoja con su logotipo; la propuesta y las notas internas solo salen si las marca. «Excel (CSV)» descarga el desglose." },
     ],
@@ -247,7 +247,7 @@ export const MANUALES: Manual[] = [
     paraQue: ["Tener en minutos el primer borrador de una promoción, demanda, contestación, amparo, recurso o carta al cliente.",
       "Resumir un expediente largo: partes, fechas, plazos y lo que se pide.", "Entender rápido qué ordena un acuerdo y cuál es el siguiente paso."],
     pasos: [
-      { titulo: "Elija qué necesita", texto: "En Módulos → Asistente IA elija «Redactar un escrito», «Resumir documentos» o «Explicar un acuerdo». Si lo liga a un asunto de la Agenda, el asistente toma el número, el tribunal, el cliente y las últimas actuaciones." },
+      { titulo: "Elija qué necesita", texto: "En Módulos → Asistente IA elija «Redactar un escrito», «Resumir documentos» o «Explicar un acuerdo». Si lo liga a un asunto en «Asuntos y plazos», el asistente toma el número, el tribunal, el cliente y las últimas actuaciones." },
       { titulo: "Dé contexto", texto: "Escriba los hechos y lo que quiere pedir, y adjunte hasta 3 documentos (PDF con texto, Word o .txt) o pegue el texto. Entre más claro el contexto, mejor el borrador." },
       { titulo: "Revise, edite y descargue", texto: "Lo que falte aparece como [COMPLETAR: …]. Edite el texto ahí mismo, guarde los cambios y descárguelo en Word. Queda en el historial." },
     ],
@@ -322,7 +322,7 @@ export const MANUALES: Manual[] = [
       { titulo: "Arme la nómina", texto: "Pestaña «Nómina» → «Nuevo periodo». Nomira calcula sueldo por días pagados, descuenta faltas y permisos sin goce y agrega la prima vacacional. Ajuste bonos y retenciones, cierre el periodo y cada empleado verá su recibo. Descargue el Excel para su contador." },
     ],
     consejos: ["La nómina es de control: no calcula ISR ni IMSS ni timbra CFDI. Capture las retenciones que le dé su contador.",
-      "Al dar de baja a alguien, su acceso al portal se cancela solo. Para el finiquito use Liquidaciones LFT.",
+      "Al dar de baja a alguien, su acceso al portal se cancela solo. Para el finiquito use Finiquitos y liquidaciones.",
       "Si un empleado olvida su NIP, genere un acceso nuevo: el anterior deja de funcionar."],
     preguntas: [
       { p: "¿Cuántos días de vacaciones calcula?", r: "Los del artículo 76 de la Ley Federal del Trabajo reformada en 2023: 12 días al primer año, 2 más por año hasta 20 al quinto, y 2 más cada cinco años después. La prima vacacional es de 25 %." },
@@ -347,7 +347,7 @@ export const MANUALES: Manual[] = [
       "Las pruebas no deciden por sí solas: úselas para comparar y preparar la entrevista.",
       "Si quiere ajustar las preguntas jurídicas de Nomira, use «Copiar y editar» para tener su propia versión."],
     preguntas: [
-      { p: "¿Cuánto cuesta?", r: "Publicar vacantes y recibir candidatos es gratis. Las pruebas psicométricas son el módulo premium «Pruebas psicométricas»; contrátelo con su asesor o con Soporte." },
+      { p: "¿Cuánto cuesta?", r: "Publicar vacantes y recibir candidatos es gratis. Las pruebas psicométricas ya no se venden a despachos nuevos; si su despacho las tenía contratadas, las sigue usando desde esta pantalla." },
       { p: "¿Qué prueba de personalidad usa?", r: "El cuestionario de cinco factores de 50 reactivos del International Personality Item Pool (IPIP), de dominio público. No es clínico ni tiene baremo mexicano: da un perfil para comparar candidatos." },
       { p: "Un candidato pidió que borremos sus datos.", r: "Ábralo y pulse «Borrar candidato y sus datos» (solo administradores). Se borran sus datos, su CV y sus pruebas." },
     ],
@@ -355,7 +355,7 @@ export const MANUALES: Manual[] = [
   {
     clave: "connect",
     modulo: "connect",
-    titulo: "Nomira Connect",
+    titulo: "Portal del cliente",
     resumen: "Su cliente ve desde su celular en qué etapa va su asunto, con explicaciones sencillas, y le escribe por aquí. Menos llamadas de «¿cómo va lo mío?».",
     paraQue: ["Que el cliente sepa en qué etapa va su asunto sin llamar.", "Pedirle documentos o una acción y que lo vea resaltado en amarillo.",
       "Recibir sus dudas, llamadas o citas como mensajes ordenados por cliente.", "Mostrar que el despacho sigue al pendiente aunque el tribunal no se mueva."],
@@ -369,7 +369,7 @@ export const MANUALES: Manual[] = [
     ],
     consejos: ["«Revisé el expediente hoy» le muestra al cliente que siguen al pendiente, sin inventar movimientos: el último movimiento judicial se muestra aparte.",
       "Nomira no calcula porcentajes ni fechas estimadas de resolución: los juicios pueden retrasarse.",
-      "Las notas internas y las notas del asunto en la Agenda nunca se muestran al cliente."],
+      "Las notas internas y las notas del asunto en «Asuntos y plazos» nunca se muestran al cliente."],
     preguntas: [
       { p: "¿El cliente necesita cuenta o descargar una app?", r: "No. Abre su enlace desde cualquier navegador. Tiene botones para letra grande y alto contraste." },
       { p: "¿Le llegan avisos por WhatsApp?", r: "Sí, cuando su despacho conecta su número de WhatsApp Business (API oficial de Meta), crea en Meta la plantilla que le sugerimos y Meta la aprueba. Solo se envía a clientes que lo aceptaron (desde su portal o registrado por usted). Mientras falte algo, los avisos salen por correo y el historial le dice qué falta." },
@@ -405,7 +405,7 @@ export const MANUALES: Manual[] = [
   {
     clave: "agenda",
     modulo: "agenda",
-    titulo: "Agenda Jurídica",
+    titulo: "Asuntos, plazos y audiencias",
     resumen: "Plazos, audiencias y actividades con responsables, cálculo asistido de días hábiles y avisos que escalan si algo se queda pendiente.",
     paraQue: ["Ver cada día lo vencido, lo de hoy y lo de la semana.", "Calcular plazos con el calendario de cada tribunal, con desglose.", "Que nadie se entere tarde de un vencimiento."],
     pasos: [

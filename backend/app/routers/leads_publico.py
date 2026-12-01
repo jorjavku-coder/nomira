@@ -1,4 +1,4 @@
-"""Rutas públicas de Nomira Leads (sin sesión de usuario):
+"""Rutas públicas de Prospectos y consultas (sin sesión de usuario):
 
 1. Formulario de contacto (/api/leads-publico/formulario): lo que el despacho publica en su sitio, en
    sus redes sociales, en un correo o en un anuncio. El enlace (en el fragmento #) identifica al
@@ -31,7 +31,7 @@ from ..services.leads import base, meta
 from ..services.leads import catalogos as cat
 from ..services.leads.whatsapp_entrada import primera_vez
 
-router = APIRouter(tags=["Nomira Leads — público"])
+router = APIRouter(tags=["Prospectos y consultas — público"])
 log = logging.getLogger("nomira.leads")
 _fallos_ip = Ventana(30, 900)  # enlaces o claves inválidos
 _altas_ip = Ventana(8, 3600)  # formularios enviados por IP y hora
@@ -168,7 +168,7 @@ async def entrada(request: Request, x_nomira_clave: str | None = Header(None), d
         _fallos_ip.registrar(ip)
         raise HTTPException(401, "Clave inválida.")
     if not _org_activa(db, cfg.organizacion_id):
-        raise HTTPException(410, "Nomira Leads no está activo para esta organización.")
+        raise HTTPException(410, "Prospectos y consultas no está activo para esta organización.")
     d = _google(datos) if "user_column_data" in datos else {
         "nombre": datos.get("nombre") or datos.get("name"), "telefono": datos.get("telefono") or datos.get("phone"),
         "email": datos.get("email") or datos.get("correo"), "ciudad": datos.get("ciudad") or datos.get("city"),

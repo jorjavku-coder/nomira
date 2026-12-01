@@ -1,4 +1,4 @@
-"""API de Nomira Leads para el despacho. Todas las rutas exigen el módulo activo (vea main.py) y se
+"""API de Prospectos y consultas para el despacho. Todas las rutas exigen el módulo activo (vea main.py) y se
 filtran por organización. Los datos de contacto se enmascaran para el rol «consulta». Ningún
 recordatorio envía mensajes solo: cada envío lo decide una persona. Nomira no da asesoría jurídica
 al prospecto ni promete que generará clientes: organiza la atención y muestra de dónde llegan."""
@@ -26,7 +26,7 @@ from ..services.leads import base, meta
 from ..services.leads import catalogos as cat
 from ..services.plantillas_correo import _base, escape
 
-router = APIRouter(prefix="/api/leads", tags=["Nomira Leads"])
+router = APIRouter(prefix="/api/leads", tags=["Prospectos y consultas"])
 PRIVADO = {"Cache-Control": "no-store"}
 
 
@@ -799,7 +799,7 @@ def contratar(pid: int, d: Contratar, request: Request, u: m.Usuario = Depends(p
         cli = p.cr_cliente_id and db.get(m.CrCliente, p.cr_cliente_id)
         if not cli:
             cli = m.CrCliente(organizacion_id=u.organizacion_id, nombre=p.nombre[:250], email=p.email, telefono=p.telefono, origen="leads",
-                              notas=f"Alta desde Nomira Leads. Servicio contratado: {p.servicio_contratado}.",
+                              notas=f"Alta desde Prospectos y consultas. Servicio contratado: {p.servicio_contratado}.",
                               responsable_id=p.responsable_id or u.id, creado_por_id=u.id)
             db.add(cli)
             db.flush()
@@ -809,14 +809,14 @@ def contratar(pid: int, d: Contratar, request: Request, u: m.Usuario = Depends(p
     if d.crear_en == "evidencia":
         ev = m.EvAsunto(organizacion_id=u.organizacion_id, nombre=titulo, cliente=p.nombre, tipo_caso=p.materia, cr_cliente_id=p.cr_cliente_id,
                         identificador_interno=p.asunto_referencia, responsable_id=p.responsable_id,
-                        notas=f"Creado desde Nomira Leads. Servicio contratado: {p.servicio_contratado}.", creado_por_id=u.id)
+                        notas=f"Creado desde Prospectos y consultas. Servicio contratado: {p.servicio_contratado}.", creado_por_id=u.id)
         db.add(ev)
         db.flush()
         p.ev_asunto_id, destino = ev.id, f"/evidencia/{ev.id}"
     elif d.crear_en == "afore":
         cl = m.AfCliente(organizacion_id=u.organizacion_id, nombre=p.nombre, telefono=p.telefono, email=p.email, cr_cliente_id=p.cr_cliente_id,
                          preferencia_contacto=p.preferencia_contacto if p.preferencia_contacto in ("whatsapp", "correo") else "correo",
-                         notas="Creado desde Nomira Leads.", creado_por_id=u.id)
+                         notas="Creado desde Prospectos y consultas.", creado_por_id=u.id)
         db.add(cl)
         db.flush()
         caso = m.AfCaso(organizacion_id=u.organizacion_id, cliente_id=cl.id, tipo_problema="otro", tipo_otro=p.servicio_contratado[:200],
@@ -826,7 +826,7 @@ def contratar(pid: int, d: Contratar, request: Request, u: m.Usuario = Depends(p
         db.flush()
         p.af_caso_id, destino = caso.id, f"/afore/casos/{caso.id}"
     base.actividad(db, p, "conversion", f"Contratado: {p.servicio_contratado}" + (f"\n{d.nota.strip()}" if d.nota and d.nota.strip() else "")
-                   + ({"evidencia": " · Asunto abierto en Nomira Evidencia", "afore": " · Caso abierto en Nomira AFORE (borrador)"}.get(d.crear_en or "", "")),
+                   + ({"evidencia": " · Asunto abierto en Pruebas del juicio", "afore": " · Caso abierto en AFORE y pensiones (borrador)"}.get(d.crear_en or "", "")),
                    u, de=antes.id if antes else None, a=ganada.id)
     auditar(db, u, "ld_contratado", "ld_prospecto", p.id, {"crear_en": d.crear_en, "canal": p.canal, "campana_id": p.campana_id}, request)
     db.commit()

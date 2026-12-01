@@ -273,8 +273,8 @@ function ModalContratar({ p, cat, onCerrar, accion, router }: any) {
           <fieldset className="rounded-xl border border-crema-300 p-3 text-sm">
             <legend className="etiqueta px-1">Abrir también el asunto en</legend>
             <label className="mr-4"><input type="radio" className="mr-1" checked={!d.crear_en} onChange={() => setD({ ...d, crear_en: "" })} />Solo registrar aquí</label>
-            {mods.includes("evidencia") && <label className="mr-4"><input type="radio" className="mr-1" checked={d.crear_en === "evidencia"} onChange={() => setD({ ...d, crear_en: "evidencia" })} />Nomira Evidencia</label>}
-            {mods.includes("afore") && <label><input type="radio" className="mr-1" checked={d.crear_en === "afore"} onChange={() => setD({ ...d, crear_en: "afore" })} />Nomira AFORE (borrador)</label>}
+            {mods.includes("evidencia") && <label className="mr-4"><input type="radio" className="mr-1" checked={d.crear_en === "evidencia"} onChange={() => setD({ ...d, crear_en: "evidencia" })} />Pruebas del juicio</label>}
+            {mods.includes("afore") && <label><input type="radio" className="mr-1" checked={d.crear_en === "afore"} onChange={() => setD({ ...d, crear_en: "afore" })} />AFORE y pensiones (borrador)</label>}
           </fieldset>)}
         <textarea className="campo" rows={2} maxLength={1000} placeholder="Nota (opcional)" value={d.nota} onChange={(e) => setD({ ...d, nota: e.target.value })} />
         <div className="flex justify-end"><button className="btn-primario">Registrar contratación</button></div>
