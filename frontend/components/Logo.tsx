@@ -19,7 +19,7 @@ export default function Logo({ oscuro = false, lema = false, grande = false }: {
       <Isotipo oscuro={oscuro} className={grande ? "h-12 w-12" : "h-8 w-8"} />
       <span className="flex flex-col leading-none">
         <span className={`font-marca font-extrabold tracking-tight ${grande ? "text-4xl" : "text-2xl"} ${oscuro ? "text-white" : "text-marino"}`}>nomira</span>
-        {lema && <span className={`mt-1 font-marca ${grande ? "text-sm" : "text-[11px]"} ${oscuro ? "text-white/80" : "text-marino/80"}`}>Cada prestación, en claro</span>}
+        {lema && <span className={`mt-1 font-marca ${grande ? "text-sm" : "text-[11px]"} ${oscuro ? "text-white/80" : "text-marino/80"}`}>Todo su despacho, en claro</span>}
       </span>
     </span>
   );

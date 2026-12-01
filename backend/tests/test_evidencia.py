@@ -49,7 +49,7 @@ def panel(org, aid):
 def test_modulos_independientes_y_protegidos(org, org2, plataforma, db):
     # Sin contratar: Evidencia no existe para la organización (backend y menú)
     ev_mod = org.c.get("/api/organizacion", headers=org.h).json()["modulos"]["evidencia"]
-    assert (ev_mod["nombre"], ev_mod["contratado"], ev_mod["activo"]) == ("Nomira Evidencia", False, False)
+    assert (ev_mod["nombre"], ev_mod["contratado"], ev_mod["activo"]) == ("Pruebas del juicio (Evidencia)", False, False)
     assert org.c.get("/api/evidencia/asuntos", headers=org.h).status_code == 403
     assert org.c.patch("/api/organizacion/modulos/evidencia", headers=org.h, json={"activo": True}).status_code == 409
 

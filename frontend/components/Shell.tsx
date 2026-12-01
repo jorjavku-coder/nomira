@@ -162,33 +162,33 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const enlaces = [
     { grupo: "", href: "/inicio", texto: "Inicio", icono: "inicio", activo: ruta.startsWith("/inicio") },
     ...(activos.includes("agenda") ? [
-      { grupo: "Día a día", href: "/agenda", texto: "Agenda", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
+      { grupo: "Día a día", href: "/agenda", texto: "Asuntos y plazos", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
     { grupo: "Día a día", href: "/clientes", texto: "Clientes y cobranza", icono: "clientes", activo: ruta.startsWith("/clientes") },
     { grupo: "Día a día", href: "/asistente", texto: "Asistente IA", icono: "asistente", activo: deAsistente },
     { grupo: "Día a día", href: "/novedades", texto: "Novedades legales (DOF)", icono: "novedades", activo: ruta.startsWith("/novedades") },
     ...(activos.includes("connect") ? [
-      { grupo: "Día a día", href: "/connect", texto: "Connect: mis clientes", icono: "connect", activo: deConnect, n: connectN }] : []),
+      { grupo: "Día a día", href: "/connect", texto: "Portal del cliente", icono: "connect", activo: deConnect, n: connectN }] : []),
     ...(activos.includes("evidencia") ? [
-      { grupo: "Casos y trámites", href: "/evidencia", texto: "Evidencia", icono: "evidencia", activo: deEvidencia }] : []),
+      { grupo: "Casos y trámites", href: "/evidencia", texto: "Pruebas del juicio", icono: "evidencia", activo: deEvidencia }] : []),
     ...(activos.includes("nomina") ? [
-      { grupo: "Casos y trámites", href: "/liquidaciones", texto: "Liquidaciones LFT", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") },
-      { grupo: "Casos y trámites", href: "/app", texto: "Revisión de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") || ruta.startsWith("/catalogos") }] : []),
+      { grupo: "Casos y trámites", href: "/liquidaciones", texto: "Finiquitos y liquidaciones", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") },
+      { grupo: "Casos y trámites", href: "/app", texto: "Revisión de recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") || ruta.startsWith("/catalogos") }] : []),
     ...(activos.includes("escrituracion") ? [
       { grupo: "Casos y trámites", href: "/escrituracion", texto: "Escrituración", icono: "escrituracion", activo: deEscrituracion }] : []),
     ...(activos.includes("afore") ? [
-      { grupo: "Casos y trámites", href: "/afore", texto: "AFORE", icono: "afore", activo: deAfore }] : []),
+      { grupo: "Casos y trámites", href: "/afore", texto: "AFORE y pensiones", icono: "afore", activo: deAfore }] : []),
     ...(activos.includes("leads") ? [
-      { grupo: "Crecer el despacho", href: "/leads", texto: "Prospectos", icono: "leads", activo: deLeads }] : []),
+      { grupo: "Crecer el despacho", href: "/leads", texto: "Prospectos y consultas", icono: "leads", activo: deLeads }] : []),
     ...(activos.includes("rh") ? [
       { grupo: "Crecer el despacho", href: "/rh", texto: "Recursos humanos", icono: "rh", activo: ruta.startsWith("/rh"), n: rhN }] : []),
-    { grupo: "Mi despacho", href: "/premios", texto: "Gana con Nomira", icono: "premios", activo: ruta.startsWith("/premios") },
+    { grupo: "Mi despacho", href: "/premios", texto: "Premios y referidos", icono: "premios", activo: ruta.startsWith("/premios") },
     { grupo: "Mi despacho", href: "/club", texto: "Club Nomira: beneficios", icono: "club", activo: ruta.startsWith("/club") },
     { grupo: "Mi despacho", href: "/soporte", texto: "Soporte", icono: "soporte", activo: ruta.startsWith("/soporte"), n: sinLeer },
     // Lo que se usa menos va dentro de «Más» (se abre solo si la pantalla actual está ahí)
-    { grupo: "Más", href: "/tesis", texto: "Tesis (SJF)", icono: "tesis", activo: ruta.startsWith("/tesis") },  // biblioteca común
+    { grupo: "Más", href: "/tesis", texto: "Tesis y jurisprudencia", icono: "tesis", activo: ruta.startsWith("/tesis") },  // biblioteca común
     { grupo: "Más", href: "/bolsa", texto: "Bolsa de trabajo", icono: "bolsa", activo: ruta.startsWith("/bolsa") },  // gratis para todos
     ...(activos.includes("academia") ? [
-      { grupo: "Más", href: "/academia", texto: "Academia", icono: "academia", activo: deAcademia }] : []),
+      { grupo: "Más", href: "/academia", texto: "Academia (capacitación)", icono: "academia", activo: deAcademia }] : []),
     ...(sesion.usuario.rol === "administrador" ? [
       { grupo: "Más", href: "/usuarios", texto: "Usuarios", icono: "usuarios", activo: ruta.startsWith("/usuarios") },
       { grupo: "Más", href: "/organizacion", texto: "Datos y módulos", icono: "empresa", activo: ruta.startsWith("/organizacion") }] : []),

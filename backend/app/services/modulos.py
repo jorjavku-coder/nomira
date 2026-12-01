@@ -16,26 +16,26 @@ from .. import models as m
 from ..db import get_db
 
 MODULOS = {
-    "nomina": {"nombre": "Nómina y prestaciones", "descripcion": "Finiquitos y liquidaciones LFT con ISR, neto y comparativo de escenarios, y revisión de recibos de nómina quincena por quincena. Cada concepto con su operación y su artículo: deja el Excel en cada caso laboral.",
+    "nomina": {"nombre": "Finiquitos, liquidaciones y nómina", "descripcion": "Finiquitos y liquidaciones LFT con ISR, neto y comparativo de escenarios, y revisión de recibos de nómina quincena por quincena. Cada concepto con su operación y su artículo: deja el Excel en cada caso laboral.",
                "por_defecto": True},
-    "evidencia": {"nombre": "Nomira Evidencia", "descripcion": "Prepare la prueba del juicio: documentos, hechos con su página, cronología y matriz de evidencia. Sepa qué hecho no tiene prueba antes de la audiencia.",
+    "evidencia": {"nombre": "Pruebas del juicio (Evidencia)", "descripcion": "Prepare la prueba del juicio: documentos, hechos con su página, cronología y matriz de evidencia. Sepa qué hecho no tiene prueba antes de la audiencia.",
                   "por_defecto": False},
-    "afore": {"nombre": "Nomira AFORE", "descripcion": "Trámites de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
+    "afore": {"nombre": "AFORE y pensiones", "descripcion": "Trámites de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
               "por_defecto": False},
-    "leads": {"nombre": "Nomira Leads", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
+    "leads": {"nombre": "Prospectos y consultas", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
               "por_defecto": False},
-    "agenda": {"nombre": "Nomira Agenda Jurídica", "descripcion": "Plazos y audiencias con responsables, días hábiles por tribunal, avisos escalonados y vigilancia de estrados (TRIJAEM) y del calendario del PJEdomex. Que no se pase ningún término.",
+    "agenda": {"nombre": "Asuntos, plazos y audiencias", "descripcion": "Plazos y audiencias con responsables, días hábiles por tribunal, avisos escalonados y vigilancia de estrados (TRIJAEM) y del calendario del PJEdomex. Que no se pase ningún término.",
                "por_defecto": False},
-    "escrituracion": {"nombre": "Nomira Escrituración", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
+    "escrituracion": {"nombre": "Escrituración para notarías", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
                       "por_defecto": False},
     # Retirado de la venta (nov 2026): no es trabajo jurídico. Quien ya lo tiene contratado lo conserva.
     "psicometria": {"nombre": "Pruebas psicométricas", "descripcion": "Para la bolsa de trabajo: personalidad, razonamiento, atención, conocimientos jurídicos y exámenes propios, con calificación automática.",
                     "por_defecto": False, "en_venta": False},
-    "rh": {"nombre": "Recursos humanos", "descripcion": "Cumplimiento laboral del despacho y de sus empresas cliente: expedientes, vacaciones, faltas, avisos con acuse y portal del empleado. Convierta la asesoría laboral en un servicio mensual.",
+    "rh": {"nombre": "Recursos humanos y cumplimiento laboral", "descripcion": "Cumplimiento laboral del despacho y de sus empresas cliente: expedientes, vacaciones, faltas, avisos con acuse y portal del empleado. Convierta la asesoría laboral en un servicio mensual.",
            "por_defecto": False},
-    "connect": {"nombre": "Nomira Connect", "descripcion": "Su cliente ve en qué etapa va su asunto desde el celular y le escribe por un solo canal: menos llamadas de «¿cómo va lo mío?» y más confianza.",
+    "connect": {"nombre": "Portal del cliente (Connect)", "descripcion": "Su cliente ve en qué etapa va su asunto desde el celular y le escribe por un solo canal: menos llamadas de «¿cómo va lo mío?» y más confianza.",
                 "por_defecto": False},
-    "academia": {"nombre": "Nomira Academia", "descripcion": "Capacite a pasantes y abogados con cursos breves, cuestionarios y constancias; sepa quién ya terminó.",
+    "academia": {"nombre": "Academia: capacitación del equipo", "descripcion": "Capacite a pasantes y abogados con cursos breves, cuestionarios y constancias; sepa quién ya terminó.",
                  "por_defecto": False},
 }
 
