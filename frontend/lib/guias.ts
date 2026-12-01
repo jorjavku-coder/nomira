@@ -65,7 +65,7 @@ export const GUIAS: Guia[] = [
       ["¿El día de la notificación cuenta para el plazo?", "No. El plazo corre a partir del día hábil siguiente a aquel en que surte efectos la notificación."],
       ["¿Los sábados son hábiles?", "Por regla general no, ni en materia laboral ni en amparo; revise siempre la ley aplicable y el calendario del órgano."],
     ],
-    cta: { texto: "Probar la Agenda de Nomira", href: "/login?registro=1" },
+    cta: { texto: "Probar Asuntos y plazos de Nomira", href: "/login?registro=1" },
   },
   {
     slug: "software-para-abogados-mexico",
@@ -108,7 +108,7 @@ export const GUIAS: Guia[] = [
         "Mensajes con el despacho en un solo lugar, con historial.",
         "Control del abogado: qué se publica y qué se queda como nota interna.",
         "Acceso desde el celular sin instalar nada." ] },
-      { h: "Con Nomira Connect", p: [
+      { h: "Con Portal del cliente", p: [
         "El despacho publica las etapas de cada asunto y el cliente las ve desde su celular con un enlace seguro. Nomira avisa por correo cuando hay cambios, recuerda audiencias y guarda los mensajes. Las notas internas nunca se muestran." ] },
     ],
     preguntas: [

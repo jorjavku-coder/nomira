@@ -1,4 +1,4 @@
-"""Nomira Connect (panel del despacho): plantillas, seguimiento de cada asunto, enlaces del cliente y mensajes.
+"""Portal del cliente (panel del despacho): plantillas, seguimiento de cada asunto, enlaces del cliente y mensajes.
 
 Todo se filtra por la organización del usuario. Las rutas del cliente están en connect_publico.py.
 """
@@ -23,7 +23,7 @@ from ..services.connect import base as cb
 from ..services.connect import plantillas as pl
 from ..services.connect import portal
 
-router = APIRouter(prefix="/api/connect", tags=["Nomira Connect"])
+router = APIRouter(prefix="/api/connect", tags=["Portal del cliente"])
 
 MOTIVOS = {"seguimiento": "Consulta de seguimiento", "llamada": "Pide una llamada", "cita": "Pide una cita",
            "documentos": "Envío de documentos", "honorarios": "Aclaración de honorarios", "otro": "Otro"}

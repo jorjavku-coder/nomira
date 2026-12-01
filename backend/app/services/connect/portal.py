@@ -1,4 +1,4 @@
-"""Acceso del cliente a su portal de Nomira Connect. Mismo diseño que AFORE y Evidencia: token aleatorio en el
+"""Acceso del cliente a su portal de Portal del cliente. Mismo diseño que AFORE y Evidencia: token aleatorio en el
 fragmento de la URL (no viaja al servidor en la barra), solo se guarda su huella, vence, se puede revocar y pide
 un código al correo del cliente cuando lo tiene."""
 from __future__ import annotations

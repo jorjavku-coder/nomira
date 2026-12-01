@@ -1,4 +1,4 @@
-"""Rutas públicas de Nomira AFORE:
+"""Rutas públicas de AFORE y pensiones:
 
 1. Portal del cliente (/api/portal-afore/*): el cliente ve SOLO lo que el despacho decidió compartir de
    sus casos, los documentos que le faltan, sube documentos y cambia su preferencia de comunicación.
@@ -34,7 +34,7 @@ from ..services.evidencia import solicitudes as sol
 from ..services.leads import whatsapp_entrada as leads_wa
 from .afore import guardar_archivo, tipos
 
-router = APIRouter(tags=["Nomira AFORE — público"])
+router = APIRouter(tags=["AFORE y pensiones — público"])
 log = logging.getLogger("nomira.afore")
 _fallos_ip = Ventana(30, 900)
 
@@ -267,7 +267,7 @@ async def webhook(request: Request, db: Session = Depends(get_db)):
                     wa_nomira.entrante(db, mensaje, v.get("contacts"))
                 continue
             cfg = db.scalar(select(m.AfConfig).where(m.AfConfig.wa_phone_number_id == pid)) if pid else None
-            # El mismo número puede estar conectado también en Nomira Leads (módulo independiente)
+            # El mismo número puede estar conectado también en Prospectos y consultas (módulo independiente)
             ld = leads_wa.config_por_numero(db, pid)
             if cfg is None and ld is None:
                 continue  # número que no pertenece a ningún despacho

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-/** Nomira Connect: piezas compartidas entre el panel del despacho y el portal del cliente. */
+/** Portal del cliente: piezas compartidas entre el panel del despacho y el portal del cliente. */
 
 /** Colores del seguimiento (los mismos en el panel y en el portal). */
 export const ESTADO_ETAPA: Record<string, { texto: string; punto: string; chip: string; linea: string }> = {

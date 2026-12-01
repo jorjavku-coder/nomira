@@ -1,4 +1,4 @@
-"""Exportación de Nomira Evidencia a PDF (ReportLab) y Excel (openpyxl), a partir del MISMO panel
+"""Exportación de Pruebas del juicio a PDF (ReportLab) y Excel (openpyxl), a partir del MISMO panel
 que muestra la pantalla. Solo incluye hechos revisados por una persona; los demás se cuentan."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 from ...config import ajustes
 
 AZUL, TURQUESA_CLARO = "123048", "E5F8F6"
-AVISO = ("Documento de trabajo generado con Nomira Evidencia. Organiza documentos y hechos revisados por "
+AVISO = ("Documento de trabajo generado con Pruebas del juicio. Organiza documentos y hechos revisados por "
          "personas; no contiene conclusiones ni valoraciones jurídicas.")
 
 
@@ -88,7 +88,7 @@ def _tabla(filas, anchos, cabecera=True):
 
 def _documento(meta: dict, titulo: str, elementos: list) -> bytes:
     buf = io.BytesIO()
-    pie_txt = f"Nomira Evidencia · {meta['organizacion']} · Generado el {_fh(meta['generado_en'])} por {meta['generado_por']}"
+    pie_txt = f"Pruebas del juicio · {meta['organizacion']} · Generado el {_fh(meta['generado_en'])} por {meta['generado_por']}"
 
     def pie(canvas, doc):
         canvas.saveState()
@@ -248,7 +248,7 @@ def excel(datos: dict, meta: dict, solo_pendientes: bool = False) -> bytes:
     ws.title = "Portada"
     ws.column_dimensions["A"].width = 26
     ws.column_dimensions["B"].width = 80
-    for fila in [("Nomira Evidencia — " + ("Pendientes" if solo_pendientes else "Expediente probatorio"), None),
+    for fila in [("Pruebas del juicio — " + ("Pendientes" if solo_pendientes else "Expediente probatorio"), None),
                  ("Asunto", a["nombre"]), ("Cliente", a["cliente"]),
                  *([] if solo_pendientes else [("Tipo de caso", a["tipo_caso"]), ("Jurisdicción", a.get("jurisdiccion_texto") or a["jurisdiccion"]),
                                                ("Identificador interno", a["identificador_interno"]), ("Responsable", a["responsable"]),

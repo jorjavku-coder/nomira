@@ -1,4 +1,4 @@
-"""Datos de demostración de Nomira Agenda Jurídica (ficticios). Se crean una sola vez."""
+"""Datos de demostración de Asuntos y plazos (ficticios). Se crean una sola vez."""
 from __future__ import annotations
 
 from datetime import date, timedelta

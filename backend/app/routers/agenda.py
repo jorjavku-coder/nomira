@@ -1,4 +1,4 @@
-"""API de Nomira Agenda Jurídica. Todas las rutas exigen el módulo activo (vea main.py) y se filtran
+"""API de Asuntos y plazos. Todas las rutas exigen el módulo activo (vea main.py) y se filtran
 por organización. Leer: cualquier rol. Editar: administrador y analista. Configuración: administrador.
 
 Principio: Nomira AYUDA a calcular y recordar; no decide plazos. Todo plazo calculado guarda su desglose
@@ -32,7 +32,7 @@ def estrados_sin_ver(db: Session, u: m.Usuario) -> int:
     return sin_ver(db, u)
 
 
-router = APIRouter(prefix="/api/agenda", tags=["Nomira Agenda Jurídica"])
+router = APIRouter(prefix="/api/agenda", tags=["Asuntos y plazos"])
 HORA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 

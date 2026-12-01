@@ -101,7 +101,7 @@ function Asistente() {
               {f.tipo === "borrador" && <label><span className="etiqueta">Documento a redactar</span>
                 <select className="campo" value={f.plantilla} onChange={(e) => setF({ ...f, plantilla: e.target.value })}>
                   {cfg.plantillas.map((p: any) => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}</select></label>}
-              <label><span className="etiqueta">Asunto de la Agenda (opcional)</span>
+              <label><span className="etiqueta">Asunto (de Asuntos y plazos) (opcional)</span>
                 <select className="campo" value={f.ag_asunto_id} onChange={(e) => setF({ ...f, ag_asunto_id: e.target.value })}>
                   <option value="">— Sin asunto —</option>{cfg.asuntos.map((a: any) => <option key={a.id} value={a.id}>{a.titulo}{a.numero ? ` (${a.numero})` : ""}</option>)}</select>
                 <span className="mt-0.5 block text-xs text-slate-500">Toma número, tribunal, cliente y últimas actuaciones.</span></label>

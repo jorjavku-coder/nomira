@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 
-/** Portal del cliente (Nomira AFORE). Muestra SOLO lo que el despacho decidió compartir. El enlace llega
+/** Portal del cliente (AFORE y pensiones). Muestra SOLO lo que el despacho decidió compartir. El enlace llega
  *  como /portal#token: el fragmento no viaja al servidor; se quita de la barra y se manda en un encabezado. */
 const CLAVE = "nomira_portal", CLAVE_SESION = "nomira_portal_sesion";
 const fechaLarga = (iso: string) => new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });

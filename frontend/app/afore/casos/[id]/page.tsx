@@ -483,7 +483,7 @@ function Evidencia({ id, editor, accion }: any) {
   const vincular = (body: any) => accion(() => api.post(`/afore/casos/${id}/evidencia`, body), "Vinculado.").then(cargar);
   return (
     <div className="space-y-4">
-      <Aviso tipo="info">Vincule documentos u hechos revisados de Nomira Evidencia. No se copian archivos y se respeta la visibilidad de cada documento.</Aviso>
+      <Aviso tipo="info">Vincule documentos u hechos revisados de Pruebas del juicio. No se copian archivos y se respeta la visibilidad de cada documento.</Aviso>
       <section className="tarjeta p-4">
         <h2 className="font-semibold text-marino">Vinculados</h2>
         {e.vinculos.length === 0 ? <p className="text-sm text-slate-500">Ninguno.</p> : <ul className="mt-2 space-y-1 text-sm">{e.vinculos.map((v: any) => (

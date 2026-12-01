@@ -39,7 +39,7 @@ export default function Seguimiento() {
   if (!s) return <Shell><Aviso>{error}</Aviso><p className="text-sm text-slate-500">{error ? "" : "Cargando…"}</p></Shell>;
   return (
     <Shell>
-      <Link href="/connect" className="text-sm font-semibold text-turquesa-700">← Nomira Connect</Link>
+      <Link href="/connect" className="text-sm font-semibold text-turquesa-700">← Portal del cliente</Link>
       <div className="mb-4 mt-2 flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold text-marino">{s.asunto}</h1>
           <p className="text-sm text-slate-500">{[s.numero, s.cliente?.nombre || "Sin cliente vinculado", s.abogado && `Responsable: ${s.abogado}`, s.plantilla].filter(Boolean).join(" · ")}</p></div>
@@ -101,9 +101,9 @@ export default function Seguimiento() {
           {s.cliente && <Enlaces cliente={s.cliente} />}
           <AvisosAsunto s={s} ajustar={ajustar} />
           <section className="tarjeta p-5"><h2 className="mb-2 font-bold text-marino">Qué ve el cliente</h2>
-            {[["mostrar_audiencias", "Próximas audiencias de este asunto (de la Agenda)"], ["mostrar_pagos", "Sus pagos pendientes (de Clientes y cobranza)"]].map(([k, t]) => (
+            {[["mostrar_audiencias", "Próximas audiencias de este asunto (de «Asuntos y plazos»)"], ["mostrar_pagos", "Sus pagos pendientes (de Clientes y cobranza)"]].map(([k, t]) => (
               <label key={k} className="flex items-center gap-2 py-1 text-sm text-slate-700"><input type="checkbox" checked={!!s[k]} onChange={(e) => ajustar({ [k]: e.target.checked })} /> {t}</label>))}
-            <p className="mt-2 text-xs text-slate-500">Nunca ve: notas internas, notas del asunto en la Agenda, documentos no compartidos ni otros asuntos.</p>
+            <p className="mt-2 text-xs text-slate-500">Nunca ve: notas internas, notas del asunto en «Asuntos y plazos», documentos no compartidos ni otros asuntos.</p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-crema-300 pt-3">
               {s.estado !== "activo" && <button className="btn-sec text-xs" onClick={() => ajustar({ estado: "activo" })}>Reactivar</button>}
               {s.estado === "activo" && <button className="btn-sec text-xs" onClick={() => ajustar({ estado: "suspendido" })}>Suspender temporalmente</button>}
@@ -120,7 +120,7 @@ export default function Seguimiento() {
       </Modal>}
       {borrar && <ConfirmarEliminar titulo="¿Eliminar este seguimiento?" onCerrar={() => setBorrar(false)}
         onConfirmar={async () => { await api.borrar(`/connect/seguimientos/${id}`); router.push("/connect"); }}>
-        Se borran sus etapas e historial y el cliente deja de verlo. El asunto de la Agenda no se borra.</ConfirmarEliminar>}
+        Se borran sus etapas e historial y el cliente deja de verlo. El asunto en «Asuntos y plazos» no se borra.</ConfirmarEliminar>}
     </Shell>
   );
 }

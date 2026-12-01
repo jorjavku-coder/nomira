@@ -52,7 +52,7 @@ class Ajustes(BaseSettings):
     # Recordatorio a los administradores del cliente cuando faltan estos días (o menos) para que
     # venza su plan de pago sin renovación registrada. 0 = desactivado.
     recordatorio_dias: int = 7
-    # --- Nomira AFORE ---
+    # --- AFORE y pensiones ---
     afore_clave_cifrado: str = ""  # clave para cifrar CURP, NSS y tokens (vacío: se deriva de JWT_SECRETO)
     # WhatsApp Business Platform (Cloud API oficial de Meta): datos de la APP de Meta de la plataforma.
     # El número y el token de cada despacho se guardan cifrados en su configuración.

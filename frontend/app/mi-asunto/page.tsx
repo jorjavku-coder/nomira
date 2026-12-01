@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ESTADO_ETAPA, fechaCorta, fechaHora, fechaLarga, LineaTiempo } from "@/components/connect";
 
-/** Portal del cliente (Nomira Connect). El enlace llega como /mi-asunto#token: el fragmento no viaja al servidor;
+/** Portal del cliente (Connect). El enlace llega como /mi-asunto#token: el fragmento no viaja al servidor;
  *  se quita de la barra y se manda en un encabezado. Muestra SOLO lo que el despacho decidió compartir. */
 const CLAVE = "nomira_connect", CLAVE_SESION = "nomira_connect_sesion", CLAVE_ACC = "nomira_connect_acc";
 const dinero = (v: string) => Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" });

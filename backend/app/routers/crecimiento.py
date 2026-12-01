@@ -1,4 +1,4 @@
-"""«Gana con Nomira» para los usuarios de los despachos: trivia, ruleta, tienda de puntos, premios,
+"""«Premios y referidos» para los usuarios de los despachos: trivia, ruleta, tienda de puntos, premios,
 invitaciones a otros despachos y casos de la calculadora pública (red de despachos)."""
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from ..db import get_db
 from ..deps import auditar, solo_admin, usuario_actual
 from ..services.crecimiento import base, juegos, red
 
-router = APIRouter(prefix="/api/premios", tags=["Gana con Nomira"])
+router = APIRouter(prefix="/api/premios", tags=["Premios y referidos"])
 
 
 def _premio(p: m.CxPremio) -> dict:

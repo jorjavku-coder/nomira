@@ -17,7 +17,7 @@ from ..services import modulos
 from ..services.agenda import base
 from .agenda import ics
 
-router = APIRouter(prefix="/api/agenda-feed", tags=["Nomira Agenda Jurídica — calendario externo"])
+router = APIRouter(prefix="/api/agenda-feed", tags=["Asuntos y plazos — calendario externo"])
 _freno = Ventana(60, 600)
 
 

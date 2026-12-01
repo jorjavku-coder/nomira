@@ -1,4 +1,4 @@
-"""Mensajes de WhatsApp que llegan al número del despacho conectado en Nomira Leads.
+"""Mensajes de WhatsApp que llegan al número del despacho conectado en Prospectos y consultas.
 
 - Si el teléfono corresponde a UN prospecto abierto, el mensaje se vincula a él (y a su responsable).
 - Si no existe, se crea un prospecto nuevo con canal WhatsApp; si viene de un anuncio «clic a

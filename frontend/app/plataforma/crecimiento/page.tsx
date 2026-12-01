@@ -83,7 +83,7 @@ export default function CrecimientoPanel() {
           {d.red.length ? <ul className="mt-2 divide-y divide-crema-200 text-sm">{d.red.map((r: any, k: number) => (
             <li key={k} className="py-2"><div className="flex justify-between gap-3"><b className="text-marino">{r.despacho}</b><span className="tabular-nums">{r.recibidos} casos</span></div>
               <p className="text-xs text-slate-500">{r.estados.join(", ")}{r.tope_mensual ? ` · máx. ${r.tope_mensual} al mes` : ""}{!r.activo ? " · en pausa" : !r.cumple ? " · sin plan pagado o sin Prospectos (no recibe)" : ""}</p></li>))}</ul>
-            : <p className="mt-2 text-sm text-slate-500">Ningún despacho se ha sumado. Lo activan en «Gana con Nomira».</p>}
+            : <p className="mt-2 text-sm text-slate-500">Ningún despacho se ha sumado. Lo activan en «Premios y referidos».</p>}
           {!!d.casos_por_estado.length && <><p className="mt-4 font-bold text-marino">Casos por estado</p>
             <ul className="mt-1 text-sm">{d.casos_por_estado.map((x: any) => <li key={x.estado} className="flex justify-between"><span>{x.estado}</span><span className="tabular-nums">{x.casos}</span></li>)}</ul></>}</div>
         <div className="tarjeta p-5"><p className="font-bold text-marino">Invitaciones</p>

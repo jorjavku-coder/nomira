@@ -1,4 +1,4 @@
-"""Nomira Escrituración (panel de la notaría): expedientes por acto, partes (desde Clientes), avance por etapas,
+"""Escrituración para notarías (panel de la notaría): expedientes por acto, partes (desde Clientes), avance por etapas,
 requisitos con vigencia y semáforo «listo para firmar», y enlaces de seguimiento para clientes, inmobiliarias y bancos.
 
 Leer: cualquier rol. Capturar: administrador y analista. Todo se filtra por organización."""
@@ -24,7 +24,7 @@ from ..services.clientes import base as clientes_base
 from ..services.escrituracion import antilavado as pld, base as eb
 from ..services.evidencia import solicitudes as sol
 
-router = APIRouter(prefix="/api/escrituracion", tags=["Nomira Escrituración"])
+router = APIRouter(prefix="/api/escrituracion", tags=["Escrituración para notarías"])
 Monto = condecimal(ge=0, max_digits=14, decimal_places=2)
 
 

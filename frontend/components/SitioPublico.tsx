@@ -36,7 +36,7 @@ const BENTO = [
   { clave: "evidencia", nombre: "Pruebas del juicio (Evidencia)", lema: "El expediente probatorio", ancho: 2,
     texto: "Propone hechos con su cita y página. Usted valida y decide.",
     puntos: ["Hechos con fuente", "Cronología"], imagen: "/sitio/evidencia.webp", ruta: "evidencia",
-    alt: "Bandeja «Requiere tu atención» de Nomira Evidencia (datos ficticios)." },
+    alt: "Bandeja «Requiere tu atención» de Pruebas del juicio (datos ficticios)." },
   { clave: "escrituracion", nombre: "Escrituración para notarías", lema: "16 actos y antilavado", ancho: 2,
     texto: "Semáforo de «listo para firmar» y avance visible para cliente, inmobiliaria y banco.",
     puntos: ["Vigencias", "Semáforo"], imagen: "/sitio/escrituracion.webp", ruta: "escrituracion",
@@ -44,15 +44,15 @@ const BENTO = [
   { clave: "afore", nombre: "AFORE y pensiones", lema: "Casos AFORE y SAR", ancho: 2,
     texto: "Checklist por problema, folios, seguimientos y portal para el cliente.",
     puntos: ["Checklist", "CURP y NSS cifrados"], imagen: "/sitio/afore.webp", ruta: "afore",
-    alt: "Resumen «¿Qué requiere atención ahora?» de Nomira AFORE (datos ficticios)." },
+    alt: "Resumen «¿Qué requiere atención ahora?» de AFORE y pensiones (datos ficticios)." },
   { clave: "leads", nombre: "Prospectos y consultas", lema: "Ningún prospecto sin respuesta", ancho: 2,
     texto: "A quién atender hoy y qué campañas le traen clientes.",
     puntos: ["Tablero", "Costo por cliente"], imagen: "/sitio/leads.webp", ruta: "leads",
-    alt: "Bandeja «¿A quién hay que atender?» de Nomira Leads (datos ficticios)." },
+    alt: "Bandeja «¿A quién hay que atender?» de Prospectos y consultas (datos ficticios)." },
   { clave: "academia", nombre: "Academia: capacitación", lema: "Capacite a su equipo", ancho: 2,
     texto: "Cursos breves, avance por persona y constancias de participación.",
     puntos: ["Cursos", "Constancias"], imagen: "/sitio/academia.webp", ruta: "academia",
-    alt: "Pantalla «Mi aprendizaje» de Nomira Academia (datos ficticios)." },
+    alt: "Pantalla «Mi aprendizaje» de la Academia de Nomira (datos ficticios)." },
 ];
 const ANCHO: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4" };
 
@@ -438,14 +438,14 @@ export default function SitioPublico() {
           </div>
         </section>
 
-        {/* Nomira Connect */}
+        {/* Portal del cliente */}
         <section id="connect" className="relative scroll-mt-20 overflow-hidden bg-marino-900 text-white">
           <div className="s-aurora pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-turquesa/20 blur-3xl" aria-hidden />
           <div className="s-aurora pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-turquesa-brillante/10 blur-3xl" style={d(-5000)} aria-hidden />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-[1.05fr_1fr]">
             <div>
               <span className="s-revelar inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-turquesa-brillante">
-                <span className="rounded-full bg-turquesa px-2 py-0.5 text-[10px] text-marino-900">Nuevo</span>Nomira Connect</span>
+                <span className="rounded-full bg-turquesa px-2 py-0.5 text-[10px] text-marino-900">Nuevo</span>Portal del cliente</span>
               <h2 style={d(80)} className="s-revelar mt-4 font-marca text-3xl font-extrabold leading-tight sm:text-5xl">Que tus clientes sigan su expediente, <span className="text-turquesa-brillante">no a su abogado.</span></h2>
               <p style={d(160)} className="s-revelar mt-4 text-lg leading-relaxed text-white/75">
                 Comparta el avance de cada asunto por etapas, como el rastreo de un pedido. Su cliente lo consulta desde el celular las 24 horas y le escribe por un solo canal.</p>

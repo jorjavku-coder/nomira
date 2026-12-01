@@ -4,7 +4,7 @@
   de la demo. La contraseña nunca se guarda en el repositorio: viene de ``PILOTO_CONTRASENA`` o se escribe al correr.
 - ``reiniciar``: borra todos los despachos (con sus archivos) y los datos de la plataforma ligados a personas o a la
   operación. Conserva: administradores del panel, textos legales, precios, paquetes, cupones, ejecutivos y cambios de
-  precio, biblioteca de tesis, cursos de Nomira Academia y días inhábiles.
+  precio, biblioteca de tesis, cursos de la Academia de Nomira y días inhábiles.
 """
 from __future__ import annotations
 

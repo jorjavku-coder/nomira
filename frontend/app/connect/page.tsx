@@ -8,7 +8,7 @@ import { EditorEtapas, ESTADO_ETAPA, fechaHora, ListaAvisos } from "@/components
 import { Aviso, Modal } from "@/components/ui";
 import { api } from "@/lib/api";
 
-/** Nomira Connect — panel del despacho: asuntos con seguimiento, mensajes de clientes y plantillas de etapas. */
+/** Portal del cliente — panel del despacho: asuntos con seguimiento, mensajes de clientes y plantillas de etapas. */
 function Connect() {
   const sp = useSearchParams();
   const router = useRouter();
@@ -26,7 +26,7 @@ function Connect() {
     <Shell>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-turquesa-700">Tu cliente informado. Tu tiempo, de vuelta.</p>
-          <h1 className="text-3xl font-extrabold text-marino">Nomira Connect</h1>
+          <h1 className="text-3xl font-extrabold text-marino">Portal del cliente</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">Su cliente ve en qué etapa va su asunto desde el celular y le escribe por aquí, sin llamadas ni mensajes sueltos.</p></div>
         <div className="flex items-center gap-2"><BotonAyuda modulo="connect" />
           <button className="btn-turquesa" onClick={() => setNuevo({})}>+ Nuevo seguimiento</button></div>

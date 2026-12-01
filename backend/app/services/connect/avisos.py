@@ -1,4 +1,4 @@
-"""Avisos automáticos de Nomira Connect (fase 2).
+"""Avisos automáticos de Portal del cliente (fase 2).
 
 Flujo: una acción del despacho (o el reloj) ENCOLA un aviso por canal con una llave única → el ciclo de fondo lo
 ENVÍA en horario permitido, con reintentos. Reglas:
@@ -246,7 +246,7 @@ def enviar_uno(db: Session, av: m.CnAviso) -> str:
     if not c or not org or org.estado != "activa" or c.organizacion_id != av.organizacion_id:
         return _omitir(av, "El cliente o el despacho ya no están activos.")
     if "connect" not in modulos.activos(db, av.organizacion_id):
-        return _omitir(av, "El módulo Nomira Connect está apagado.")
+        return _omitir(av, "El módulo Portal del cliente está apagado.")
     cfg = config(db, av.organizacion_id)
     if not cfg.avisos_activos:
         return _omitir(av, "Los avisos automáticos están apagados.")

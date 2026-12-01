@@ -132,7 +132,7 @@ function Editor() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo e="Persona trabajadora *"><input className="campo" value={persona.trabajador} onChange={(e) => setPersona({ ...persona, trabajador: e.target.value })} /></Campo>
               <Campo e="Patrón o empresa"><input className="campo" value={persona.patron} onChange={(e) => setPersona({ ...persona, patron: e.target.value })} /></Campo>
-              {tablas?.asuntos?.length > 0 && <Campo e="Asunto de la Agenda" ayuda="Suma este cálculo a la exposición económica del asunto.">
+              {tablas?.asuntos?.length > 0 && <Campo e="Asunto (de Asuntos y plazos)" ayuda="Suma este cálculo a la exposición económica del asunto.">
                 <select className="campo" value={persona.ag_asunto_id} onChange={(e) => setPersona({ ...persona, ag_asunto_id: e.target.value })}>
                   <option value="">— Sin asunto —</option>{tablas.asuntos.map((a: any) => <option key={a.id} value={a.id}>{a.titulo}{a.numero ? ` (${a.numero})` : ""}</option>)}</select></Campo>}
               <SelectorCliente valor={cliente} onCambio={setCliente} etiqueta="Cliente del despacho" />

@@ -226,7 +226,7 @@ export function Constructor({ cat, cot, onGuardado, onCancelar, inicial }: { cat
           </div>
           <p className="text-xs text-slate-500">Los clientes invitados al portal no cuentan como usuarios internos. No se cobra por expediente.</p>
           {e.modulos.includes("academia") && <fieldset className="rounded-xl border border-crema-300 p-3">
-            <legend className="px-1 text-sm font-semibold text-marino">Nomira Academia</legend>
+            <legend className="px-1 text-sm font-semibold text-marino">Academia de Nomira</legend>
             <label className="block max-w-xs"><span className="etiqueta">Cursos propios adicionales (al mes)</span>
               <input className="campo" type="number" min={0} max={500} value={e.cursos_extra || 0} onChange={(ev) => setE({ cursos_extra: Number(ev.target.value) || 0 })} /></label>
             {cat.cursos_academia?.length > 0 && <div className="mt-2 space-y-1">

@@ -1,4 +1,4 @@
-"""Datos de demostración de Nomira Academia (ficticios). Se crean una sola vez."""
+"""Datos de demostración de la Academia de Nomira (ficticios). Se crean una sola vez."""
 from __future__ import annotations
 
 from datetime import date, timedelta

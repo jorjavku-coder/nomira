@@ -1,4 +1,4 @@
-"""Reglas de Nomira Connect: crear el seguimiento de un asunto, moverlo de etapa y armar lo que ve el cliente.
+"""Reglas de Portal del cliente: crear el seguimiento de un asunto, moverlo de etapa y armar lo que ve el cliente.
 
 Lo que ve el cliente se arma SOLO desde campos públicos (nombre, explicación, nota_publica, eventos visibles).
 La nota interna de cada etapa y las notas del asunto nunca se incluyen en `publico()`.

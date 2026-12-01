@@ -1,4 +1,4 @@
-"""API de Nomira Evidencia. Todas las rutas exigen el módulo activo para la organización (vea main.py)
+"""API de Pruebas del juicio. Todas las rutas exigen el módulo activo para la organización (vea main.py)
 y toda lectura o escritura se filtra por la organización del usuario."""
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from ..services.evidencia.lectura import (ETIQUETA_TEMA, TIPOS_DATO, TIPOS_DISPO
                                           detectar_formato, fecha_corta, normalizar)
 from ..services.evidencia.procesamiento import procesar_en_segundo_plano
 
-router = APIRouter(prefix="/api/evidencia", tags=["Nomira Evidencia"])
+router = APIRouter(prefix="/api/evidencia", tags=["Pruebas del juicio"])
 PRIVADO = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
 EXT = {"pdf": "pdf", "png": "png", "jpeg": "jpg", "webp": "webp"}
 MIME = {"pdf": "application/pdf", "png": "image/png", "jpeg": "image/jpeg", "webp": "image/webp"}

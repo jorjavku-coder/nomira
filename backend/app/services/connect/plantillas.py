@@ -1,4 +1,4 @@
-"""Plantillas de fábrica de Nomira Connect, por especialidad.
+"""Plantillas de fábrica de Portal del cliente, por especialidad.
 
 Son una GUÍA editable: no representan procedimientos obligatorios. Cada despacho las duplica y adapta, y
 cada asunto puede tener sus propias etapas sin tocar la plantilla. Las explicaciones son para el cliente:

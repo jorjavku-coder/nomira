@@ -36,8 +36,8 @@ export default function Bolsa() {
       </div>
       <div className="mb-4 space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
-        {([["vacantes", "Vacantes"], ["pruebas", "Pruebas psicométricas"], ["pagina", "Mi página de empleos"]] as const).map(([k, t]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+        {([["vacantes", "Vacantes"], ...(cat?.premium ? [["pruebas", "Pruebas psicométricas"]] : []), ["pagina", "Mi página de empleos"]] as [string, string][]).map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k as typeof tab)}
             className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? "bg-marino text-white" : "bg-crema text-marino hover:bg-crema-300"}`}>{t}</button>))}
       </div>
 

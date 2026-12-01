@@ -1,4 +1,4 @@
-"""Datos de demostración de Nomira AFORE (100 % ficticios). Se crean una sola vez."""
+"""Datos de demostración de AFORE y pensiones (100 % ficticios). Se crean una sola vez."""
 from __future__ import annotations
 
 from datetime import date, timedelta

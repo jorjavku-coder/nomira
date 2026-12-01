@@ -1,4 +1,4 @@
-"""Catálogos de Nomira AFORE. Son ayudas de organización editables por el despacho: no son listas
+"""Catálogos de AFORE y pensiones. Son ayudas de organización editables por el despacho: no son listas
 definitivas de requisitos legales ni plazos."""
 from __future__ import annotations
 

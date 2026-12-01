@@ -11,7 +11,7 @@ const ESTADO_PREMIO: Record<string, [string, string]> = {
   disponible: ["Listo para usar", "bg-turquesa-50 text-turquesa-700"], usada: ["Usado", "bg-slate-100 text-slate-600"], vencida: ["Venció", "bg-slate-100 text-slate-500"],
 };
 
-/** Gana con Nomira: trivia jurídica del día, ruleta semanal, tienda de puntos, invitaciones y casos de la calculadora. */
+/** Premios y referidos: trivia jurídica del día, ruleta semanal, tienda de puntos, invitaciones y casos de la calculadora. */
 export default function Premios() {
   const [d, setD] = useState<any>(null);
   const [error, setError] = useState("");

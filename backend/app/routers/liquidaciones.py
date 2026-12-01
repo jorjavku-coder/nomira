@@ -1,4 +1,4 @@
-"""Liquidaciones LFT: calculadora de finiquito, indemnización, salarios caídos y horas extra, con cálculos guardados
+"""Finiquitos y liquidaciones: calculadora de finiquito, indemnización, salarios caídos y horas extra, con cálculos guardados
 por persona trabajadora, ligados a un asunto de la Agenda y a un cliente, y la propuesta de convenio.
 
 Forma parte del módulo «Nómina y prestaciones». Leer: cualquier rol. Guardar: administrador y analista."""
@@ -23,7 +23,7 @@ from ..deps import auditar, puede_editar, usuario_actual
 from ..services.agenda.base import hoy
 from ..services.liquidacion import motor
 
-router = APIRouter(prefix="/api/liquidaciones", tags=["Liquidaciones LFT"])
+router = APIRouter(prefix="/api/liquidaciones", tags=["Finiquitos y liquidaciones"])
 Monto = condecimal(ge=0, max_digits=14, decimal_places=2)
 Dias = condecimal(ge=0, le=99999, max_digits=8, decimal_places=2)
 

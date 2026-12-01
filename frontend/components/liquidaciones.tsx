@@ -50,7 +50,7 @@ export function Resumen({ r }: { r: any }) {
   );
 }
 
-/** Tarjeta para el asunto de la Agenda: exposición económica (suma de los cálculos de cada persona trabajadora). */
+/** Tarjeta para el asunto en «Asuntos y plazos»: exposición económica (suma de los cálculos de cada persona trabajadora). */
 export function ExposicionAsunto({ asunto, puedeEditar }: { asunto: { id: number; materia?: string }; puedeEditar: boolean }) {
   const [e, setE] = useState<any>(null);
   useEffect(() => {

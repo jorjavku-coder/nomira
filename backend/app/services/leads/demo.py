@@ -1,4 +1,4 @@
-"""Datos de demostración de Nomira Leads (100 % ficticios). Se crean una sola vez."""
+"""Datos de demostración de Prospectos y consultas (100 % ficticios). Se crean una sola vez."""
 from __future__ import annotations
 
 from datetime import timedelta
