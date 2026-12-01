@@ -25,7 +25,7 @@ export default function Premios() {
       <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-marino-900 via-marino to-turquesa-700 p-6 text-white sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-turquesa-brillante/25 blur-3xl" aria-hidden />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
-          <div className="max-w-xl"><p className="text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Gana con Nomira</p>
+          <div className="max-w-xl"><p className="text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Premios y referidos</p>
             <h1 className="mt-1 font-marca text-3xl font-extrabold">Juegue, invite y gane meses gratis</h1>
             <p className="mt-2 text-white/75">Conteste la trivia jurídica del día, gire la ruleta y cambie sus puntos por descuentos o meses de Nomira.</p></div>
           {d && <div className="rounded-2xl bg-white/10 px-5 py-3 text-right ring-1 ring-white/20">

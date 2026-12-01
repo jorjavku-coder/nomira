@@ -85,7 +85,7 @@ export const GUIAS: Guia[] = [
         "Hay dos modelos: cobro por usuario (cada abogado paga) y cobro por módulos (el despacho paga lo que usa). Para un abogado solo suelen parecerse; para despachos de 5 o más personas, cobrar por usuario se encarece rápido.",
         "Revise también si hay prueba gratis sin tarjeta, descuento por pago anual y si los precios incluyen IVA." ] },
       { h: "Dónde encaja Nomira", p: [
-        "Nomira es un software mexicano por módulos: Agenda, Nómina y prestaciones, Evidencia, Connect (portal del cliente), AFORE, Escrituración, Leads, Recursos humanos y Academia. Clientes y cobranza, el buscador de tesis y el asistente con IA vienen incluidos. Tiene prueba gratis de 3 días y precios publicados en nomirasoft.com/precios." ] },
+        "Nomira es un software mexicano por módulos: Asuntos y plazos, Finiquitos y liquidaciones, Pruebas del juicio, Portal del cliente, AFORE, Escrituración, Leads, Recursos humanos y Academia. Clientes y cobranza, el buscador de tesis y el asistente con IA vienen incluidos. Tiene prueba gratis de 3 días y precios publicados en nomirasoft.com/precios." ] },
     ],
     preguntas: [
       ["¿Cuánto cuesta un software para abogados en México?", "Depende del modelo: hay opciones desde unos cientos de pesos al mes por usuario. Nomira publica sus precios actualizados en nomirasoft.com/precios."],

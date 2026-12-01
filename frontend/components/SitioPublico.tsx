@@ -13,7 +13,7 @@ const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudenci
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
-  { clave: "agenda", nombre: "Agenda Jurídica", lema: "Ningún plazo se le pasa", ancho: 4,
+  { clave: "agenda", nombre: "Asuntos, plazos y audiencias", lema: "Ningún plazo se le pasa, en cualquier materia", ancho: 4,
     texto: "Plazos y audiencias con días hábiles del tribunal, responsables y avisos. Revisa los estrados por usted.",
     puntos: ["Días hábiles", "Estrados TRIJAEM", "Expedientes PJF"], imagen: "/sitio/app-agenda.webp", ruta: "agenda",
     alt: "Agenda de hoy en Nomira: vencidos, audiencias y plazos por validar (datos ficticios)." },
@@ -25,31 +25,31 @@ const BENTO = [
     texto: "Cada cliente capturado una vez, con su saldo, sus pagos y sus recibos.",
     puntos: ["Saldos y vencidos", "Recibos", "Ligas de pago"], imagen: "/sitio/clientes.webp", ruta: "clientes",
     alt: "Directorio de clientes con saldo, vencido y próximo pago (datos ficticios)." },
-  { clave: "rh", nombre: "Recursos humanos", lema: "Su equipo, en orden", ancho: 3,
+  { clave: "rh", nombre: "Recursos humanos y cumplimiento laboral", lema: "Su equipo y el de sus clientes", ancho: 3,
     texto: "Expedientes del personal, vacaciones según la LFT, avisos con acuse y portal del empleado.",
     puntos: ["Vacaciones LFT", "Avisos con acuse", "Portal del empleado"], imagen: "/sitio/rh.webp", ruta: "rh",
     alt: "Lista de empleados con antigüedad y expediente en Nomira (datos ficticios)." },
-  { clave: "nomina", nombre: "Nómina y liquidaciones", lema: "Del PDF al desglose", ancho: 2,
+  { clave: "nomina", nombre: "Finiquitos, liquidaciones y nómina", lema: "Con ISR, neto y escenarios", ancho: 2,
     texto: "Lee comprobantes y calcula finiquitos y liquidaciones de la LFT.",
     puntos: ["Cifra ligada a su página", "Operación y artículo"], imagen: "/sitio/liquidaciones.webp", ruta: "liquidaciones",
     alt: "Calculadora de liquidación de Nomira con el desglose por concepto (datos ficticios)." },
-  { clave: "evidencia", nombre: "Nomira Evidencia", lema: "El expediente probatorio", ancho: 2,
+  { clave: "evidencia", nombre: "Pruebas del juicio (Evidencia)", lema: "El expediente probatorio", ancho: 2,
     texto: "Propone hechos con su cita y página. Usted valida y decide.",
     puntos: ["Hechos con fuente", "Cronología"], imagen: "/sitio/evidencia.webp", ruta: "evidencia",
     alt: "Bandeja «Requiere tu atención» de Nomira Evidencia (datos ficticios)." },
-  { clave: "escrituracion", nombre: "Escrituración", lema: "Para notarías", ancho: 2,
+  { clave: "escrituracion", nombre: "Escrituración para notarías", lema: "16 actos y antilavado", ancho: 2,
     texto: "Semáforo de «listo para firmar» y avance visible para cliente, inmobiliaria y banco.",
     puntos: ["Vigencias", "Semáforo"], imagen: "/sitio/escrituracion.webp", ruta: "escrituracion",
     alt: "Lista de expedientes de escrituración con semáforo (datos ficticios)." },
-  { clave: "afore", nombre: "Nomira AFORE", lema: "Casos AFORE y SAR", ancho: 2,
+  { clave: "afore", nombre: "AFORE y pensiones", lema: "Casos AFORE y SAR", ancho: 2,
     texto: "Checklist por problema, folios, seguimientos y portal para el cliente.",
     puntos: ["Checklist", "CURP y NSS cifrados"], imagen: "/sitio/afore.webp", ruta: "afore",
     alt: "Resumen «¿Qué requiere atención ahora?» de Nomira AFORE (datos ficticios)." },
-  { clave: "leads", nombre: "Nomira Leads", lema: "Ningún prospecto sin respuesta", ancho: 2,
+  { clave: "leads", nombre: "Prospectos y consultas", lema: "Ningún prospecto sin respuesta", ancho: 2,
     texto: "A quién atender hoy y qué campañas le traen clientes.",
     puntos: ["Tablero", "Costo por cliente"], imagen: "/sitio/leads.webp", ruta: "leads",
     alt: "Bandeja «¿A quién hay que atender?» de Nomira Leads (datos ficticios)." },
-  { clave: "academia", nombre: "Nomira Academia", lema: "Capacite a su equipo", ancho: 2,
+  { clave: "academia", nombre: "Academia: capacitación", lema: "Capacite a su equipo", ancho: 2,
     texto: "Cursos breves, avance por persona y constancias de participación.",
     puntos: ["Cursos", "Constancias"], imagen: "/sitio/academia.webp", ruta: "academia",
     alt: "Pantalla «Mi aprendizaje» de Nomira Academia (datos ficticios)." },
@@ -266,8 +266,10 @@ export default function SitioPublico() {
             <h1 style={d(100)} className="s-entrada mx-auto mt-6 max-w-4xl font-marca text-[2.6rem] font-extrabold leading-[1.02] tracking-tight text-marino sm:text-6xl lg:text-7xl">
               Todo su despacho,<br className="hidden sm:block" /> <span className="s-degradado">en claro.</span></h1>
             <p style={d(200)} className="s-entrada mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">
-              Plazos, liquidaciones, jurisprudencia, clientes y cobranza en un solo lugar. Nomira hace el trabajo repetitivo;
-              <b className="text-marino"> usted decide</b>.</p>
+              Asuntos y plazos, clientes y cobranza, jurisprudencia y novedades del DOF en un solo lugar, para despachos y notarías
+              de los 32 estados. Nomira hace el trabajo repetitivo; <b className="text-marino">usted decide</b>.</p>
+            <p style={d(250)} className="s-entrada mx-auto mt-3 max-w-3xl text-sm font-semibold text-turquesa-700">
+              Laboral · Civil · Familiar · Mercantil · Penal · Amparo · Administrativo · Fiscal · Agrario · Notarial</p>
             <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
               {prueba ? <>
                 <Link href="/login?registro=1" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Pruebe 3 días gratis →</Link>
@@ -633,7 +635,7 @@ export default function SitioPublico() {
 
       <footer className="bg-marino-900 text-white/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
-          <div className="flex items-center gap-3"><Logo oscuro /><span className="hidden text-white/40 sm:inline">Cada prestación, en claro</span></div>
+          <div className="flex items-center gap-3"><Logo oscuro /><span className="hidden text-white/40 sm:inline">Todo su despacho, en claro</span></div>
           <nav className="flex flex-wrap gap-5" aria-label="Pie de página">
             <a href="#modulos" className="hover:text-white">Módulos</a>
             <a href="#empezar" className="hover:text-white">Cómo empezar</a>

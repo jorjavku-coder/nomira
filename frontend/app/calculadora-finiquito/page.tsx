@@ -155,7 +155,8 @@ export default function Calculadora() {
                   <button type="button" className="btn-sec flex-1" onClick={copiar}>{copiado ? "¡Copiado!" : "Copiar resumen"}</button>
                 </div>
               </>}
-              <p className="text-xs text-slate-500">Estimación informativa conforme a la LFT y la LISR vigentes; no es asesoría jurídica ni fiscal. Consulte a su abogado.</p>
+              <p className="text-xs text-slate-500">Estimación informativa conforme a la LFT y la LISR vigentes; no es asesoría jurídica ni fiscal. Consulte a su abogado.
+                Aplica a trabajadores del apartado A (Ley Federal del Trabajo), en todo el país; el personal al servicio del Estado (apartado B) y de los gobiernos estatales y municipales se rige por otras leyes.</p>
             </div>
           </aside>
         </div>
