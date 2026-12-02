@@ -106,6 +106,10 @@ class Ajustes(BaseSettings):
     tesis_por_tanda: int = 500  # tesis por hora como máximo (una por segundo)
     dof_sincronizar: bool = True  # Novedades legales: sumario diario del DOF (servicio de datos abiertos SIDOF, Segob)
     dof_sidof_url: str = "https://sidof.segob.gob.mx/dof/sidof"
+    # Tablas nuevas sin esperar una versión: salario mínimo «2027=general/frontera» y UMA «2027-02-01=valor»
+    # (varias separadas por coma). Solo cifras publicadas en el DOF.
+    salarios_minimos_nuevos: str = ""
+    umas_nuevas: str = ""
     tesis_epoca_minima: int = 10  # Décima Época en adelante
     ia_modelo_asistente: str = "claude-sonnet-5-5"  # Asistente IA: más económico para poder incluirlo en todos los planes
     ia_usos_incluidos: int = 30  # Asistente IA: usos al mes incluidos en cualquier plan

@@ -116,6 +116,7 @@ ENLACES ÚTILES
 - Precios y carrito: nomirasoft.com/precios
 - Prueba gratis: nomirasoft.com/prueba
 - Calculadora de finiquito gratis: nomirasoft.com/calculadora-finiquito
+- Calculadora gratis «¿Cumple mi empresa con las 46 horas?» (jornada 2027 a 2030 y costo de horas extra): nomirasoft.com/calculadora-jornada
 - Guías: nomirasoft.com/guias
 - App para celular: nomirasoft.com/descargar
 - Contacto: nomirasoft.com/contacto
