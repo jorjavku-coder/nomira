@@ -90,6 +90,34 @@ def pesos(v: Decimal) -> str:
     return f"${r2(v):,.2f}"
 
 
+def agregar_tablas(salarios: str = "", umas: str = "") -> list[str]:
+    """Agrega salarios mínimos («2027=352.84/493.78») y UMA («2027-02-01=123.45») publicados después de esta versión.
+    Devuelve los errores de formato; lo que no se entiende se ignora y nunca reemplaza un año ya cargado en el código."""
+    errores: list[str] = []
+    for parte in [x.strip() for x in salarios.split(",") if x.strip()]:
+        try:
+            anio_txt, valores = parte.split("=")
+            g, f = valores.split("/")
+            anio, gd, fd = int(anio_txt), Decimal(g.strip()), Decimal(f.strip())
+            if not (2027 <= anio <= 2100 and Decimal("100") < gd < fd < Decimal("5000")):
+                raise ValueError
+            SALARIOS_MINIMOS.setdefault(anio, (str(gd), str(fd)))
+        except (ValueError, ArithmeticError):
+            errores.append(f"Salario mínimo con formato no válido: {parte!r} (use 2027=general/frontera).")
+    for parte in [x.strip() for x in umas.split(",") if x.strip()]:
+        try:
+            f_txt, valor = parte.split("=")
+            desde, v = date.fromisoformat(f_txt.strip()), Decimal(valor.strip())
+            if not (desde.year >= 2027 and Decimal("100") < v < Decimal("1000")):
+                raise ValueError
+            if all(d != desde for d, _ in UMAS):
+                UMAS.append((desde, str(v)))
+                UMAS.sort()
+        except (ValueError, ArithmeticError):
+            errores.append(f"UMA con formato no válido: {parte!r} (use 2027-02-01=valor).")
+    return errores
+
+
 def jornada_legal(anio: int) -> tuple[int, int]:
     if anio <= 2026:
         return 48, 9
@@ -491,3 +519,57 @@ def tablas() -> dict:
         "jornadas": [{"anio": a, "semanal": jornada_legal(a)[0], "dobles": jornada_legal(a)[1]} for a in anios],
         "tipos_jornada": [{"clave": k, "horas": str(v)} for k, v in JORNADAS.items()],
     }
+
+
+# ---------------------------------------------------------------- diagnóstico de jornada (calculadora pública)
+DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+
+
+def diagnostico_jornada(horas_dia: list[Decimal], tipo_jornada: str, salario_diario: Decimal, trabajadores: int = 1,
+                        anios: tuple[int, ...] = (2026, 2027, 2028, 2029, 2030)) -> dict:
+    """Compara un horario semanal con la jornada máxima de cada año (reforma LFT DOF 1/5/2026) y estima el costo
+    de las horas extra con la misma regla de la calculadora de liquidaciones: dentro del límite semanal al doble y
+    el excedente al triple (arts. 66 a 68). Estimación orientativa, no sustituye la revisión de un abogado."""
+    if len(horas_dia) != 7:
+        raise ErrorDatos("Capture las horas de los siete días de la semana.")
+    if tipo_jornada not in JORNADAS:
+        raise ErrorDatos("Tipo de jornada no válido.")
+    if any(h < 0 or h > 24 for h in horas_dia):
+        raise ErrorDatos("Las horas de cada día deben estar entre 0 y 24.")
+    if salario_diario <= 0:
+        raise ErrorDatos("Capture el salario diario.")
+    if not 1 <= trabajadores <= 100000:
+        raise ErrorDatos("El número de personas trabajadoras debe estar entre 1 y 100,000.")
+    total = sum(horas_dia, CERO)
+    valor_hora = salario_diario / JORNADAS[tipo_jornada]
+    avisos: list[str] = []
+    dias_trabajados = sum(1 for h in horas_dia if h > 0)
+    if dias_trabajados == 7:
+        avisos.append("No hay día de descanso: por cada seis días de trabajo corresponde al menos uno de descanso con goce de salario íntegro (art. 69 LFT).")
+    largos = [DIAS_SEMANA[i] for i, h in enumerate(horas_dia) if h > 12]
+    if largos:
+        avisos.append(f"Jornada de más de 12 horas el {', '.join(largos)}: la jornada ordinaria más la extraordinaria no puede pasar de 12 horas diarias.")
+    if horas_dia[6] > 0:
+        prima = r2(salario_diario * Decimal("0.25"))
+        avisos.append(f"Se trabaja en domingo: corresponde prima dominical de al menos 25 % ({pesos(prima)} por domingo con este salario, art. 71 LFT).")
+    avisos.append("Las personas menores de 18 años no pueden trabajar tiempo extraordinario.")
+    avisos.append("Desde el 1 de enero de 2027 el patrón debe registrar electrónicamente la hora de inicio y fin de la jornada de cada persona (art. 132, fr. XXXIV LFT); la STPS publicará el alcance y las excepciones.")
+    filas = []
+    for anio in anios:
+        jornada, dobles_max = jornada_legal(anio)
+        tope_tipo = TOPE_SEMANAL_TIPO[tipo_jornada]
+        if tope_tipo:
+            jornada = min(jornada, tope_tipo)
+        extra = max(CERO, total - Decimal(jornada))
+        dobles = min(extra, Decimal(dobles_max))
+        triples = extra - dobles
+        semanal = r2(valor_hora * (2 * dobles + 3 * triples))
+        anual = r2(semanal * Decimal(52))
+        filas.append({"anio": anio, "jornada_maxima": jornada, "horas_semana": txt(total), "horas_extra": txt(extra),
+                      "dobles": txt(dobles), "triples": txt(triples), "costo_semanal": txt(semanal), "costo_anual": txt(anual),
+                      "costo_anual_total": txt(r2(anual * trabajadores)), "cumple": extra == 0,
+                      "operacion": (f"{num(extra, 2)} h extra = {num(dobles, 2)} h × 2 + {num(triples, 2)} h × 3, a {pesos(valor_hora)} la hora"
+                                    if extra else f"{num(total, 2)} h a la semana dentro del máximo de {jornada} h")})
+    return {"horas_semana": txt(total), "valor_hora": txt(r2(valor_hora)), "tipo_jornada": tipo_jornada, "trabajadores": trabajadores,
+            "anios": filas, "avisos": avisos,
+            "fundamento": "Art. 123, apartado A, fr. IV y XI constitucional (DOF 3/3/2026); arts. 58, 61, 66, 67, 68, 69, 71 y 132 fr. XXXIV LFT (DOF 1/5/2026)."}

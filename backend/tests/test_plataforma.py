@@ -16,7 +16,7 @@ from app.sinteticos import BASE, crear_pdf, recibo
 PUBLICAS = {("POST", "/api/auth/login"), ("POST", "/api/auth/login/codigo"), ("POST", "/api/auth/registro"), ("POST", "/api/auth/registro/verificar"), ("POST", "/api/auth/registro/reenviar"),
             ("POST", "/api/auth/registro/google"), ("GET", "/api/auth/google/inicio"), ("GET", "/api/auth/google/callback"),
             ("POST", "/api/auth/google/canjear"), ("POST", "/api/auth/recuperar"), ("POST", "/api/auth/recuperar/cambiar"), ("GET", "/api/publico"),
-            ("GET", "/api/salud"), ("POST", "/api/solicitudes"), ("POST", "/api/chat-ayuda"), ("GET", "/api/publico/novedades"), ("POST", "/api/publico/finiquito"),
+            ("GET", "/api/salud"), ("POST", "/api/solicitudes"), ("POST", "/api/chat-ayuda"), ("GET", "/api/publico/novedades"), ("POST", "/api/publico/finiquito"), ("POST", "/api/publico/jornada"),
             # Carga de documentos del cliente: no usa sesión sino el enlace (X-Enlace); sin él, 404.
             ("POST", "/api/subida/estado"), ("POST", "/api/subida/codigo"), ("POST", "/api/subida/verificar"),
             ("POST", "/api/subida/archivos"),

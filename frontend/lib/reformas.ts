@@ -1,16 +1,20 @@
-/** Reformas recientes por materia y qué hace Nomira con cada una. Revisado el 30 de noviembre de 2026.
+/** Reformas recientes por materia y qué hace Nomira con cada una. Revisado el 2 de diciembre de 2026.
  *  Solo hechos publicados (DOF o fuentes oficiales); lo que está en trámite se dice así. Actualizar cuando cambie. */
 export type Reforma = { materia: string; titulo: string; que: string; nomira: string; modulos: string[]; fuente: string; fecha: string };
 
-export const REVISADO = "30 de noviembre de 2026";
+export const REVISADO = "2 de diciembre de 2026";
 
 export const REFORMAS: Reforma[] = [
   { materia: "Laboral", titulo: "Jornada de 40 horas, gradual",
     que: "Reforma al art. 123 constitucional (DOF 3/3/2026): la jornada máxima baja de 48 horas en 2026 a 46 en 2027, 44 en 2028, 42 en 2029 y 40 en 2030, sin reducir sueldos ni prestaciones.",
     nomira: "La calculadora de liquidaciones aplica la jornada legal de cada año a las horas extra y muestra el periodo con su fundamento.",
     modulos: ["Finiquitos y liquidaciones", "Novedades legales"], fuente: "https://dof.gob.mx/nota_detalle_popup.php?codigo=5781417", fecha: "2026-03-03" },
+  { materia: "Laboral", titulo: "Registro electrónico de jornada y nuevas horas extra",
+    que: "Reforma a la LFT (DOF 1/5/2026): desde el 1/1/2027 el patrón registra por medios electrónicos la hora de inicio y fin de la jornada de cada persona (art. 132, fr. XXXIV), con multa de 250 a 5,000 UMA. Las horas extra se pagan al doble y el excedente al triple, sin pasar de 12 horas diarias, y quedan prohibidas para menores de 18 años. La STPS aún debe publicar el alcance y las excepciones del registro.",
+    nomira: "La calculadora gratuita «¿Cumple mi empresa con las 46 horas?» muestra año por año el exceso de jornada y su costo; la de liquidaciones aplica la jornada de cada año.",
+    modulos: ["Finiquitos y liquidaciones", "Recursos humanos y cumplimiento laboral"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/ref/lft.htm", fecha: "2026-05-01" },
   { materia: "Civil y familiar", titulo: "Código Nacional de Procedimientos Civiles y Familiares",
-    que: "Su plazo máximo de entrada en vigor es el 1 de abril de 2027 y cada estado lo declara por etapas. El 20 de octubre de 2026 la Cámara de Diputados aprobó moverlo al 1 de abril de 2030; falta el Senado.",
+    que: "Su plazo máximo vigente es el 1 de abril de 2027 y cada estado lo declara por etapas; ya lo aplican pocas entidades, entre ellas la Ciudad de México. El 20 de octubre de 2026 la Cámara de Diputados aprobó aplazarlo hasta el 1 de julio de 2031; falta el Senado. Mientras tanto convivirán el código nacional y los códigos locales.",
     nomira: "Novedades legales clasifica las declaratorias del DOF y de los periódicos estatales; «Asuntos y plazos» cuenta plazos con el calendario del tribunal.",
     modulos: ["Novedades legales", "Asuntos y plazos"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/ref/cnpcf.htm", fecha: "2026-10-20" },
   { materia: "Amparo", titulo: "Reforma integral a la Ley de Amparo",
@@ -25,12 +29,20 @@ export const REFORMAS: Reforma[] = [
     que: "DOF 20/3/2025, vigente desde el 21/3/2025. La autoridad ya no es el INAI sino la Secretaría Anticorrupción y Buen Gobierno; despachos y notarías deben revisar sus avisos de privacidad.",
     nomira: "Los expedientes solo los ve el despacho; Nomira registra el aviso de privacidad que acepta cada cliente en los formularios.",
     modulos: ["Clientes y cobranza", "Portal del cliente"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf", fecha: "2025-03-20" },
-  { materia: "Fiscal", titulo: "Paquete económico 2026 y Código Fiscal",
-    que: "Reformas al CFF publicadas el 7/11/2025 y vigentes desde 2026, centradas en comprobantes fiscales falsos; el 10/4/2026 se reformó el art. 141 del CFF (garantía del interés fiscal).",
+  { materia: "Fiscal", titulo: "Reforma fiscal 2027: Ley del ISR y Ley de Ingresos",
+    que: "Publicadas en el DOF el 13/11/2026 y vigentes desde el 1/1/2027. No hay impuestos nuevos ni cambian las tasas generales; el RESICO de personas físicas sube su límite a 5 millones de pesos, y las personas morales con ingresos de más de 50 millones tienen nuevos topes a deducciones y pérdidas fiscales. Siguen las reformas al CFF de 2026 contra comprobantes falsos.",
     nomira: "Novedades legales separa lo fiscal del DOF cada día para avisar a tiempo a sus clientes.",
-    modulos: ["Novedades legales"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/legis/reflxvi.htm", fecha: "2026-04-10" },
+    modulos: ["Novedades legales"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/ref/lisr.htm", fecha: "2026-11-13" },
   { materia: "Mercantil", titulo: "Montos del Código de Comercio y beneficiario controlador de sociedades",
     que: "La Secretaría de Economía actualizó los montos del Código de Comercio (DOF 18/2/2026). Con la reforma antilavado, las sociedades deben identificar a su beneficiario controlador y avisar la transmisión de acciones.",
     nomira: "«Escrituración para notarías» incluye compraventa de acciones y protocolización de asambleas con su etapa de aviso a la Secretaría de Economía.",
     modulos: ["Escrituración para notarías", "Novedades legales"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/ref/ccom.htm", fecha: "2026-02-18" },
+  { materia: "Constitucional y judicial", titulo: "La elección judicial se movió a 2028",
+    que: "Reforma constitucional publicada el 2/6/2026: la segunda elección de ministros, magistrados y jueces pasa del 2027 al primer domingo de junio de 2028, con examen de conocimientos para las candidaturas. Las elecciones judiciales locales coinciden con esa fecha.",
+    nomira: "Novedades legales clasifica lo que publiquen el DOF y los periódicos estatales sobre integración de tribunales; «Asuntos y plazos» cuenta días con el calendario de cada tribunal.",
+    modulos: ["Novedades legales", "Asuntos y plazos"], fuente: "https://www.diputados.gob.mx/LeyesBiblio/ref/cpeum.htm", fecha: "2026-06-02" },
+  { materia: "Seguros y salud", titulo: "Reforma a los seguros de gastos médicos mayores (en trámite)",
+    que: "La Cámara de Diputados la aprobó por unanimidad el 1/12/2026 y pasó al Senado. Modifica cinco leyes (Contrato de Seguro, Instituciones de Seguros y de Fianzas, Protección al Consumidor, Protección al Usuario de Servicios Financieros y Ley General de Salud): libre elección de hospital, constancia de antigüedad para cambiar de aseguradora, obligación de ofrecer pólizas a mayores de 60 años, precios públicos en hospitales privados y multas por cambiar coberturas o primas sin justificación técnica.",
+    nomira: "Novedades legales avisará cuando se publique en el DOF; los despachos que litigan contra aseguradoras pueden llevar sus reclamaciones en «Asuntos y plazos».",
+    modulos: ["Novedades legales", "Asuntos y plazos"], fuente: "https://politica.expansion.mx/congreso/2026/12/01/reforma-seguros-medicos-hospitales-privados", fecha: "2026-12-01" },
 ];

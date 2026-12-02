@@ -8,8 +8,8 @@ import { BASE, grafo, migas } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Novedades legales y reformas 2026 para abogados en México — Nomira",
-  description: "Lo que publica el Diario Oficial de la Federación ordenado por materia (laboral, civil, mercantil, fiscal, amparo, notarial) y las reformas clave de 2025 y 2026 para despachos y notarías.",
+  title: "Novedades legales y reformas 2026 y 2027 para abogados en México — Nomira",
+  description: "Lo que publica el Diario Oficial de la Federación ordenado por materia (laboral, civil, mercantil, fiscal, amparo, notarial) y las reformas clave de 2025, 2026 y 2027 para despachos y notarías.",
   alternates: { canonical: "/novedades-legales" },
   openGraph: { title: "Novedades legales para abogados en México — Nomira", type: "website", locale: "es_MX", siteName: "Nomira" },
 };

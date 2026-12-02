@@ -29,6 +29,13 @@ from .services.procesamiento import recuperar_interrumpidos
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
+# Salario mínimo y UMA publicados después de esta versión (variables SALARIOS_MINIMOS_NUEVOS y UMAS_NUEVAS).
+from .services.liquidacion import motor as _motor_liquidacion  # noqa: E402
+
+for _error in _motor_liquidacion.agregar_tablas(ajustes().salarios_minimos_nuevos, ajustes().umas_nuevas):
+    logging.getLogger("quincena").warning(_error)
+
+
 @asynccontextmanager
 async def ciclo(app: FastAPI):
     try:
