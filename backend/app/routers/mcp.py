@@ -79,7 +79,7 @@ HERRAMIENTAS = [
      "inputSchema": {"type": "object", "properties": {
          "fecha_notificacion": {"type": "string", "format": "date", "description": "AAAA-MM-DD"},
          "dias": {"type": "integer", "minimum": 1, "maximum": plazos.MAX_DIAS},
-         "tipo_dias": {"type": "string", "enum": list(plazos.TIPOS_DIAS), "default": "habiles"},
+         "tipo_dias": {"type": "string", "enum": ["habiles", "naturales"], "default": "habiles"},
          "surte_efectos": {"type": "string", "enum": list(plazos.SURTE_EFECTOS), "default": "dia_habil_siguiente",
                            "description": "; ".join(f"{k}: {v}" for k, v in plazos.SURTE_EFECTOS.items())},
          "inhabiles": {"type": "array", "items": {"type": "string", "format": "date"}, "maxItems": 120,

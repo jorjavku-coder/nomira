@@ -415,6 +415,8 @@ export const MANUALES: Manual[] = [
         texto: "La vista Hoy muestra lo vencido sin cumplir, lo de hoy, los próximos 7 días, los plazos por validar y lo que no tiene responsable. Cambie entre «Todo el despacho» y «Solo lo mío». Marque «Cumplido» cuando termine." },
       { titulo: "Registre un plazo con cálculo asistido", imagen: "agenda-plazo", alt: "Formulario de plazo con desglose del cálculo",
         texto: "Presione «+ Plazo». Escriba qué hay que hacer, la fecha de notificación, los días, si son hábiles o naturales y cuándo surte efectos según la ley aplicable. Nomira muestra la fecha de vencimiento y el desglose de días contados y saltados. Si usted decide otra fecha, captúrela: queda anotada." },
+      { titulo: "Use el catálogo de plazos legales",
+        texto: "En «Plazo legal» elija, por ejemplo, «Demanda de amparo», «Contestación de demanda laboral» o «Apelación contra auto del juez de control». Nomira llena los días, el tipo de días, cuándo surte efectos y el fundamento; primero aparecen los de la materia del asunto. Para penal hay plazos en horas (48 h de retención, 72 o 144 h del término constitucional): capture la fecha y la hora de inicio y Nomira da el día y la hora en que vence. Revise siempre el plazo contra la ley vigente y el expediente." },
       { titulo: "Valide el plazo",
         texto: "Todo plazo calculado queda «sin validar» hasta que un abogado revisa el desglose y presiona «Validar fecha». Si después cambia la fecha o el cálculo, hay que validarlo de nuevo." },
       { titulo: "Lleve sus asuntos y el calendario", imagen: "agenda-calendario", alt: "Calendario mensual",

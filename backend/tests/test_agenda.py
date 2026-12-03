@@ -9,6 +9,7 @@ from app import models as m
 from app.config import ajustes
 from app.services import correo
 from app.services.agenda import avisos, base
+from app.services.agenda import dias as calc
 from app.services.agenda.dias import Calendario, calcular, descanso_lft
 
 from .test_evidencia import activar
@@ -212,3 +213,37 @@ def test_precio_en_comercial(plataforma):
     cat = plataforma.c.get("/api/plataforma/comercial/catalogo", headers=plataforma.h).json()
     assert next(p for p in cat["precios"] if p["clave"] == "modulo:agenda")["precio_mensual"] == "890.00"
     assert any(x["clave"] == "agenda" for x in cat["modulos"])
+
+
+def test_plazo_en_horas_cruza_fin_de_semana():
+    r = calc.calcular_horas(date(2026, 12, 4), "21:30", 72)  # viernes
+    assert r["vence"] == "2026-12-07" and r["hora_vence"] == "21:30" and r["saltados"] == []
+    with pytest.raises(ValueError):
+        calc.calcular_horas(date(2026, 12, 4), "25:00", 72)
+    with pytest.raises(ValueError):
+        calc.calcular(calc.Calendario(), date(2026, 12, 4), 3, "horas", "mismo_dia")
+
+
+def test_catalogo_de_plazos_legales_coherente():
+    from app.services.agenda import catalogo
+    claves = [p["clave"] for p in catalogo.PLAZOS]
+    assert len(claves) == len(set(claves))
+    for p in catalogo.PLAZOS:
+        assert p["materia"] in base.MATERIAS and p["tipo_dias"] in calc.TIPOS_DIAS and p["surte_efectos"] in calc.SURTE_EFECTOS
+        assert p["fundamento"] and 1 <= p["dias"] <= calc.MAX_DIAS
+    penal = catalogo.para_materia("penal")
+    assert penal[0]["materia"] == "penal" and any(p["materia"] == "amparo" for p in penal)
+
+
+def test_evento_con_plazo_legal_en_horas(ag):
+    cat = ag.c.get(f"{A}/catalogos", headers=ag.h).json()
+    assert any(p["clave"] == "cnpp_vinculacion" for p in cat["plazos_legales"])
+    e = ag.c.post(f"{A}/eventos", headers=ag.h, json={"tipo": "plazo", "titulo": "Término constitucional", "prioridad": "critica",
+                  "calculo": {"notificacion": "2026-12-04", "hora_inicio": "10:15", "dias": 72, "tipo_dias": "horas",
+                              "surte_efectos": "mismo_dia", "plazo_legal": "cnpp_vinculacion"}})
+    assert e.status_code == 201, e.text
+    j = e.json()
+    assert j["fecha"] == "2026-12-07" and j["hora"] == "10:15"
+    assert j["calculo"]["plazo_legal"]["fundamento"].startswith("Art. 19")
+    sin_hora = ag.c.post(f"{A}/calcular", headers=ag.h, json={"notificacion": "2026-12-04", "dias": 48, "tipo_dias": "horas", "surte_efectos": "mismo_dia"})
+    assert sin_hora.status_code == 422
