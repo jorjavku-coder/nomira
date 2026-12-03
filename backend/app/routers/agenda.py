@@ -24,7 +24,7 @@ from ..db import get_db
 from ..services.clientes import base as clientes_base
 from ..deps import auditar, puede_editar, solo_admin, usuario_actual
 from ..services import modulos
-from ..services.agenda import base, dias as calc, pjedomex
+from ..services.agenda import base, catalogo, dias as calc, pjedomex
 from ..services.academia.sesiones import plataforma
 
 def estrados_sin_ver(db: Session, u: m.Usuario) -> int:
@@ -139,6 +139,7 @@ def catalogos(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_
             "usuarios": [{"id": x.id, "nombre": x.nombre, "rol": x.rol} for x in usuarios],
             "calendarios": [{"id": c.id, "nombre": c.nombre} for c in db.scalars(select(m.AgCalendario).where(
                 m.AgCalendario.organizacion_id == u.organizacion_id, m.AgCalendario.activo.is_(True)).order_by(m.AgCalendario.nombre))],
+            "plazos_legales": catalogo.PLAZOS, "plazos_legales_revisado": catalogo.REVISADO,
             "plantillas": [_plantilla_dict(p) for p in db.scalars(select(m.AgPlantilla).where(
                 m.AgPlantilla.organizacion_id == u.organizacion_id, m.AgPlantilla.activo.is_(True)).order_by(m.AgPlantilla.nombre))],
             "calendario_defecto": conf.calendario_id, "alertas_plazo": base.limpiar_alertas(conf.alertas_plazo),
@@ -381,11 +382,23 @@ class CalculoIn(BaseModel):
     tipo_dias: str
     surte_efectos: str
     recorrer_inhabil: bool = True
+    hora_inicio: str | None = None  # solo para plazos en horas
+    plazo_legal: str | None = None  # clave del catálogo de Nomira, si se eligió de ahí
     calendario_id: int | None = None
     asunto_id: int | None = None
 
 
 def _calcular(db: Session, d: CalculoIn, u: m.Usuario) -> dict:
+    legal = catalogo.POR_CLAVE.get(d.plazo_legal or "")
+    if d.tipo_dias == "horas":
+        try:
+            r = calc.calcular_horas(d.notificacion, d.hora_inicio or "", d.dias)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        r["calendario_id"] = None
+        if legal:
+            r["plazo_legal"] = {"clave": legal["clave"], "nombre": legal["nombre"], "fundamento": legal["fundamento"], "revisado": catalogo.REVISADO}
+        return r
     cal_id = d.calendario_id
     if not cal_id and d.asunto_id:
         cal_id = _de_org(db, m.AgAsunto, d.asunto_id, u).calendario_id
@@ -398,6 +411,8 @@ def _calcular(db: Session, d: CalculoIn, u: m.Usuario) -> dict:
     except ValueError as e:
         raise HTTPException(422, str(e))
     r["calendario_id"] = cal_id
+    if legal:
+        r["plazo_legal"] = {"clave": legal["clave"], "nombre": legal["nombre"], "fundamento": legal["fundamento"], "revisado": catalogo.REVISADO}
     if not cal_id:
         r["advertencia"] = "No eligió el calendario del tribunal: solo se saltaron fines de semana y los días del art. 74 LFT."
     return r
@@ -596,6 +611,8 @@ def _aplicar(db: Session, e: m.AgEvento, d: EventoIn, u: m.Usuario) -> None:
         r = _calcular(db, d.calculo, u)
         r["ajuste_manual"] = None
         fecha = date.fromisoformat(r["vence"])
+        if r.get("hora_vence") and not d.hora:
+            d.hora = r["hora_vence"]
         if d.fecha and d.fecha != fecha:  # el abogado decidió otra fecha: se respeta y queda anotado
             r["ajuste_manual"] = d.fecha.isoformat()
             fecha = d.fecha

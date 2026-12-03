@@ -113,12 +113,13 @@ export function Desglose({ r }: { r: any }) {
   const [ver, setVer] = useState(false);
   return (
     <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-4 text-sm">
-      <p className="text-base">Vence el <b className="text-marino">{diaLargo(r.vence)}</b></p>
+      <p className="text-base">Vence el <b className="text-marino">{diaLargo(r.vence)}{r.hora_vence ? ` a las ${r.hora_vence}` : ""}</b></p>
+      {r.plazo_legal && <p className="mt-1 text-xs text-slate-700">Plazo del catálogo de Nomira: <b>{r.plazo_legal.nombre}</b> · {r.plazo_legal.fundamento}</p>}
       {r.ajuste_manual && <p className="mt-1 font-semibold text-amber-800">El abogado fijó otra fecha: {diaLargo(r.ajuste_manual)}.</p>}
       <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-slate-700">{r.pasos.map((p: string, i: number) => <li key={i}>{p}</li>)}</ol>
       <p className="mt-2 text-xs text-slate-600">Calendario: {r.calendario}</p>
       {r.advertencia && <p className="mt-1 text-xs font-semibold text-amber-800">{r.advertencia}</p>}
-      <button type="button" className="mt-2 text-xs font-semibold text-turquesa-700 underline" onClick={() => setVer(!ver)}>{ver ? "Ocultar" : "Ver"} días contados y saltados</button>
+      {r.tipo_dias !== "horas" && <button type="button" className="mt-2 text-xs font-semibold text-turquesa-700 underline" onClick={() => setVer(!ver)}>{ver ? "Ocultar" : "Ver"} días contados y saltados</button>}
       {ver && <div className="mt-2 grid gap-3 sm:grid-cols-2">
         <div><p className="text-xs font-semibold text-slate-600">Contados ({r.contados.length})</p>
           <ol className="mt-1 max-h-48 list-decimal overflow-auto pl-6 text-xs">{r.contados.map((d: string) => <li key={d}>{diaLargo(d)}</li>)}</ol></div>
@@ -133,7 +134,7 @@ export function Desglose({ r }: { r: any }) {
 const vacioEvento = (tipo = "plazo", extra: any = {}) => ({
   tipo, titulo: "", descripcion: "", asunto_id: "", actuacion_id: null, fecha: "", hora: "", duracion_min: "", lugar: "", enlace: "",
   prioridad: "normal", responsable_id: "", apoyo_ids: [] as number[], alertas: null as number[] | null, usarCalculo: tipo === "plazo",
-  calculo: { notificacion: "", dias: "", tipo_dias: "habiles", surte_efectos: "", recorrer_inhabil: true }, plantilla: "", ...extra,
+  calculo: { notificacion: "", dias: "", tipo_dias: "habiles", surte_efectos: "", recorrer_inhabil: true, hora_inicio: "", plazo_legal: "" }, plantilla: "", ...extra,
 });
 
 /** Alta o edición de plazo, audiencia o actividad, con cálculo asistido de días. */
@@ -147,7 +148,8 @@ export function FormEvento({ inicial, asuntoFijo, onCerrar, onGuardado }: { inic
     return { ...vacioEvento(inicial.tipo), ...inicial, asunto_id: inicial.asunto?.id ?? "", responsable_id: inicial.responsable_id ?? "",
       hora: inicial.hora || "", duracion_min: inicial.duracion_min ?? "", lugar: inicial.lugar || "", enlace: inicial.enlace || "", descripcion: inicial.descripcion || "",
       alertas: inicial.alertas_propias ? inicial.alertas : null, usarCalculo: !!c, fecha: c ? (c.ajuste_manual || "") : inicial.fecha,
-      calculo: c ? { notificacion: c.notificacion, dias: c.dias, tipo_dias: c.tipo_dias, surte_efectos: c.surte_efectos, recorrer_inhabil: c.recorrer_inhabil } : vacioEvento().calculo };
+      calculo: c ? { notificacion: c.notificacion, dias: c.dias, tipo_dias: c.tipo_dias, surte_efectos: c.surte_efectos, recorrer_inhabil: c.recorrer_inhabil,
+        hora_inicio: c.hora_inicio || "", plazo_legal: c.plazo_legal?.clave || "" } : vacioEvento().calculo };
   });
   const [prev, setPrev] = useState<any>(null);
   const [error, setError] = useState("");
@@ -155,8 +157,23 @@ export function FormEvento({ inicial, asuntoFijo, onCerrar, onGuardado }: { inic
   useEffect(() => { if (!asuntoFijo) api.get("/agenda/asuntos").then(setAsuntos).catch(() => {}); }, [asuntoFijo]);
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   const setC = (k: string, v: any) => setF({ ...f, calculo: { ...f.calculo, [k]: v } });
-  const calcListo = f.calculo.notificacion && Number(f.calculo.dias) > 0 && f.calculo.surte_efectos;
-  const calculoBody = () => ({ ...f.calculo, dias: Number(f.calculo.dias), asunto_id: f.asunto_id ? Number(f.asunto_id) : null });
+  const enHoras = f.calculo.tipo_dias === "horas";
+  const calcListo = f.calculo.notificacion && Number(f.calculo.dias) > 0 && f.calculo.surte_efectos && (!enHoras || /^\d{2}:\d{2}$/.test(f.calculo.hora_inicio || ""));
+  const calculoBody = () => ({ ...f.calculo, dias: Number(f.calculo.dias), asunto_id: f.asunto_id ? Number(f.asunto_id) : null,
+    hora_inicio: enHoras ? f.calculo.hora_inicio : null, plazo_legal: f.calculo.plazo_legal || null });
+  const materiaAsunto: string | undefined = (asuntoFijo?.materia) || asuntos.find((a) => String(a.id) === String(f.asunto_id))?.materia;
+  const ordenMaterias = (): string[] => {
+    const todas = Array.from(new Set((cat?.plazos_legales || []).map((p: any) => p.materia))) as string[];
+    return materiaAsunto && todas.includes(materiaAsunto) ? [materiaAsunto, ...todas.filter((x) => x !== materiaAsunto)] : todas;
+  };
+  function plazoLegal(clave: string) {
+    const p = cat?.plazos_legales?.find((x: any) => x.clave === clave);
+    if (!p) return setF({ ...f, calculo: { ...f.calculo, plazo_legal: "" } });
+    const notas = [`Fundamento: ${p.fundamento}.`, p.nota].filter(Boolean).join(" ");
+    setF({ ...f, plantilla: "", titulo: f.titulo || p.nombre, usarCalculo: true, prioridad: p.tipo_dias === "horas" ? "critica" : f.prioridad,
+      descripcion: f.descripcion || notas,
+      calculo: { ...f.calculo, plazo_legal: clave, dias: p.dias, tipo_dias: p.tipo_dias, surte_efectos: p.surte_efectos } });
+  }
   useEffect(() => {
     if (f.tipo !== "plazo" || !f.usarCalculo || !calcListo) { setPrev(null); return; }
     const t = setTimeout(() => api.post("/agenda/calcular", calculoBody()).then(setPrev).catch((e) => { setPrev(null); setError(e.message); }), 300);
@@ -168,7 +185,7 @@ export function FormEvento({ inicial, asuntoFijo, onCerrar, onGuardado }: { inic
     if (!p) return setF({ ...f, plantilla: "" });
     setF({ ...f, plantilla: id, titulo: f.titulo || p.nombre, usarCalculo: true, alertas: p.alertas ?? f.alertas,
       descripcion: f.descripcion || (p.fundamento ? `Fundamento: ${p.fundamento}` : ""),
-      calculo: { ...f.calculo, dias: p.dias, tipo_dias: p.tipo_dias, surte_efectos: p.surte_efectos } });
+      calculo: { ...f.calculo, plazo_legal: "", dias: p.dias, tipo_dias: p.tipo_dias, surte_efectos: p.surte_efectos } });
   }
   async function guardar(ev: React.FormEvent) {
     ev.preventDefault(); setError(""); setGuardando(true);
@@ -211,16 +228,24 @@ export function FormEvento({ inicial, asuntoFijo, onCerrar, onGuardado }: { inic
             <label className="flex items-center gap-2"><input type="radio" className="accent-turquesa" checked={!f.usarCalculo} onChange={() => setF({ ...f, usarCalculo: false })} />Capturar la fecha directamente</label>
           </div>
           {f.usarCalculo ? <>
+            {cat.plazos_legales?.length > 0 && <label className="mb-3 block"><span className="etiqueta">Plazo legal (catálogo de Nomira, opcional)</span>
+              <select className="campo" value={f.calculo.plazo_legal || ""} onChange={(e) => plazoLegal(e.target.value)}><option value="">Elegir…</option>
+                {ordenMaterias().map((mat) => <optgroup key={mat} label={cat.materias[mat] || mat}>
+                  {cat.plazos_legales.filter((p: any) => p.materia === mat).map((p: any) => <option key={p.clave} value={p.clave}>
+                    {p.nombre} · {p.dias} {p.tipo_dias === "horas" ? "horas" : p.tipo_dias === "habiles" ? "días hábiles" : "días naturales"}</option>)}</optgroup>)}</select>
+              <span className="mt-1 block text-xs text-slate-500">Leyes federales y nacionales{materiaAsunto ? "; primero los de la materia del asunto" : ""}. Propone los días y el fundamento: revíselos siempre contra la ley vigente y el expediente.</span></label>}
             {cat.plantillas.length > 0 && <label className="mb-3 block"><span className="etiqueta">Plazo frecuente del despacho (opcional)</span>
               <select className="campo" value={f.plantilla} onChange={(e) => plantilla(e.target.value)}><option value="">Elegir…</option>
                 {cat.plantillas.map((p: any) => <option key={p.id} value={p.id}>{p.nombre} · {p.dias} {p.tipo_dias === "habiles" ? "días hábiles" : "días naturales"}</option>)}</select></label>}
             <div className="grid gap-3 sm:grid-cols-4">
-              <label><span className="etiqueta">Fecha de notificación</span><input className="campo" type="date" value={f.calculo.notificacion} onChange={(e) => setC("notificacion", e.target.value)} /></label>
-              <label><span className="etiqueta">Días de plazo</span><input className="campo" type="number" min={1} max={400} value={f.calculo.dias} onChange={(e) => setC("dias", e.target.value)} /></label>
-              <label><span className="etiqueta">Tipo de días</span><select className="campo" value={f.calculo.tipo_dias} onChange={(e) => setC("tipo_dias", e.target.value)}>
+              <label><span className="etiqueta">{enHoras ? "Fecha de inicio" : "Fecha de notificación"}</span><input className="campo" type="date" value={f.calculo.notificacion} onChange={(e) => setC("notificacion", e.target.value)} /></label>
+              {enHoras && <label><span className="etiqueta">Hora de inicio</span><input className="campo" type="time" value={f.calculo.hora_inicio || ""} onChange={(e) => setC("hora_inicio", e.target.value)} /></label>}
+              <label><span className="etiqueta">{enHoras ? "Horas de plazo" : "Días de plazo"}</span><input className="campo" type="number" min={1} max={400} value={f.calculo.dias} onChange={(e) => setC("dias", e.target.value)} /></label>
+              <label><span className="etiqueta">Tipo de días</span><select className="campo" value={f.calculo.tipo_dias} onChange={(e) => setF({ ...f, calculo: { ...f.calculo, tipo_dias: e.target.value,
+                surte_efectos: e.target.value === "horas" ? "mismo_dia" : f.calculo.surte_efectos } })}>
                 {Object.entries(cat.tipos_dias).map(([k, t]: any) => <option key={k} value={k}>{t}</option>)}</select></label>
-              <label><span className="etiqueta">La notificación surte efectos</span><select className="campo" value={f.calculo.surte_efectos} onChange={(e) => setC("surte_efectos", e.target.value)}>
-                <option value="">Elija…</option>{Object.entries(cat.surte_efectos).map(([k, t]: any) => <option key={k} value={k}>{t}</option>)}</select></label>
+              {!enHoras && <label><span className="etiqueta">La notificación surte efectos</span><select className="campo" value={f.calculo.surte_efectos} onChange={(e) => setC("surte_efectos", e.target.value)}>
+                <option value="">Elija…</option>{Object.entries(cat.surte_efectos).map(([k, t]: any) => <option key={k} value={k}>{t}</option>)}</select></label>}
             </div>
             {f.calculo.tipo_dias === "naturales" && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="accent-turquesa" checked={f.calculo.recorrer_inhabil}
               onChange={(e) => setC("recorrer_inhabil", e.target.checked)} />Si el último día es inhábil, recorrer al siguiente día hábil</label>}

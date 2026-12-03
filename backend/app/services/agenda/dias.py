@@ -12,12 +12,12 @@ captura el despacho desde el calendario oficial de ese tribunal.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 SURTE_EFECTOS = {"mismo_dia": "El mismo día de la notificación",
                  "dia_habil_siguiente": "Al día hábil siguiente de la notificación"}
-TIPOS_DIAS = {"habiles": "Días hábiles", "naturales": "Días naturales"}
+TIPOS_DIAS = {"habiles": "Días hábiles", "naturales": "Días naturales", "horas": "Horas corridas (de momento a momento)"}
 MAX_DIAS = 400
 
 
@@ -81,10 +81,33 @@ class Calendario:
         raise ValueError("No se encontró un día hábil en el calendario.")
 
 
+MAX_HORAS = 400
+
+
+def calcular_horas(inicio: date, hora: str, horas: int) -> dict:
+    """Plazo en horas, de momento a momento y sin saltar días (p. ej. 48 h de retención o 72 h del término constitucional)."""
+    if not 1 <= horas <= MAX_HORAS:
+        raise ValueError(f"Las horas deben estar entre 1 y {MAX_HORAS}.")
+    try:
+        hh, mm = (int(x) for x in (hora or "").split(":"))
+        arranque = datetime(inicio.year, inicio.month, inicio.day, hh, mm)
+    except (ValueError, TypeError):
+        raise ValueError("Indique la hora de inicio (HH:MM).")
+    vence = arranque + timedelta(hours=horas)
+    pasos = [f"Inicio: {arranque.date().isoformat()} a las {arranque:%H:%M} ({DIAS_SEMANA[arranque.weekday()]}).",
+             f"Se cuentan {horas} horas corridas, de momento a momento: todos los días y horas son hábiles.",
+             f"Vence el {vence.date().isoformat()} a las {vence:%H:%M} ({DIAS_SEMANA[vence.weekday()]})."]
+    return {"notificacion": arranque.date().isoformat(), "hora_inicio": f"{arranque:%H:%M}", "surte_efectos": "mismo_dia",
+            "efectos": arranque.date().isoformat(), "inicio": arranque.date().isoformat(), "dias": horas, "tipo_dias": "horas",
+            "recorrer_inhabil": False, "vence": vence.date().isoformat(), "hora_vence": f"{vence:%H:%M}", "contados": [], "saltados": [],
+            "pasos": pasos, "calendario": "No aplica: plazo en horas",
+            "aviso": "Cálculo asistido. Confirme la hora exacta de inicio (puesta a disposición o notificación) con las constancias del expediente."}
+
+
 def calcular(cal: Calendario, notificacion: date, dias: int, tipo_dias: str, surte_efectos: str,
              recorrer_inhabil: bool = True) -> dict:
     """Plazo de `dias` contados a partir del día hábil siguiente a que surte efectos la notificación."""
-    if tipo_dias not in TIPOS_DIAS:
+    if tipo_dias not in TIPOS_DIAS or tipo_dias == "horas":
         raise ValueError("Tipo de días inválido.")
     if surte_efectos not in SURTE_EFECTOS:
         raise ValueError("Indique cuándo surte efectos la notificación.")
