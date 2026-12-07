@@ -54,20 +54,20 @@ def disponible(db: Session, estado: str) -> bool:
 
 
 def entregar(db: Session, *, estado: str, nombre: str, tel: str | None, email: str | None, mensaje: str | None,
-             resumen: str | None) -> m.CxCaso | None:
+             resumen: str | None, origen: str = "la calculadora de finiquito de Nomira", materia: str = "Laboral") -> m.CxCaso | None:
     """Asigna el caso al siguiente despacho y lo crea como prospecto. None si no hay despacho disponible."""
     xs = candidatos(db, estado)
     if not xs:
         return None
     r = xs[0]
     r.ultimo_en = m.ahora()
-    partes = [f"Llegó desde la calculadora de finiquito de Nomira ({ESTADOS_MX[estado]})."]
+    partes = [f"Llegó desde {origen} ({ESTADOS_MX[estado]})."]
     if resumen:
         partes.append(resumen)
     if mensaje:
         partes.append(f"Su mensaje: {mensaje}")
     canales = (["whatsapp", "llamada"] if tel else []) + (["correo"] if email else [])
-    p, _ = leads.alta_externa(db, r.organizacion_id, nombre=nombre, tel=tel, email=email, ciudad=ESTADOS_MX[estado], materia="Laboral",
+    p, _ = leads.alta_externa(db, r.organizacion_id, nombre=nombre, tel=tel, email=email, ciudad=ESTADOS_MX[estado], materia=materia,
                               descripcion="\n".join(partes), canal="nomira", entrada="nomira", consentimiento=canales,
                               medio="formulario_web", preferencia="whatsapp" if tel else "correo")
     caso = m.CxCaso(estado_mx=estado, organizacion_id=r.organizacion_id, prospecto_id=p.id)

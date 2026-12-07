@@ -117,6 +117,7 @@ ENLACES ÚTILES
 - Prueba gratis: nomirasoft.com/prueba
 - Calculadora de finiquito gratis: nomirasoft.com/calculadora-finiquito
 - Calculadora gratis «¿Cumple mi empresa con las 46 horas?» (jornada 2027 a 2030 y costo de horas extra): nomirasoft.com/calculadora-jornada
+- Pensionados del ISSEMYM (clientes finales, no despachos): «Mi pensión», revisión de talones con vista previa gratis, informe de $270 con IVA y suscripción opcional de $35 al mes; al final pueden pedir que un abogado aliado los contacte: nomirasoft.com/mi-pension
 - Guías: nomirasoft.com/guias
 - App para celular: nomirasoft.com/descargar
 - Contacto: nomirasoft.com/contacto

@@ -649,6 +649,7 @@ export default function SitioPublico() {
             <Link href="/aliados" className="hover:text-white">Aliados</Link>
             <Link href="/calculadora-finiquito" className="hover:text-white">Calculadora de finiquito</Link>
             <Link href="/calculadora-jornada" className="hover:text-white">Calculadora de 46 horas</Link>
+            <Link href="/mi-pension" className="hover:text-white">Pensionados ISSEMYM</Link>
             <Link href="/login" className="hover:text-white">Iniciar sesión</Link>
           </nav>
           <div className="w-full text-xs sm:w-auto"><EnlacesLegales claro /></div>

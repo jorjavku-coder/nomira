@@ -5,7 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { AvisoCorto } from "@/components/legal";
 
 /** Páginas públicas donde aparece el chat (nunca dentro del sistema de los despachos). */
-const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/calculadora-jornada", "/conector-claude", "/descargar", "/contacto", "/prueba", "/aliados", "/invita"];
+const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/calculadora-jornada", "/mi-pension", "/conector-claude", "/descargar", "/contacto", "/prueba", "/aliados", "/invita"];
 const SALUDO = "Hola, soy el asistente de Nomira. Le ayudo con precios, módulos, la prueba gratis o cómo funciona el sistema. ¿Qué le gustaría saber?";
 const SUGERENCIAS = ["¿Cuánto cuesta?", "¿Qué incluye la prueba gratis?", "¿Sirve para despachos laborales?", "¿Quién ve mis expedientes?"];
 
@@ -40,7 +40,7 @@ function Enlaces({ texto }: { texto: string }) {
 
 export default function ChatAyuda() {
   const ruta = usePathname() || "/";
-  const visible = ruta === "/" || PUBLICAS.some((p) => ruta === p || ruta.startsWith(p + "/"));
+  const visible = (ruta === "/" || PUBLICAS.some((p) => ruta === p || ruta.startsWith(p + "/"))) && !ruta.startsWith("/mi-pension/app");
   const [abierto, setAbierto] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([{ rol: "asistente", texto: SALUDO }]);
   const [texto, setTexto] = useState("");

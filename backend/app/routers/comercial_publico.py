@@ -291,11 +291,19 @@ async def stripe_webhook(request: Request, stripe_signature: str | None = Header
             elif tipo == "modulo":
                 from ..services import modulos_compra
                 modulos_compra.confirmar_pago(db, obj, real)
+            elif tipo == "pension_informe":
+                from ..services.pension import base as pension
+                pension.confirmar_pago(db, obj, real)
+            elif tipo == "pension_suscripcion":
+                from ..services.pension import base as pension
+                pension.confirmar_suscripcion(db, obj, real)
             else:
                 _confirmar_compra_curso(db, obj, real)
     elif ev.get("type") in ("invoice.payment_failed", "invoice.paid", "customer.subscription.deleted"):
         from ..services import modulos_compra
+        from ..services.pension import base as pension
         modulos_compra.evento_suscripcion(db, ev["type"], (ev.get("data") or {}).get("object") or {})
+        pension.evento_suscripcion(db, ev["type"], (ev.get("data") or {}).get("object") or {})
     db.commit()
     return {"ok": True}
 
