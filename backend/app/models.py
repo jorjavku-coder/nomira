@@ -2904,3 +2904,79 @@ class GcSincronizacion(Base):
     notas: Mapped[int] = mapped_column(Integer, default=0)
     estado: Mapped[str] = mapped_column(String(12), default="ok")  # ok | vacio | error
     revisado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+# ---------------------------------------------------------------------- Mi pensión ISSEMYM (clientes finales, no despachos)
+class PnCuenta(Base):
+    """Pensionado que usa Nomira directamente. Entra con un código a su correo; no hay contraseña."""
+    __tablename__ = "pn_cuentas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    nombre: Mapped[str | None] = mapped_column(String(200))
+    privacidad_aceptada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    codigo_hash: Mapped[str | None] = mapped_column(String(64))
+    codigo_expira_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    codigo_intentos: Mapped[int] = mapped_column(Integer, default=0)
+    codigo_enviado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    codigos_hoy: Mapped[int] = mapped_column(Integer, default=0)
+    sesion_version: Mapped[int] = mapped_column(Integer, default=1)  # subirla cierra todas las sesiones
+    ultima_entrada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    borrada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class PnRevision(Base):
+    __tablename__ = "pn_revisiones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cuenta_id: Mapped[int] = mapped_column(ForeignKey("pn_cuentas.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column(String(12), default="informe")  # informe ($) | seguimiento (incluido en la suscripción)
+    estado: Mapped[str] = mapped_column(String(16), default="borrador")  # borrador | pendiente_pago | pagada | incluida
+    total: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    stripe_sesion: Mapped[str | None] = mapped_column(String(120), index=True)
+    referencia_pago: Mapped[str | None] = mapped_column(String(120))
+    pagada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archivos_borrados_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, index=True)
+
+
+class PnTalon(Base):
+    __tablename__ = "pn_talones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    revision_id: Mapped[int] = mapped_column(ForeignKey("pn_revisiones.id", ondelete="CASCADE"), index=True)
+    nombre: Mapped[str] = mapped_column(String(200))
+    sha256: Mapped[str] = mapped_column(String(64))
+    ruta: Mapped[str | None] = mapped_column(String(500))  # se borra el archivo al vencer el plazo; la lectura se conserva
+    estado: Mapped[str] = mapped_column(String(12), default="leido")  # leido | no_leido
+    lectura: Mapped[dict | None] = mapped_column(JSON)  # periodo, conceptos e importes (sin RFC ni CURP)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class PnSuscripcion(Base):
+    __tablename__ = "pn_suscripciones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cuenta_id: Mapped[int] = mapped_column(ForeignKey("pn_cuentas.id", ondelete="CASCADE"), index=True)
+    estado: Mapped[str] = mapped_column(String(14), default="iniciada")  # iniciada | activa | pago_fallido | cancelada
+    total_mensual: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    stripe_sesion: Mapped[str | None] = mapped_column(String(120), index=True)
+    stripe_suscripcion: Mapped[str | None] = mapped_column(String(120), index=True)
+    cancelar_al_final: Mapped[bool] = mapped_column(Boolean, default=False)
+    activada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class PnSolicitudAbogado(Base):
+    """El pensionado pide que un abogado aliado lo contacte y autoriza compartir su informe."""
+    __tablename__ = "pn_solicitudes_abogado"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cuenta_id: Mapped[int] = mapped_column(ForeignKey("pn_cuentas.id", ondelete="CASCADE"), index=True)
+    revision_id: Mapped[int] = mapped_column(ForeignKey("pn_revisiones.id", ondelete="CASCADE"), index=True)
+    nombre: Mapped[str] = mapped_column(String(200))
+    telefono: Mapped[str | None] = mapped_column(String(20))
+    mensaje: Mapped[str | None] = mapped_column(Text)
+    autorizo_compartir_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    estado: Mapped[str] = mapped_column(String(12), default="nueva")  # nueva | enviada | cerrada
+    organizacion_id: Mapped[int | None] = mapped_column(ForeignKey("organizaciones.id", ondelete="SET NULL"), index=True)
+    prospecto_id: Mapped[int | None] = mapped_column(ForeignKey("ld_prospectos.id", ondelete="SET NULL"))
+    enviada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, index=True)

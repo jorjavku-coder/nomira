@@ -109,6 +109,10 @@ class Ajustes(BaseSettings):
     # Tablas nuevas sin esperar una versión: salario mínimo «2027=general/frontera» y UMA «2027-02-01=valor»
     # (varias separadas por coma). Solo cifras publicadas en el DOF.
     salarios_minimos_nuevos: str = ""
+    # Mi pensión ISSEMYM (clientes finales): precios con IVA incluido y despacho aliado que recibe las solicitudes
+    pension_precio_informe: str = "270.00"
+    pension_precio_mensual: str = "35.00"
+    pension_despacho_aliado_id: int | None = None
     umas_nuevas: str = ""
     tesis_epoca_minima: int = 10  # Décima Época en adelante
     ia_modelo_asistente: str = "claude-sonnet-5-5"  # Asistente IA: más económico para poder incluirlo en todos los planes

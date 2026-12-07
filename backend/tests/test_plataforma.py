@@ -56,7 +56,9 @@ PUBLICAS = {("POST", "/api/auth/login"), ("POST", "/api/auth/login/codigo"), ("P
             # Precios públicos y carrito (solo si Nomira los publica)
             ("GET", "/api/precios"), ("POST", "/api/precios/calcular"), ("POST", "/api/precios/cotizar"),
             # Conector MCP para Claude: solo consultas públicas (tesis, finiquito, plazos); sin datos de despachos
-            ("POST", "/api/mcp"), ("GET", "/api/mcp"), ("DELETE", "/api/mcp")}
+            ("POST", "/api/mcp"), ("GET", "/api/mcp"), ("DELETE", "/api/mcp"),
+            # Mi pensión ISSEMYM (pensionados): entrada con código al correo; lo demás exige la sesión X-Sesion
+            ("GET", "/api/mi-pension/precios"), ("POST", "/api/mi-pension/codigo"), ("POST", "/api/mi-pension/verificar")}
 
 
 def test_propuesta_sin_enlace_no_da_nada(cliente, plataforma, org):
