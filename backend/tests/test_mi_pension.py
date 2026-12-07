@@ -80,7 +80,7 @@ def test_flujo_completo_pago_suscripcion_y_abogado(cliente, db, buzon, monkeypat
     assert r.status_code == 201, r.text
     r = cliente.post(f"{P}/revisiones/{rev['id']}/talones", headers=h, files={"archivo": ("aguinaldo.pdf", _talon(con_aguinaldo=True), "application/pdf")})
     vp = r.json()["vista_previa"]
-    assert vp["leidos"] == 2 and vp["tiene_aguinaldo"] and vp["isr_retenido"] == "2800.00" and "informe" not in r.json()
+    assert vp["leidos"] == 2 and vp["repetidos"] == 0 and vp["tiene_aguinaldo"] and vp["isr_retenido"] == "2800.00" and "informe" not in r.json()
     # no se guarda el nombre ni la clave de servidor
     t = db.query(m.PnTalon).first()
     assert "EJEMPLO SINTETICO" not in json.dumps(t.lectura) and "900000001" not in json.dumps(t.lectura)
@@ -148,3 +148,29 @@ def test_panel_de_plataforma(cliente, db, buzon, plataforma):
     r = plataforma.c.get("/api/plataforma/mi-pension", headers=plataforma.h)
     assert r.status_code == 200 and r.json()["precios"] == {"informe": "270.00", "mensual": "35.00"}
     assert cliente.get("/api/plataforma/mi-pension").status_code in (401, 403)
+
+
+def _quincena(periodo: str, isr: str = "0.00") -> bytes:
+    ded = [("5540", "CUOTAS DE SERVICIOS DE SALUD", "450.00")] + ([("5408", "IMPUESTO SOBRE LA RENTA", isr)] if isr != "0.00" else [])
+    return sx.crear_pdf([sx.recibo(periodo, [("0102", "PENSION POR JUBILACION", "12000.00")], deducciones=ded)], informativas=False)
+
+
+def test_organiza_por_periodo_duplicados_y_faltantes(cliente, buzon):
+    h = _entrar(cliente, buzon)
+    rev = cliente.post(f"{P}/revisiones", headers=h, json={}).json()
+    subir = lambda nombre, datos: cliente.post(f"{P}/revisiones/{rev['id']}/talones", headers=h,  # noqa: E731
+                                               files={"archivo": (nombre, datos, "application/pdf")})
+    subir("c.pdf", _quincena("1 - 15 DE NOVIEMBRE DE 2026", "950.00"))  # fuera de orden
+    subir("a.pdf", _quincena("1 - 15 DE OCTUBRE DE 2026"))
+    subir("b.pdf", _quincena("16 - 31 DE OCTUBRE DE 2026"))
+    r = subir("a-otra-vez.pdf", _quincena("1 - 15 DE OCTUBRE DE 2026")).json()  # el mismo talón dos veces
+    o = r["organizados"]
+    assert [p["etiqueta"] for p in o["periodos"] if not p["duplicado"]] == [
+        "1.ª quincena de octubre de 2026", "2.ª quincena de octubre de 2026", "1.ª quincena de noviembre de 2026"]
+    assert o["duplicados"] == 1 and o["faltantes"] == []
+    assert r["vista_previa"]["isr_retenido"] == "950.00"  # el duplicado no se cuenta dos veces
+    subir("d.pdf", _quincena("1 - 15 DE DICIEMBRE DE 2026"))
+    hist = cliente.get(f"{P}/historial", headers=h).json()
+    assert hist["faltantes"] == ["2.ª quincena de noviembre de 2026"]
+    assert hist["por_anio"] == [{"anio": 2026, "talones": 4, "neto": str(4 * 12000 - 4 * 450 - 950) + ".00", "isr": "950.00"}]
+    assert cliente.get(f"{P}/historial").status_code == 401

@@ -121,12 +121,19 @@ def revision_dict(db: Session, r: m.PnRevision) -> dict:
     d = {"id": r.id, "tipo": r.tipo, "estado": r.estado, "total": str(r.total) if r.total is not None else None,
          "creado_en": r.creado_en.isoformat(), "pagada_en": r.pagada_en.isoformat() if r.pagada_en else None,
          "talones": [{"id": t.id, "nombre": t.nombre, "estado": t.estado} for t in ts],
-         "vista_previa": analisis.vista_previa(ts),
+         "vista_previa": analisis.vista_previa(ts), "organizados": analisis.organizar(ts),
          "abogado_solicitado": bool(db.scalar(select(func.count()).select_from(m.PnSolicitudAbogado)
                                               .where(m.PnSolicitudAbogado.revision_id == r.id)))}
     if abierta:
         d["informe"] = analisis.informe(ts)
     return d
+
+
+def historial(db: Session, c: m.PnCuenta) -> dict:
+    """Todos los talones de la cuenta, de todas sus revisiones, acomodados por periodo."""
+    ts = list(db.scalars(select(m.PnTalon).join(m.PnRevision, m.PnRevision.id == m.PnTalon.revision_id)
+                         .where(m.PnRevision.cuenta_id == c.id).order_by(m.PnTalon.id)))
+    return analisis.organizar(ts)
 
 
 def confirmar_pago(db: Session, obj: dict, real: bool) -> None:
