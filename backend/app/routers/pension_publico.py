@@ -126,6 +126,11 @@ def yo(x_sesion: str | None = Header(None), db: Session = Depends(get_db)):
             "precios": precios()}
 
 
+@router.get("/historial")
+def historial(c: m.PnCuenta = Depends(cuenta_actual), db: Session = Depends(get_db)):
+    return pn.historial(db, c)
+
+
 class NuevaRevision(BaseModel):
     tipo: str = "informe"
 

@@ -56,9 +56,31 @@ def leer_archivo(ruta: str) -> list[dict]:
     return salida
 
 
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def _huella(r: dict) -> tuple:
+    """Dos lecturas son el mismo talón si coinciden periodo y totales (p. ej. el mismo PDF subido dos veces)."""
+    return (r.get("inicio"), r.get("fin"), r.get("total_percepciones"), r.get("total_deducciones"), r.get("neto"),
+            tuple((f.get("clave"), f.get("importe")) for f in r.get("filas", [])))
+
+
+def _todos(talones: list) -> list[tuple]:
+    """(talón, recibo, es_duplicado) ordenados por periodo; el primero que llegó es el original."""
+    vistos: set = set()
+    salida = []
+    for t in sorted(talones, key=lambda x: x.id or 0):
+        if t.estado != "leido":
+            continue
+        for r in (t.lectura or {}).get("recibos", []):
+            h = _huella(r)
+            salida.append((t, r, h in vistos))
+            vistos.add(h)
+    return sorted(salida, key=lambda x: (x[1].get("inicio") or x[1].get("fin") or "9999", x[1].get("pagina") or 0, x[0].id or 0))
+
+
 def _recibos(talones: list) -> list[dict]:
-    rec = [r for t in talones if t.estado == "leido" for r in (t.lectura or {}).get("recibos", [])]
-    return sorted(rec, key=lambda r: (r.get("fin") or r.get("inicio") or "9999", r.get("pagina") or 0))
+    return [r for _, r, dup in _todos(talones) if not dup]
 
 
 def _suma(r: dict, tipo: str, patron: re.Pattern | None = None) -> Decimal:
@@ -78,7 +100,7 @@ def vista_previa(talones: list) -> dict:
     rec = _recibos(talones)
     isr = sum((_suma(r, "deduccion", _ISR) for r in rec), CERO)
     return {
-        "talones": len(talones), "leidos": sum(1 for t in talones if t.estado == "leido"),
+        "talones": len(talones), "leidos": len(rec), "repetidos": sum(1 for _, _, dup in _todos(talones) if dup),
         "no_leidos": [t.nombre for t in talones if t.estado != "leido"],
         "periodos": [r.get("periodo_texto") or "Periodo no identificado" for r in rec],
         "isr_retenido": str(isr), "tiene_aguinaldo": any(_suma(r, "percepcion", _AGUINALDO) > 0 for r in rec),
@@ -168,3 +190,63 @@ def informe(talones: list) -> dict:
     return {"talones": detalle, "hallazgos": hallazgos, "isr_total": str(isr_total), "aviso": AVISO,
             "no_leidos": [t.nombre for t in talones if t.estado != "leido"],
             "fundamento": "Ley del Impuesto sobre la Renta, art. 93, fracciones IV y XIV; UMA publicada por el INEGI."}
+
+
+def _periodo(r: dict) -> dict | None:
+    """Año, mes y quincena del talón según su periodo («1 - 15 DE NOVIEMBRE DE 2026»)."""
+    if not r.get("inicio") and not r.get("fin"):
+        return None
+    ini = date.fromisoformat(r["inicio"]) if r.get("inicio") else None
+    fin = date.fromisoformat(r["fin"]) if r.get("fin") else ini
+    ini = ini or fin
+    if ini.day == 1 and fin.month == ini.month and fin.day >= 28:
+        mitad, etiqueta = 0, f"{MESES[ini.month - 1]} de {ini.year} (mes completo)"
+    else:
+        mitad = 1 if ini.day <= 15 else 2
+        etiqueta = f"{'1.ª' if mitad == 1 else '2.ª'} quincena de {MESES[ini.month - 1]} de {ini.year}"
+    return {"anio": ini.year, "mes": ini.month, "mitad": mitad, "clave": f"{ini.year}-{ini.month:02d}-{mitad}", "etiqueta": etiqueta}
+
+
+def _siguiente(anio: int, mes: int, mitad: int, quincenal: bool) -> tuple[int, int, int]:
+    if quincenal and mitad == 1:
+        return anio, mes, 2
+    mes += 1
+    if mes > 12:
+        anio, mes = anio + 1, 1
+    return anio, mes, 1 if quincenal else 0
+
+
+def organizar(talones: list) -> dict:
+    """Acomoda los talones por año, mes y quincena; marca duplicados y señala las quincenas que faltan."""
+    filas, sin_periodo = [], []
+    for t, r, dup in _todos(talones):
+        p = _periodo(r)
+        if not p:
+            sin_periodo.append(t.nombre)
+            continue
+        per, _ded, neto = _totales(r)
+        filas.append({**p, "talon_id": t.id, "archivo": t.nombre, "pagina": r.get("pagina"), "duplicado": dup,
+                      "percepciones": str(per), "neto": str(neto), "isr": str(_suma(r, "deduccion", _ISR)),
+                      "aguinaldo": _suma(r, "percepcion", _AGUINALDO) > 0})
+    sin_periodo += [t.nombre for t in talones if t.estado != "leido"]
+    unicos = [f for f in filas if not f["duplicado"]]
+    faltantes: list[str] = []
+    if len(unicos) >= 2:
+        quincenal = any(f["mitad"] for f in unicos)
+        presentes = {(f["anio"], f["mes"], f["mitad"] if quincenal else 0) for f in unicos}
+        a, mes, mi = unicos[0]["anio"], unicos[0]["mes"], (unicos[0]["mitad"] or 1) if quincenal else 0
+        ultimo = (unicos[-1]["anio"], unicos[-1]["mes"], (unicos[-1]["mitad"] or 2) if quincenal else 0)
+        for _ in range(240):  # tope de 10 años
+            if (a, mes, mi) >= ultimo:
+                break
+            a, mes, mi = _siguiente(a, mes, mi, quincenal)
+            if (a, mes, mi) < ultimo and (a, mes, mi) not in presentes and not (quincenal and (a, mes, 0) in presentes):
+                faltantes.append(f"{'1.ª' if mi == 1 else '2.ª'} quincena de {MESES[mes - 1]} de {a}" if quincenal else f"{MESES[mes - 1]} de {a}")
+    anios: dict[int, dict] = {}
+    for f in unicos:
+        x = anios.setdefault(f["anio"], {"anio": f["anio"], "talones": 0, "neto": CERO, "isr": CERO})
+        x["talones"] += 1
+        x["neto"] += _d(f["neto"])
+        x["isr"] += _d(f["isr"])
+    return {"periodos": filas, "faltantes": faltantes, "duplicados": sum(1 for f in filas if f["duplicado"]), "sin_periodo": sin_periodo,
+            "por_anio": [{**v, "neto": str(v["neto"]), "isr": str(v["isr"])} for _, v in sorted(anios.items())]}

@@ -67,6 +67,56 @@ function Entrar({ listo }: { listo: () => void }) {
   );
 }
 
+function Organizados({ o, quitar }: { o: any; quitar?: (talonId: number) => void }) {
+  const porAnio: Record<number, any[]> = {};
+  for (const p of o.periodos) (porAnio[p.anio] = porAnio[p.anio] || []).push(p);
+  const anios = Object.keys(porAnio).map(Number).sort();
+  if (!o.periodos.length && !o.sin_periodo.length) return null;
+  return (
+    <div className="space-y-3">
+      {anios.map((a) => {
+        const tot = o.por_anio.find((x: any) => x.anio === a);
+        return (
+          <div key={a} className="tarjeta overflow-hidden">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-marino px-4 py-2 text-white">
+              <p className="font-semibold">{a}</p>
+              {tot && <p className="text-sm text-white/80">{tot.talones} {tot.talones === 1 ? "talón" : "talones"} · neto {mxn(tot.neto)} · ISR {mxn(tot.isr)}</p>}
+            </div>
+            <ul className="divide-y divide-crema-300">{porAnio[a].map((p: any, i: number) => (
+              <li key={`${p.talon_id}-${p.pagina}-${i}`} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 ${p.duplicado ? "bg-crema/60 text-slate-500" : ""}`}>
+                <div>
+                  <p className="font-semibold text-marino first-letter:uppercase">{p.etiqueta}</p>
+                  <p className="text-sm text-slate-500">{p.archivo}{p.aguinaldo ? " · incluye aguinaldo" : ""}{p.duplicado ? " · repetido: no se cuenta dos veces" : ""}</p>
+                </div>
+                <div className="text-right text-base">
+                  <p>Neto {mxn(p.neto)}</p>
+                  {Number(p.isr) > 0 && <p className="text-sm text-red-700">ISR {mxn(p.isr)}</p>}
+                  {quitar && <button className="text-sm text-red-700 underline" onClick={() => quitar(p.talon_id)}>Quitar</button>}
+                </div>
+              </li>))}</ul>
+          </div>);
+      })}
+      {o.faltantes.length > 0 && <Aviso>Faltan talones de: {o.faltantes.join(", ")}. Si los tiene, súbalos para que la revisión quede completa.</Aviso>}
+      {o.sin_periodo.length > 0 && <Aviso>No pudimos ubicar el periodo de: {o.sin_periodo.join(", ")}.</Aviso>}
+    </div>
+  );
+}
+
+function Historial() {
+  const [o, setO] = useState<any>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { api("/historial").then(setO).catch((e) => setError(e.message)); }, []);
+  if (error) return <Aviso tipo="error">{error}</Aviso>;
+  if (!o) return <p>Cargando…</p>;
+  return (
+    <section className="space-y-3">
+      <h2 className="font-marca text-2xl font-bold text-marino">Mi historial de talones</h2>
+      <p className="text-base text-slate-600">Todos los talones que ha subido, acomodados por año, mes y quincena.</p>
+      {o.periodos.length ? <Organizados o={o} /> : <Aviso>Todavía no ha subido talones.</Aviso>}
+    </section>
+  );
+}
+
 function Informe({ inf }: { inf: any }) {
   return (
     <div className="space-y-4">
@@ -149,17 +199,18 @@ function Revision({ rid, actualizar }: { rid: number; actualizar: () => void }) 
       {(r.estado === "borrador" || r.estado === "incluida") && (
         <div className="tarjeta space-y-3 p-5 print:hidden">
           <p className="font-semibold text-marino">{r.tipo === "seguimiento" ? "Suba su talón nuevo" : "Suba sus talones (hasta 6)"}</p>
-          <p className="text-base text-slate-600">En PDF o en foto clara, de frente y con buena luz. Si tiene el del aguinaldo, súbalo junto con el de una quincena normal.</p>
+          <p className="text-base text-slate-600">En PDF o en foto clara, en el orden que sea: Nomira los acomoda por quincena, quita los repetidos y le avisa si falta alguno.</p>
           {editable ? <label className="btn-turquesa inline-block cursor-pointer px-5 py-3 text-lg">{subiendo ? "Leyendo…" : "Elegir archivos"}
             <input type="file" multiple accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={subiendo} onChange={(e) => subir(e.target.files)} /></label> : null}
-          {r.talones.length > 0 && <ul className="space-y-1 text-base">{r.talones.map((t: any) => (
-            <li key={t.id} className="flex items-center justify-between gap-2"><span>{t.estado === "leido" ? "✓" : "✗"} {t.nombre}{t.estado !== "leido" && " — no se pudo leer (no se cobra)"}</span>
+          {r.talones.some((t: any) => t.estado !== "leido") && <ul className="space-y-1 text-base">{r.talones.filter((t: any) => t.estado !== "leido").map((t: any) => (
+            <li key={t.id} className="flex items-center justify-between gap-2"><span>✗ {t.nombre} — no se pudo leer (no se cobra)</span>
               {r.estado === "borrador" && <button className="text-sm text-red-700 underline" onClick={() => quitar(t.id)}>Quitar</button>}</li>))}</ul>}
         </div>)}
+      {r.talones.length > 0 && <Organizados o={r.organizados} quitar={r.estado === "borrador" ? quitar : undefined} />}
       {r.estado === "borrador" && vp.leidos > 0 && (
         <div className="tarjeta space-y-2 p-5">
           <p className="font-semibold text-marino">Vista previa gratis</p>
-          <p className="text-base">Leímos {vp.leidos} {vp.leidos === 1 ? "talón" : "talones"}: {vp.periodos.join(", ")}.</p>
+          <p className="text-base">Leímos {vp.leidos} {vp.leidos === 1 ? "talón" : "talones"}{vp.repetidos ? ` (y ${vp.repetidos} repetido${vp.repetidos === 1 ? "" : "s"} que no se cuenta${vp.repetidos === 1 ? "" : "n"})` : ""}: {vp.periodos.join(", ")}.</p>
           <p className="text-xl">ISR que le retuvieron: <b>{mxn(vp.isr_retenido)}</b>{vp.tiene_aguinaldo ? " (incluye su aguinaldo)" : ""}.</p>
           <p className="text-base text-slate-600">Su informe completo le explica cada descuento, si el ISR corresponde con la ley y qué puede hacer.</p>
           <button className="btn-turquesa w-full py-3 text-lg sm:w-auto sm:px-8" onClick={pagar}>Obtener mi informe por {mxn(r.total)}</button>
@@ -179,6 +230,7 @@ export default function AppPension() {
   const [yo, setYo] = useState<any>(null);
   const [entrar, setEntrar] = useState(false);
   const [rid, setRid] = useState<number | null>(null);
+  const [verHistorial, setVerHistorial] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
   const cargar = useCallback(async () => {
@@ -225,9 +277,13 @@ export default function AppPension() {
           {rid ? <>
             <button className="text-base text-turquesa-700 underline print:hidden" onClick={() => { setRid(null); cargar(); }}>← Mis revisiones</button>
             <Revision rid={rid} actualizar={cargar} />
+          </> : verHistorial ? <>
+            <button className="text-base text-turquesa-700 underline" onClick={() => setVerHistorial(false)}>← Mis revisiones</button>
+            <Historial />
           </> : <>
             <div className="flex flex-wrap gap-3">
               <button className="btn-turquesa px-6 py-3 text-lg" onClick={() => nueva("informe")}>Revisar mis talones</button>
+              {yo.revisiones.length > 0 && <button className="rounded-full border border-marino/20 px-6 py-3 font-semibold" onClick={() => setVerHistorial(true)}>Mi historial de talones</button>}
               {yo.suscripcion?.estado === "activa" && <button className="rounded-full border border-marino/20 px-6 py-3 font-semibold" onClick={() => nueva("seguimiento")}>Subir mi talón nuevo (incluido)</button>}
             </div>
             {yo.revisiones.length > 0 && <div className="tarjeta divide-y divide-crema-300">{yo.revisiones.map((r: any) => (

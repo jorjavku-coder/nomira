@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 
 const PASOS = [
   ["Entre con su correo", "Le enviamos un código de 6 números. No necesita contraseña."],
-  ["Suba sus talones", "En PDF o en foto. Puede subir hasta 6: por ejemplo el del aguinaldo y una quincena normal."],
+  ["Suba sus talones", "En PDF o en foto, en el orden que sea: Nomira los acomoda por año, mes y quincena, quita los repetidos y le dice qué quincenas faltan."],
   ["Vea gratis lo que leímos", "Le mostramos los periodos y el ISR que le retuvieron. Si no podemos leer su talón, no se cobra nada."],
   ["Reciba su informe", "Por $270, con IVA incluido, un informe claro que puede imprimir o enseñar a su abogado."],
 ];
