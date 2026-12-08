@@ -136,6 +136,7 @@ function NuevoExpediente({ onCerrar, onCreado, clienteInicial }: { onCerrar: () 
                 Detectamos <b>{s.recibos}</b> recibo(s) de <b>{s.nombre || "trabajador sin nombre legible"}</b>
                 {s.periodo_inicio && <>, del <b>{fecha(s.periodo_inicio)}</b> al <b>{fecha(s.periodo_fin)}</b> ({s.quincenas_con_recibo} de {s.quincenas_en_periodo} quincenas)</>}.
                 {s.plazas.length > 1 && <> Hay {s.plazas.length} plazas.</>} Revise los datos antes de crear.
+                {s.origen && <div className="mt-1">Origen de los recibos: <b>{s.origen}</b>{s.dependencia && <> · {s.dependencia}</>}</div>}
               </Aviso>
             ) : <Aviso tipo="alerta">No pudimos proponer datos a partir de estos archivos. Captúrelos a mano.</Aviso>}
             {lectura.avisos.map((a: string, i: number) => <Aviso key={i} tipo="alerta">{a}</Aviso>)}

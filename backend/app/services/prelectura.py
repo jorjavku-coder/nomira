@@ -17,6 +17,11 @@ def rango_quincenal(periodos: list[tuple[date, date]]) -> tuple[date, date] | No
     return (limites(qs[0])[0], limites(qs[-1])[1]) if qs else None
 
 
+def _mas_comun(valores) -> str | None:
+    c = Counter(v for v in valores if v)
+    return c.most_common(1)[0][0] if c else None
+
+
 def analizar(archivos: list[tuple[str, str]]) -> dict:
     """archivos: [(nombre, ruta)]. No persiste nada."""
     recibos, por_archivo, avisos = [], [], []
@@ -56,6 +61,9 @@ def analizar(archivos: list[tuple[str, str]]) -> dict:
             "nombre": nombres.most_common(1)[0][0] if nombres else None,
             "identificador_laboral": claves.most_common(1)[0][0] if claves else None,
             "plazas": sorted({r.plaza for r in rs if r.plaza}),
+            # De dónde son los recibos (institución que paga y dependencia), por lo que dicen los propios recibos
+            "origen": _mas_comun(r.emisor for r in rs),
+            "dependencia": _mas_comun(r.dependencia for r in rs),
             "recibos": len(rs),
             "recibos_sin_periodo": sum(1 for r in rs if not quincena_de(r.periodo_inicio, r.periodo_fin)),
             "periodo_inicio": rango[0].isoformat() if rango else None,
