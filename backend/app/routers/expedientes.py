@@ -20,7 +20,7 @@ from ..services import exportar, prelectura
 from ..services.calculo import periodo_alineado, quincenas_esperadas
 from ..services.procesamiento import invalidar_validacion, recalcular_estado
 from ..services.resultados import calcular_expediente, calcular_varios, resultado_completo, trazabilidad
-from .documentos import PRIVADO, expediente_editable, leer_pdf_subido
+from .documentos import PRIVADO, expediente_editable, pdfs_de_la_carga
 
 router = APIRouter(prefix="/api", tags=["expedientes y revisión"])
 
@@ -174,18 +174,24 @@ def crear(d: ExpedienteNuevo, request: Request, u: m.Usuario = Depends(puede_edi
 @router.post("/expedientes/prelectura")
 def prelectura_pdf(request: Request, archivos: list[UploadFile] = File(...), u: m.Usuario = Depends(puede_editar),
                    db: Session = Depends(get_db)):
-    """Lee los PDF sin guardarlos y propone trabajador, identificador y periodo para un expediente nuevo."""
-    if len(archivos) > 20:
-        raise HTTPException(413, "Máximo 20 archivos para la lectura previa.")
-    rutas = []
+    """Lee los PDF sin guardarlos y propone trabajador, identificador y periodo para un expediente nuevo.
+    Acepta también .zip: se leen los PDF de adentro; lo que no sea PDF se omite con un aviso."""
+    rutas, omitidos = [], []
     try:
-        for a in archivos:
-            datos = leer_pdf_subido(a)
+        for pieza in pdfs_de_la_carga(archivos):
+            if pieza.datos is None:
+                if not pieza.del_zip:  # un archivo suelto inválido detiene la lectura, como antes
+                    raise HTTPException(pieza.codigo, pieza.motivo)
+                omitidos.append(f"«{pieza.nombre}»: {pieza.motivo}")
+                continue
             with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-                tmp.write(datos)
-            rutas.append((os.path.basename(a.filename or "documento.pdf")[:300], tmp.name))
+                tmp.write(pieza.datos)
+            rutas.append((pieza.nombre, tmp.name))
+        if not rutas:
+            raise HTTPException(422, "No hay PDF legibles en la carga.")
         try:
             res = prelectura.analizar(rutas)
+            res["avisos"] = [*res.get("avisos", []), *omitidos]
         except ValueError as e:
             raise HTTPException(422, str(e))
         except Exception as e:

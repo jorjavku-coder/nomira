@@ -1,5 +1,9 @@
 import hashlib
 import os
+import zipfile
+import zlib
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 import pymupdf
@@ -25,7 +29,12 @@ def leer_pdf_subido(archivo: UploadFile) -> bytes:
     datos = archivo.file.read(limite + 1)
     if len(datos) > limite:
         raise HTTPException(413, f"El archivo excede {ajustes().max_mb_archivo} MB.")
-    if not (archivo.filename or "").lower().endswith(".pdf") or not datos.startswith(b"%PDF-"):
+    return validar_pdf(archivo.filename or "", datos)
+
+
+def validar_pdf(nombre: str, datos: bytes) -> bytes:
+    """Comprueba que `datos` sea un PDF legible, sin contraseña y dentro del límite de páginas."""
+    if not nombre.lower().endswith(".pdf") or not datos.startswith(b"%PDF-"):
         raise HTTPException(415, "Solo se aceptan archivos PDF.")
     try:
         with pymupdf.open(stream=datos, filetype="pdf") as d:
@@ -40,6 +49,126 @@ def leer_pdf_subido(archivo: UploadFile) -> bytes:
     except Exception:
         raise HTTPException(422, "El archivo no es un PDF legible.")
     return datos
+
+
+# ---------- cargas con .zip ----------
+
+MB = 1024 * 1024
+
+
+@dataclass
+class Pieza:
+    """Un PDF de la carga: suelto o sacado de un .zip. Si se rechaza, `datos` es None y `motivo` dice por qué."""
+    nombre: str
+    datos: bytes | None = None
+    motivo: str | None = None
+    del_zip: bool = False
+    codigo: int = 422  # código HTTP del rechazo (para quien deba detener la carga)
+
+
+def es_zip(archivo: UploadFile) -> bool:
+    return (archivo.filename or "").lower().endswith(".zip")
+
+
+def _nombre_interno(info: zipfile.ZipInfo) -> str:
+    """Nombre del archivo dentro del ZIP. Los ZIP de Windows no marcan UTF-8 y Python los lee como
+    cp437: se reintenta como UTF-8 y, si no, cp850 (el de Windows en español), para no perder acentos."""
+    nombre = info.filename
+    if not info.flag_bits & 0x800:
+        try:
+            crudo = nombre.encode("cp437")
+        except UnicodeEncodeError:
+            crudo = None
+        if crudo is not None:
+            try:
+                nombre = crudo.decode("utf-8")
+            except UnicodeDecodeError:
+                nombre = crudo.decode("cp850")
+    return nombre.replace("\\", "/")
+
+
+def _miembros_pdf(zf: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, str]]:
+    """Archivos del ZIP en orden, sin carpetas, ni archivos ocultos, ni la basura que agrega macOS."""
+    salida = []
+    for info in sorted(zf.infolist(), key=lambda i: i.filename):
+        if info.is_dir():
+            continue
+        interno = _nombre_interno(info)
+        base = interno.rsplit("/", 1)[-1]
+        if not base or base.startswith(".") or interno.startswith("__MACOSX/") or base.lower() in ("thumbs.db", "desktop.ini"):
+            continue
+        salida.append((info, interno))
+    return salida
+
+
+def _abrir_zip(archivo: UploadFile) -> zipfile.ZipFile:
+    aj = ajustes()
+    f = archivo.file
+    f.seek(0, os.SEEK_END)
+    tamano = f.tell()
+    f.seek(0)
+    if tamano > aj.max_mb_zip * MB:
+        raise HTTPException(413, f"El ZIP «{archivo.filename}» excede {aj.max_mb_zip} MB.")
+    if f.read(4) != b"PK\x03\x04":
+        raise HTTPException(415, f"«{archivo.filename}» no es un archivo ZIP válido.")
+    f.seek(0)
+    try:
+        zf = zipfile.ZipFile(f)
+    except (zipfile.BadZipFile, OSError, ValueError):
+        raise HTTPException(422, f"El ZIP «{archivo.filename}» está dañado.")
+    declarado = sum(i.file_size for i, _ in _miembros_pdf(zf))
+    if declarado > aj.max_mb_zip_descomprimido * MB:  # zipfile nunca descomprime más de lo declarado
+        raise HTTPException(413, f"El contenido del ZIP «{archivo.filename}» excede {aj.max_mb_zip_descomprimido} MB.")
+    return zf
+
+
+def pdfs_de_la_carga(archivos: list[UploadFile]) -> Iterator[Pieza]:
+    """Recorre los archivos subidos; cada .zip se abre y aporta los PDF que contiene.
+    Antes de entregar el primero revisa los límites de toda la carga, para no dejarla a medias."""
+    aj = ajustes()
+    zips: dict[int, zipfile.ZipFile] = {}
+    total = 0
+    for i, a in enumerate(archivos):
+        if es_zip(a):
+            zips[i] = _abrir_zip(a)
+            total += sum(1 for _, n in _miembros_pdf(zips[i]) if n.lower().endswith(".pdf"))
+        else:
+            total += 1
+    if total > aj.max_pdf_por_carga:
+        raise HTTPException(413, f"La carga trae {total} PDF; el máximo es {aj.max_pdf_por_carga} por carga.")
+    if zips and total == 0:
+        raise HTTPException(422, "El ZIP no contiene archivos PDF.")
+
+    limite = aj.max_mb_archivo * MB
+    for i, archivo in enumerate(archivos):
+        nombre_zip = os.path.basename(archivo.filename or "documento.pdf")[:300]
+        if i not in zips:
+            try:
+                yield Pieza(nombre_zip, datos=leer_pdf_subido(archivo))
+            except HTTPException as e:
+                yield Pieza(nombre_zip, motivo=e.detail, codigo=e.status_code)
+            continue
+        with zips[i] as zf:
+            for info, interno in _miembros_pdf(zf):
+                nombre = f"{nombre_zip} › {interno}"[:300]
+                base = interno.rsplit("/", 1)[-1].lower()
+                if base.endswith(".zip"):
+                    yield Pieza(nombre, motivo="No se abren ZIP dentro de otro ZIP.", del_zip=True)
+                elif not base.endswith(".pdf"):
+                    yield Pieza(nombre, motivo="No es un PDF; se omitió.", del_zip=True)
+                elif info.flag_bits & 0x1:
+                    yield Pieza(nombre, motivo="Está protegido con contraseña dentro del ZIP.", del_zip=True)
+                elif info.file_size > limite:
+                    yield Pieza(nombre, motivo=f"El archivo excede {aj.max_mb_archivo} MB.", del_zip=True)
+                else:
+                    try:
+                        with zf.open(info) as fh:
+                            datos = fh.read(limite + 1)
+                        yield Pieza(nombre, datos=validar_pdf(interno, datos), del_zip=True)
+                    except HTTPException as e:
+                        yield Pieza(nombre, motivo=e.detail, del_zip=True, codigo=e.status_code)
+                    except (zipfile.BadZipFile, RuntimeError, OSError, EOFError, ValueError, zlib.error, NotImplementedError):
+                        yield Pieza(nombre, motivo="No se pudo extraer del ZIP (archivo dañado).", del_zip=True)
 
 
 def archivo_disponible(doc: m.Documento) -> Path:
@@ -80,17 +209,15 @@ def listar(eid: int, u: m.Usuario = Depends(usuario_actual), db: Session = Depen
 @router.post("/expedientes/{eid}/documentos", status_code=201)
 def subir(eid: int, request: Request, tareas: BackgroundTasks, archivos: list[UploadFile] = File(...),
           u: m.Usuario = Depends(puede_editar), db: Session = Depends(get_db)):
+    """Acepta PDF sueltos y archivos .zip con PDF dentro (cada PDF del ZIP es un documento)."""
     exp = expediente_editable(db, eid, u)
-    if len(archivos) > 100:
-        raise HTTPException(413, "Máximo 100 archivos por carga.")
     resultado = []
-    for archivo in archivos:
-        nombre = os.path.basename(archivo.filename or "documento.pdf")[:300]
-        try:
-            datos = leer_pdf_subido(archivo)
-        except HTTPException as e:
-            resultado.append({"nombre": nombre, "aceptado": False, "motivo": e.detail})
+    for pieza in pdfs_de_la_carga(archivos):
+        nombre = pieza.nombre
+        if pieza.datos is None:
+            resultado.append({"nombre": nombre, "aceptado": False, "motivo": pieza.motivo})
             continue
+        datos = pieza.datos
         sha = hashlib.sha256(datos).hexdigest()
         previo = db.scalar(select(m.Documento).where(m.Documento.expediente_id == exp.id, m.Documento.sha256 == sha))
         if previo:

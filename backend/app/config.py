@@ -16,6 +16,11 @@ class Ajustes(BaseSettings):
     storage_dir: str = "./almacen"
     max_mb_archivo: int = 40
     max_paginas_pdf: int = 400
+    # Carga de recibos en un .zip (muchos PDF a la vez). Límites contra archivos maliciosos
+    # («bombas zip»): tamaño del .zip, total descomprimido y número de PDF por carga.
+    max_mb_zip: int = 300
+    max_mb_zip_descomprimido: int = 2000
+    max_pdf_por_carga: int = 300
     cors_origenes: str = "http://localhost:3000"
     permitir_registro: bool = True
     zona_horaria: str = "America/Mexico_City"
