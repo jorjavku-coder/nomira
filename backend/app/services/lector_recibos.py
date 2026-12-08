@@ -20,6 +20,9 @@ MESES = {m: i + 1 for i, m in enumerate(
 MESES["SETIEMBRE"] = 9
 
 _RE_PERIODO = re.compile(r"\b(\d{1,2})\s*[-–—]\s*(\d{1,2})\s+DE\s+([A-Z]+)\s+DE\s+(\d{4})\b")
+# Periodo sin año: en algunos comprobantes el año se corta en el borde («01- 15 de Septiembre de»)
+_RE_PERIODO_SIN_ANIO = re.compile(r"\b(\d{1,2})\s*[-–—]\s*(\d{1,2})\s+DE\s+([A-Z]+)(?:\s+DE)?\s*$")
+_RE_FECHA = re.compile(r"\b(\d{1,2})\s+DE\s+([A-Z]+)\s+DE\s+(\d{4})\b")
 _RE_IMPORTE = re.compile(r"^(\d{1,3}(?:,\d{3})+|\d+)\.\d{2}$")
 _RE_PARECE_IMPORTE = re.compile(r"^[-(]?\$?[-(]?\d[\d.,]*\)?-?$")
 
@@ -50,6 +53,8 @@ class ReciboLeido:
     total_neto: Decimal | None = None
     confianza: int | None = None
     filas: list[FilaLeida] = field(default_factory=list)
+    emisor: str | None = None        # de dónde es el comprobante (p. ej. «Gobierno del Estado de México»)
+    dependencia: str | None = None   # dependencia u organismo que paga, tal como viene en el recibo
 
 
 def parsear_importe(texto: str | None) -> Decimal | None:
@@ -91,6 +96,39 @@ def parsear_periodo(texto: str) -> tuple[str, date, date] | None:
     if fin < ini:
         return None
     return m[0], ini, fin
+
+
+def periodo_con_anio_de_pago(periodo: str, fecha_pago: str) -> tuple[str, date, date] | None:
+    """«01- 15 de Septiembre de» + fecha de pago «15 de Septiembre de 2021» → 1-15 sep 2021.
+    El año sale de la fecha de pago; si el pago cae en un mes anterior al del periodo
+    (p. ej. periodo de diciembre pagado en enero), el periodo es del año previo."""
+    m = _RE_PERIODO_SIN_ANIO.search(normalizar(periodo).strip())
+    f = _RE_FECHA.search(normalizar(fecha_pago))
+    if not m or not f or not MESES.get(m[3]) or not MESES.get(f[2]):
+        return None
+    mes, anio = MESES[m[3]], int(f[3])
+    if mes > MESES[f[2]] + 1:  # periodo de diciembre pagado en enero: el periodo es del año anterior
+        anio -= 1
+    elif mes + 1 < MESES[f[2]]:  # periodo de enero pagado por adelantado en diciembre: año siguiente
+        anio += 1
+    texto = f"{m[1]}-{m[2]} de {m[3].capitalize()} de {anio}"
+    per = parsear_periodo(texto)
+    return (texto, per[1], per[2]) if per else None
+
+
+def detectar_origen(pe: PaginaExtraida) -> str | None:
+    """De dónde es el comprobante, por rasgos del texto (el escudo del encabezado es imagen y no se lee).
+    Solo afirma lo que el texto respalda; si no hay rasgos claros devuelve None."""
+    t = normalizar(pe.texto)
+    if "PENSION" in t and "ISSEMYM" in t:
+        return "ISSEMyM (pensión)"
+    if "ISSEMYM" in t and ("SERVIDOR PUBLICO" in t or "CLAVE DE SP" in t or "CLAVE DE SERVIDOR" in t or "SUTEYM" in t):
+        return "Gobierno del Estado de México"
+    if "ISSSTE" in t:
+        return "Dependencia federal (ISSSTE)"
+    if "IMSS" in t or "NSS" in t.split():
+        return "Patrón privado (IMSS)"
+    return None
 
 
 def clasificar_pagina(pe: PaginaExtraida) -> str:
@@ -167,6 +205,48 @@ def _buscar_etiqueta(lineas: list[list[Palabra]], etiqueta: str) -> tuple[int, f
     return None
 
 
+def _buscar_todas(lineas: list[list[Palabra]], etiqueta: str) -> list[tuple[int, int]]:
+    """Todas las apariciones de la etiqueta: (línea, índice de su última palabra)."""
+    objetivo = etiqueta.split()
+    salida = []
+    for n, ln in enumerate(lineas):
+        norm = [normalizar(p.texto).strip(".:") for p in ln]
+        for i in range(len(ln) - len(objetivo) + 1):
+            if norm[i:i + len(objetivo)] == objetivo:
+                salida.append((n, i + len(objetivo) - 1))
+    return salida
+
+
+def _valor_derecha(lineas: list[list[Palabra]], etiqueta: str, max_hueco: float = 14.0,
+                   patron: str | None = None) -> list[Palabra] | None:
+    """Formato «Etiqueta: valor» en el mismo renglón (comprobantes del Gobierno del Estado de México
+    2020-2023). Toma las palabras contiguas a la derecha de la etiqueta; `patron` filtra el valor."""
+    for n, j in _buscar_todas(lineas, etiqueta):
+        ln = lineas[n]
+        if not ln[j].texto.rstrip().endswith(":") and max_hueco < 100:
+            continue  # sin «:» no es etiqueta de este formato (evita «CLAVE» de la tabla, etc.)
+        x1 = ln[j].x1
+        derecha = sorted((p for p in ln[j + 1:] if p.x0 >= x1 - 1), key=lambda p: p.x0)
+        if not derecha or derecha[0].x0 - x1 > max_hueco:
+            continue
+        celda = [derecha[0]]
+        for p in derecha[1:]:
+            if p.x0 - celda[-1].x1 > 8 or p.texto.rstrip().endswith(":"):
+                break
+            celda.append(p)
+        if patron:  # el valor puede ser solo el principio de la celda («$10,443.93 Total de…»)
+            celda = next((celda[:k] for k in range(len(celda), 0, -1) if re.fullmatch(patron, _txt(celda[:k]) or "")), [])
+            if not celda:
+                continue
+        return celda
+    return None
+
+
+def _valor(lineas: list[list[Palabra]], etiqueta: str, patron: str | None = None) -> list[Palabra] | None:
+    """Valor de una etiqueta: a su derecha («Nombre: JUAN…») o debajo (formato en bandas)."""
+    return _valor_derecha(lineas, etiqueta, patron=patron) or _valor_bajo(lineas, etiqueta)
+
+
 def _valor_bajo(lineas: list[list[Palabra]], etiqueta: str) -> list[Palabra] | None:
     hallada = _buscar_etiqueta(lineas, etiqueta)
     if not hallada:
@@ -197,30 +277,44 @@ def leer_recibo(pe: PaginaExtraida) -> ReciboLeido | None:
     y_tabla = min(t["y"] for t in tablas)
     cabecera = [ln for ln in lineas if ln[0].cy < y_tabla - 20]
 
-    r.num_recibo = _txt(_valor_bajo(cabecera, "DE RECIBO"))
+    pie = [ln for ln in lineas if ln[0].cy > y_tabla + 5]
+
+    r.num_recibo = _txt(_valor_bajo(cabecera, "DE RECIBO")) or _txt(_valor_derecha(lineas, "RECIBO", patron=r"[\w-]{1,20}"))
     if r.num_recibo and not re.fullmatch(r"[\w-]{1,20}", r.num_recibo):
         r.num_recibo = None
-    r.trabajador_nombre = _txt(_valor_bajo(cabecera, "NOMBRE"))
-    cs = _txt(_valor_bajo(cabecera, "CLAVE DE SERVIDOR"))
+    r.trabajador_nombre = _txt(_valor(cabecera, "NOMBRE"))
+    if r.trabajador_nombre and r.trabajador_nombre.rstrip().endswith(":"):
+        r.trabajador_nombre = None  # se leyó otra etiqueta, no un nombre
+    cs = _txt(_valor_bajo(cabecera, "CLAVE DE SERVIDOR")) or _txt(_valor_derecha(cabecera, "CLAVE DE SP", patron=r"\d{4,15}"))
     r.clave_servidor = cs if cs and re.fullmatch(r"\d{4,15}", cs) else None
-    pz = _txt(_valor_bajo(cabecera, "PLAZA"))
+    pz = _txt(_valor(cabecera, "PLAZA", patron=r"[\dA-Z-]{6,30}"))
     r.plaza = pz if pz and re.fullmatch(r"[\dA-Z-]{6,30}", pz) else None
+    dep = _txt(_valor(cabecera, "DEPENDENCIA"))
+    r.dependencia = dep if dep and not dep.rstrip().endswith(":") and len(dep) >= 3 else None
+    r.emisor = detectar_origen(pe)
 
-    per = parsear_periodo(_txt(_valor_bajo(cabecera, "PERIODO DE PAGO")) or "")
+    texto_periodo = _txt(_valor(cabecera, "PERIODO DE PAGO")) or ""
+    per = parsear_periodo(texto_periodo)
     if not per:  # respaldo: el patrón «DD-DD de Mes de AAAA» solo aparece en el periodo
         per = parsear_periodo(" ".join(p.texto for ln in cabecera for p in ln))
+    if not per and texto_periodo:  # año cortado en el borde: se toma de la fecha de pago
+        per = periodo_con_anio_de_pago(texto_periodo, _txt(_valor(cabecera, "FECHA DE PAGO")) or "")
     if per:
         r.periodo_texto, r.periodo_inicio, r.periodo_fin = per
 
-    r.total_percepciones = parsear_importe(_txt(_valor_bajo(cabecera, "TOTAL DE PERCEPCIONES")))
-    r.total_deducciones = parsear_importe(_txt(_valor_bajo(cabecera, "TOTAL DE DEDUCCIONES")))
-    r.total_neto = parsear_importe(_txt(_valor_bajo(cabecera, "TOTAL NETO")))
+    importe = r"-?\$?-?[\d,]+\.\d{2}-?"
+    r.total_percepciones = parsear_importe(_txt(_valor_bajo(cabecera, "TOTAL DE PERCEPCIONES")
+                                                or _valor_derecha(pie, "TOTAL DE PERCEPCIONES", 400, importe)))
+    r.total_deducciones = parsear_importe(_txt(_valor_bajo(cabecera, "TOTAL DE DEDUCCIONES")
+                                               or _valor_derecha(pie, "TOTAL DE DEDUCCIONES", 400, importe)))
+    r.total_neto = parsear_importe(_txt(_valor(cabecera, "TOTAL NETO", patron=importe)))
 
-    # Límite inferior de las tablas: el recuadro «SE REALIZÓ EL ABONO…»
+    # Límite inferior de las tablas: el renglón de totales o el recuadro «SE REALIZÓ EL ABONO…»
     y_fin = pe.alto
-    for ln in lineas:
+    for ln in pie:
         s = normalizar(" ".join(p.texto for p in ln))
-        if ln[0].cy > y_tabla + 5 and ("ABONO EN LA CUENTA" in s or "SE REALIZO EL" in s):
+        if ("ABONO EN LA CUENTA" in s or "SE REALIZO EL" in s or "TOTAL DE PERCEPCIONES" in s
+                or "CONSTITUYE EL RECIBO" in s):
             y_fin = min(p.y0 for p in ln) - 2
             break
 
