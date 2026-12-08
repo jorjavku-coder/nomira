@@ -264,13 +264,18 @@ export default function Expediente() {
           {editable && (
             <div className="tarjeta flex flex-wrap items-center gap-3 border-dashed p-4"
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); subir(e.dataTransfer.files); }}>
-              <input ref={archivo} type="file" accept="application/pdf,.pdf" multiple className="hidden" id="archivos" onChange={(e) => subir(e.target.files)} />
-              <button className="btn-turquesa" disabled={subiendo} onClick={() => archivo.current?.click()}>{subiendo ? "Subiendo…" : "Subir comprobantes PDF"}</button>
-              <span className="text-sm text-slate-500">o arrástrelos aquí. PDF con texto o escaneados (OCR). Un PDF puede traer muchos recibos y páginas informativas.</span>
+              <input ref={archivo} type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple className="hidden" id="archivos" onChange={(e) => subir(e.target.files)} />
+              <button className="btn-turquesa" disabled={subiendo} onClick={() => archivo.current?.click()}>{subiendo ? "Subiendo…" : "Subir comprobantes (PDF o ZIP)"}</button>
+              <span className="text-sm text-slate-500">o arrástrelos aquí. PDF con texto o escaneados (OCR). ¿Son muchos? Súbalos en un solo <b>.zip</b> (hasta 300 PDF).</span>
             </div>
           )}
           {validado && editor && <Aviso tipo="info">El expediente está validado. Reábralo para cargar o modificar documentos.</Aviso>}
-          {subida && <div className="space-y-1">{subida.map((s, i) => <Aviso key={i} tipo={s.aceptado ? "ok" : "alerta"}><b>{s.nombre}:</b> {s.aceptado ? "recibido; procesando." : s.motivo}</Aviso>)}</div>}
+          {subida && (subida.length > 5
+            ? <div className="space-y-1">
+                <Aviso tipo="ok"><b>{subida.filter((s) => s.aceptado).length}</b> de {subida.length} archivo(s) recibidos; procesando.</Aviso>
+                {subida.filter((s) => !s.aceptado).map((s, i) => <Aviso key={i} tipo="alerta"><b>{s.nombre}:</b> {s.motivo}</Aviso>)}
+              </div>
+            : <div className="space-y-1">{subida.map((s, i) => <Aviso key={i} tipo={s.aceptado ? "ok" : "alerta"}><b>{s.nombre}:</b> {s.aceptado ? "recibido; procesando." : s.motivo}</Aviso>)}</div>)}
           <div className="tarjeta overflow-x-auto">
             <table className="tabla">
               <thead><tr><th>Documento</th><th>Estado</th><th>Páginas</th><th>Recibos</th><th>Informativas</th><th>Con OCR</th><th>Huella SHA-256</th><th></th></tr></thead>

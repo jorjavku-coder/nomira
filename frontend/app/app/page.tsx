@@ -17,6 +17,24 @@ function quincenasEntre(ini: string, fin: string): number | null {
   return n > 0 ? n : null;
 }
 
+/** Lo que la lectura previa encontró en un archivo elegido; si es un .zip, suma los PDF de adentro. */
+function resumenArchivo(lectura: any, nombre: string) {
+  const lista: any[] = lectura?.archivos || [];
+  if (!/\.zip$/i.test(nombre)) {
+    const x = lista.find((y) => y.nombre === nombre);
+    return x ? { ...x, pdfs: null } : null;
+  }
+  const dentro = lista.filter((y) => y.nombre.startsWith(`${nombre} › `));
+  if (!dentro.length) return null;
+  const suma = (k: string) => dentro.reduce((t, y) => t + (y[k] || 0), 0);
+  return { pdfs: dentro.length, paginas: suma("paginas"), recibos: suma("recibos"), ocr: suma("ocr"), sin_clasificar: suma("sin_clasificar") };
+}
+
+/** PDF que se van a procesar: los sueltos más los que trae cada .zip (según la lectura previa). */
+function totalPdf(archivos: File[], lectura: any) {
+  return archivos.reduce((t, a) => t + (/\.zip$/i.test(a.name) ? (resumenArchivo(lectura, a.name)?.pdfs || 0) : 1), 0);
+}
+
 function NuevoExpediente({ onCerrar, onCreado, clienteInicial }: { onCerrar: () => void; onCreado: (id: number) => void; clienteInicial?: ClienteBreve | null }) {
   const [versiones, setVersiones] = useState<any[]>([]);
   const [cliente, setCliente] = useState<ClienteBreve | null>(clienteInicial || null);
@@ -42,7 +60,7 @@ function NuevoExpediente({ onCerrar, onCreado, clienteInicial }: { onCerrar: () 
   }));
 
   async function leer(lista: FileList | null) {
-    const nuevos = Array.from(lista || []).filter((a) => a.name.toLowerCase().endsWith(".pdf"));
+    const nuevos = Array.from(lista || []).filter((a) => /\.(pdf|zip)$/i.test(a.name));
     if (!nuevos.length) return;
     const todos = [...archivos, ...nuevos.filter((n) => !archivos.some((a) => a.name === n.name && a.size === n.size))];
     setError(""); setEstado("leyendo");
@@ -90,19 +108,19 @@ function NuevoExpediente({ onCerrar, onCreado, clienteInicial }: { onCerrar: () 
       <form onSubmit={enviar} className="space-y-3">
         <div className={`rounded-2xl border-2 border-dashed p-4 text-center transition ${estado === "leyendo" ? "border-turquesa bg-turquesa-50" : "border-crema-300 bg-crema/60 hover:border-turquesa"}`}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!ocupado) leer(e.dataTransfer.files); }}>
-          <input ref={entrada} type="file" accept="application/pdf,.pdf" multiple className="hidden" onChange={(e) => leer(e.target.files)} />
+          <input ref={entrada} type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple className="hidden" onChange={(e) => leer(e.target.files)} />
           <p className="font-marca text-sm font-bold text-marino">Suba los comprobantes y llenamos los datos por usted</p>
-          <p className="mt-0.5 text-xs text-slate-500">Leemos nombre, clave de servidor y periodos de los recibos. Usted revisa y confirma.</p>
+          <p className="mt-0.5 text-xs text-slate-500">Leemos nombre, clave de servidor y periodos de los recibos. Usted revisa y confirma.<br />¿Son muchos PDF? Súbalos juntos en un archivo <b>.zip</b> (hasta 300).</p>
           <button type="button" className="btn-turquesa mt-3" disabled={ocupado} onClick={() => entrada.current?.click()}>
-            {estado === "leyendo" ? "Leyendo recibos…" : archivos.length ? "Agregar más PDF" : "Elegir PDF de recibos"}
+            {estado === "leyendo" ? "Leyendo recibos…" : archivos.length ? "Agregar más PDF o ZIP" : "Elegir PDF o ZIP de recibos"}
           </button>
           {archivos.length > 0 && (
             <ul className="mt-3 space-y-1 text-left text-xs">
               {archivos.map((a, i) => {
-                const info = lectura?.archivos?.find((x: any) => x.nombre === a.name);
+                const info = resumenArchivo(lectura, a.name);
                 return (
                   <li key={a.name + a.size} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5">
-                    <span className="truncate"><b>{a.name}</b>{info && <span className="text-slate-500"> · {info.paginas} págs. · {info.recibos} recibos{info.ocr > 0 && ` · ${info.ocr} con OCR`}{info.sin_clasificar > 0 && ` · ${info.sin_clasificar} sin clasificar`}</span>}</span>
+                    <span className="truncate"><b>{a.name}</b>{info && <span className="text-slate-500">{info.pdfs !== null && ` · ${info.pdfs} PDF`} · {info.paginas} págs. · {info.recibos} recibos{info.ocr > 0 && ` · ${info.ocr} con OCR`}{info.sin_clasificar > 0 && ` · ${info.sin_clasificar} sin clasificar`}</span>}</span>
                     <button type="button" className="shrink-0 text-red-700 hover:underline" disabled={ocupado} aria-label={`Quitar ${a.name}`}
                       onClick={() => { const resto = archivos.filter((_, j) => j !== i); setArchivos(resto); if (!resto.length) setLectura(null); }}>Quitar</button>
                   </li>
@@ -156,7 +174,7 @@ function NuevoExpediente({ onCerrar, onCreado, clienteInicial }: { onCerrar: () 
         <Aviso>{error}</Aviso>
         <div className="flex justify-end gap-2"><button type="button" className="btn-sec" onClick={onCerrar} disabled={estado === "creando" || estado === "subiendo"}>Cancelar</button>
           <button className="btn-primario" disabled={ocupado}>
-            {estado === "creando" ? "Creando…" : estado === "subiendo" ? "Subiendo comprobantes…" : archivos.length ? `Crear y procesar ${archivos.length} PDF` : "Crear expediente"}</button></div>
+            {estado === "creando" ? "Creando…" : estado === "subiendo" ? "Subiendo comprobantes…" : archivos.length ? `Crear y procesar ${totalPdf(archivos, lectura)} PDF` : "Crear expediente"}</button></div>
       </form>
     </Modal>
   );
