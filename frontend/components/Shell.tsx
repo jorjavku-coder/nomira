@@ -7,6 +7,7 @@ import Logo from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { BotonInstalar } from "@/components/AppInstalable";
 import { Sesion, alCambiarSesion, api, guardarSesion, leerSesion } from "@/lib/api";
+import { SECCIONES } from "@/lib/modulos";
 
 const ROLES: Record<string, string> = { administrador: "Administrador", analista: "Analista", consulta: "Consulta" };
 
@@ -37,6 +38,25 @@ const ICONOS: Record<string, React.ReactNode> = {
   escrituracion: <><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h7M9 16h4" /><circle cx="17" cy="18" r="2.2" /></>,
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6" /></>,
 };
+/** Color propio de cada módulo en la barra lateral: [cuadro normal, cuadro de la opción abierta]. Los de «Mi despacho» y «Más» van neutros. */
+const COLORES: Record<string, [string, string]> = {
+  inicio: ["bg-white/15 text-white", "bg-marino-700 text-white"],
+  agenda: ["bg-amber-400/20 text-amber-300", "bg-amber-400 text-marino-900"],
+  clientes: ["bg-sky-400/20 text-sky-300", "bg-sky-400 text-marino-900"],
+  asistente: ["bg-violet-400/20 text-violet-300", "bg-violet-400 text-marino-900"],
+  novedades: ["bg-slate-300/15 text-slate-200", "bg-slate-500 text-white"],
+  connect: ["bg-teal-400/20 text-teal-300", "bg-teal-400 text-marino-900"],
+  evidencia: ["bg-rose-400/20 text-rose-300", "bg-rose-400 text-marino-900"],
+  liquidaciones: ["bg-emerald-400/20 text-emerald-300", "bg-emerald-400 text-marino-900"],
+  expedientes: ["bg-lime-400/20 text-lime-300", "bg-lime-400 text-marino-900"],
+  contratos: ["bg-indigo-400/25 text-indigo-200", "bg-indigo-400 text-marino-900"],
+  escrituracion: ["bg-orange-400/20 text-orange-300", "bg-orange-400 text-marino-900"],
+  afore: ["bg-cyan-400/20 text-cyan-300", "bg-cyan-400 text-marino-900"],
+  leads: ["bg-pink-400/20 text-pink-300", "bg-pink-400 text-marino-900"],
+  rh: ["bg-yellow-400/20 text-yellow-300", "bg-yellow-400 text-marino-900"],
+};
+const NEUTRO: [string, string] = ["bg-white/[0.07] text-white/70", "bg-marino-700 text-white"];
+
 export function Icono({ nombre }: { nombre: string }) {
   return <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONOS[nombre]}</svg>;
 }
@@ -154,6 +174,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener("nomira:soporte", cargar);
     return () => { clearInterval(t); window.removeEventListener("nomira:soporte", cargar); };
   }, [sesion]);
+  // En el celular la barra es horizontal: que la sección abierta quede a la vista.
+  useEffect(() => { document.querySelector('nav[aria-label="Principal"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" }); }, [ruta, modulos]);
   if (!sesion) return <div className="p-10 text-sm text-slate-500">Cargando…</div>;
   const bloqueoPrueba = prueba?.bloqueada && !ruta.startsWith("/soporte");
   const inicio = "/inicio";
@@ -175,8 +197,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       { grupo: "Casos y trámites", href: "/evidencia", texto: "Pruebas del juicio", icono: "evidencia", activo: deEvidencia }] : []),
     ...(activos.includes("nomina") ? [
       { grupo: "Casos y trámites", href: "/liquidaciones", texto: "Finiquitos y liquidaciones", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") },
-      { grupo: "Casos y trámites", href: "/app", texto: "Revisión de recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") },
-      { grupo: "Casos y trámites", href: "/catalogos", texto: "Catálogos de claves", icono: "catalogos", activo: ruta.startsWith("/catalogos") }] : []),
+      { grupo: "Casos y trámites", href: "/app", texto: "Recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") },
+      { grupo: "Casos y trámites", href: "/catalogos", texto: "Catálogos de claves", icono: "catalogos", activo: ruta.startsWith("/catalogos"), sub: true }] : []),
     ...(activos.includes("contratos") ? [
       { grupo: "Casos y trámites", href: "/contratos", texto: "Contratos y firma", icono: "contratos", activo: deContratos }] : []),
     ...(activos.includes("escrituracion") ? [
@@ -223,17 +245,28 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:pb-0" aria-label="Principal">
           {enlaces.map((e, i) => (<Fragment key={e.href}>
             {e.grupo === "Más" && enlaces[i - 1]?.grupo !== "Más" && <button type="button" aria-expanded={verMas} onClick={() => setMasAbierto((x) => !x)}
-              className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 transition hover:bg-white/5 hover:text-white lg:mt-1 lg:py-2">
-              <span aria-hidden className="w-[18px] text-center">⋯</span><span className="flex-1 text-left">Más</span><span aria-hidden className={`transition ${verMas ? "rotate-180" : ""}`}>▾</span></button>}
+              className="flex items-center gap-3 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-medium text-white/70 transition hover:bg-white/[0.07] hover:text-white lg:mt-1">
+              <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.07]">⋯</span><span className="flex-1 text-left">Más</span><span aria-hidden className={`transition ${verMas ? "rotate-180" : ""}`}>▾</span></button>}
             {e.grupo === "Más" && !verMas ? null : <>
-            {e.grupo && e.grupo !== "Más" && (i === 0 || enlaces[i - 1].grupo !== e.grupo) && <p className={`hidden px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40 lg:block ${i ? "pt-4" : "pt-1"}`}>{e.grupo}</p>}
-            <Link href={e.href} aria-current={e.activo ? "page" : undefined}
-              className={`relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition lg:py-2 ${e.activo ? "bg-white/10 text-white" : "text-white/65 hover:bg-white/5 hover:text-white"}`}>
-              {e.activo && <span className="absolute -left-3 top-2 hidden h-6 w-1 rounded-r bg-turquesa-brillante lg:block" aria-hidden />}
-              <span className={e.activo ? "text-turquesa-brillante" : ""}><Icono nombre={e.icono} /></span>
-              <span className="flex-1">{e.texto}</span>
-              {!!(e as any).n && <span className="rounded-full bg-turquesa-brillante px-1.5 text-[11px] font-bold text-marino-900" aria-label={`${(e as any).n} ${e.href === "/agenda" ? "pendientes vencidos o de hoy" : "respuestas nuevas"}`}>{(e as any).n}</span>}
-            </Link></>}
+            {e.grupo && e.grupo !== "Más" && (i === 0 || enlaces[i - 1].grupo !== e.grupo) && (
+              <p className={`hidden items-center gap-2 px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/55 lg:flex ${i ? "mt-3 border-t border-white/10 pt-3" : "pt-1"}`}>{e.grupo}</p>)}
+            {(() => {
+              const x = e as typeof e & { sub?: boolean; n?: number };
+              const compacto = e.grupo === "Mi despacho" || e.grupo === "Más";
+              const [suave, solido] = compacto ? NEUTRO : COLORES[e.icono] || NEUTRO;
+              const ayudaTexto = SECCIONES.find((s) => s.href === e.href)?.para;
+              if (x.sub) return (
+                <Link href={e.href} aria-current={e.activo ? "page" : undefined} title={ayudaTexto}
+                  className={`relative flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] transition lg:ml-[2.1rem] lg:border-l lg:border-white/15 lg:pl-3 ${e.activo ? "bg-white text-marino-900 font-semibold" : "text-white/60 hover:bg-white/5 hover:text-white"}`}>
+                  <span className="flex-1">{e.texto}</span></Link>);
+              return (
+                <Link href={e.href} aria-current={e.activo ? "page" : undefined} title={ayudaTexto}
+                  className={`relative flex items-center gap-3 whitespace-nowrap rounded-xl px-2 transition ${compacto ? "py-1.5 text-[13px]" : "py-2 text-sm"} ${e.activo ? "bg-white font-semibold text-marino-900 shadow-sm" : "font-medium text-white/80 hover:bg-white/[0.07] hover:text-white"}`}>
+                  <span className={`flex shrink-0 items-center justify-center rounded-lg ${compacto ? "h-7 w-7" : "h-8 w-8"} ${e.activo ? solido : suave}`}><Icono nombre={e.icono} /></span>
+                  <span className="flex-1">{e.texto}</span>
+                  {!!x.n && <span className={`rounded-full px-1.5 text-[11px] font-bold ${e.activo ? "bg-marino-900 text-white" : "bg-turquesa-brillante text-marino-900"}`} aria-label={`${x.n} ${e.href === "/agenda" ? "pendientes vencidos o de hoy" : "respuestas nuevas"}`}>{x.n}</span>}
+                </Link>);
+            })()}</>}
           </Fragment>))}
         </nav>
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
