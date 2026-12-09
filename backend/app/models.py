@@ -2980,3 +2980,91 @@ class PnSolicitudAbogado(Base):
     prospecto_id: Mapped[int | None] = mapped_column(ForeignKey("ld_prospectos.id", ondelete="SET NULL"))
     enviada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, index=True)
+
+
+# ---------------------------------------------------------------- Contratos con firma electrónica simple
+# El despacho redacta desde una plantilla, cierra el texto (huella SHA-256) y cada firmante firma desde su enlace,
+# después de comprobar su identidad con un código. Al firmar todos se genera el PDF final con la constancia.
+
+class CtPlantilla(Base):
+    """Plantilla propia del despacho (las de Nomira viven en el código y no se guardan aquí)."""
+    __tablename__ = "ct_plantillas"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    nombre: Mapped[str] = mapped_column(String(200))
+    materia: Mapped[str | None] = mapped_column(String(40))
+    cuerpo: Mapped[str] = mapped_column(Text)
+    creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class CtContrato(Base):
+    __tablename__ = "ct_contratos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("cr_clientes.id", ondelete="SET NULL"), index=True)
+    titulo: Mapped[str] = mapped_column(String(250))
+    plantilla: Mapped[str | None] = mapped_column(String(60))  # clave de la plantilla de Nomira o «propia:ID»
+    cuerpo: Mapped[str] = mapped_column(Text)  # con {{campos}} mientras es borrador
+    valores: Mapped[dict | None] = mapped_column(JSON)
+    texto_final: Mapped[str | None] = mapped_column(Text)  # texto cerrado: lo que se firma
+    sha256: Mapped[str | None] = mapped_column(String(64))  # huella del texto cerrado
+    estado: Mapped[str] = mapped_column(String(12), default="borrador")  # borrador | en_firma | firmado | rechazado | cancelado
+    mensaje: Mapped[str | None] = mapped_column(Text)  # mensaje para los firmantes
+    vence_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pdf_original: Mapped[str | None] = mapped_column(String(300))
+    pdf_final: Mapped[str | None] = mapped_column(String(300))
+    pdf_final_sha256: Mapped[str | None] = mapped_column(String(64))
+    enviado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    firmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, onupdate=ahora)
+    firmantes: Mapped[list["CtFirmante"]] = relationship(back_populates="contrato", cascade="all, delete-orphan",
+                                                         order_by="CtFirmante.orden")
+
+
+class CtFirmante(Base):
+    __tablename__ = "ct_firmantes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    contrato_id: Mapped[int] = mapped_column(ForeignKey("ct_contratos.id", ondelete="CASCADE"), index=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    rol: Mapped[str] = mapped_column(String(12))  # despacho | cliente | otro
+    caracter: Mapped[str | None] = mapped_column(String(120))  # «El prestador», «La clienta», «Testigo»
+    nombre: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str | None] = mapped_column(String(254))
+    telefono: Mapped[str | None] = mapped_column(String(20))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))  # firmante del despacho
+    estado: Mapped[str] = mapped_column(String(12), default="pendiente")  # pendiente | firmado | rechazado
+    verificacion: Mapped[str] = mapped_column(String(12), default="correo")  # correo | despacho | sesion
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    token_pista: Mapped[str | None] = mapped_column(String(8))
+    codigo_hash: Mapped[str | None] = mapped_column(String(64))
+    codigo_expira_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    codigo_intentos: Mapped[int] = mapped_column(Integer, default=0)
+    codigos_enviados: Mapped[int] = mapped_column(Integer, default=0)
+    sesion_hash: Mapped[str | None] = mapped_column(String(64))
+    sesion_expira_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verificado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    abierto_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    firmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nombre_escrito: Mapped[str | None] = mapped_column(String(200))
+    firma_png: Mapped[str | None] = mapped_column(String(300))  # trazo, archivo en el almacén
+    ip: Mapped[str | None] = mapped_column(String(64))
+    agente: Mapped[str | None] = mapped_column(String(300))
+    motivo_rechazo: Mapped[str | None] = mapped_column(Text)
+    contrato: Mapped[CtContrato] = relationship(back_populates="firmantes")
+
+
+class CtEvento(Base):
+    """Bitácora de evidencia del contrato. Va completa en la constancia del PDF final."""
+    __tablename__ = "ct_eventos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    contrato_id: Mapped[int] = mapped_column(ForeignKey("ct_contratos.id", ondelete="CASCADE"), index=True)
+    firmante_id: Mapped[int | None] = mapped_column(ForeignKey("ct_firmantes.id", ondelete="SET NULL"))
+    tipo: Mapped[str] = mapped_column(String(30))
+    detalle: Mapped[str | None] = mapped_column(String(500))
+    ip: Mapped[str | None] = mapped_column(String(64))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)

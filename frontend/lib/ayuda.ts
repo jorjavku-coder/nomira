@@ -378,6 +378,28 @@ export const MANUALES: Manual[] = [
     ],
   },
   {
+    clave: "contratos",
+    modulo: "contratos",
+    titulo: "Contratos y firma electrónica",
+    resumen: "Redacte el contrato desde una plantilla, fírmelo en Nomira y mande a su cliente un enlace para que firme desde el celular. Al firmar todos, llega a cada quien el PDF con las firmas y la constancia.",
+    paraQue: ["Tener por escrito los honorarios de cada asunto sin imprimir ni escanear.", "Que el cliente firme desde su celular, en minutos, sin ir al despacho.",
+      "Tener constancia de quién firmó, cuándo y sobre qué texto exacto."],
+    pasos: [
+      { titulo: "Elija la plantilla", texto: "En Contratos → «+ Nuevo contrato». Elija prestación de servicios, iguala, cuota litis, confidencialidad o pegue su propio texto, y el cliente. Nomira llena los datos que ya conoce." },
+      { titulo: "Llene los datos y revise el texto", texto: "Escriba los datos que faltan (honorarios, asunto, ciudad…). Puede cambiar cualquier parte del texto. Si escribe {{dato}} entre llaves dobles, aparece como campo para llenar. Descargue el borrador en PDF si quiere revisarlo con calma." },
+      { titulo: "Envíelo a firma", texto: "Al enviarlo, el texto se cierra y ya no cambia: Nomira guarda su huella digital. El cliente recibe el enlace por correo; también puede copiarlo o mandarlo por WhatsApp desde su teléfono." },
+      { titulo: "Firme usted y espere al cliente", texto: "Pulse «Firmar ahora», dibuje su firma y escriba su nombre. El cliente abre el enlace, lee el contrato, escribe el código que le llega a su correo y firma con el dedo." },
+    ],
+    consejos: ["Si el cliente no tiene correo, elija «El despacho le dicta el código»: Nomira le muestra un código que usted le da por teléfono. Mándelo por un medio distinto al del enlace.",
+      "Si el cliente quiere cambios, él puede rechazar el contrato con un motivo; usted lo duplica, lo corrige y lo vuelve a enviar.",
+      "Es firma electrónica simple. Para actos que la ley pide ante notario o con firma autógrafa ratificada, no la use."],
+    preguntas: [
+      { p: "¿Tiene validez?", r: "Las partes pueden consentir por medios electrónicos (Código Civil Federal, artículos 1803 y 1834 bis, y sus correlativos locales). Nomira guarda la evidencia: texto con huella SHA-256, código de identidad, fecha, hora, IP y navegador de cada firma. No es e.firma del SAT ni constancia NOM-151." },
+      { p: "¿Puedo cambiar el contrato después de enviarlo?", r: "No. Así nadie puede discutir qué se firmó. Cancele la firma o duplíquelo y envíe el nuevo." },
+      { p: "¿Dónde queda el contrato firmado?", r: "En Contratos, para descargarlo cuando quiera, y en los documentos del cliente si lo eligió al crear el contrato. Cada firmante lo recibe por correo." },
+    ],
+  },
+  {
     clave: "escrituracion",
     modulo: "escrituracion",
     titulo: "Escrituración (notarías)",

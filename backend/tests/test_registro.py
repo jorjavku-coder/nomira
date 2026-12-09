@@ -63,7 +63,7 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     org = db.get(m.Organizacion, s["usuario"]["organizacion_id"])
     assert org.origen == "registro" and org.modulos_prueba == ["nomina", "agenda", "leads"]
     sol = db.query(m.Solicitud).filter_by(email=DATOS["email"]).one()
-    assert sol.tipo == "prueba" and "Agenda" in sol.mensaje
+    assert sol.tipo == "prueba" and "Asuntos, plazos y audiencias" in sol.mensaje
     ct = db.query(m.VtContacto).filter_by(email=DATOS["email"]).one()
     assert ct.fase == "mql" and ct.origen == "prueba"
     # el mismo correo no se registra dos veces

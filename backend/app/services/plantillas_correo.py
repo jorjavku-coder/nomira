@@ -272,3 +272,57 @@ def caso_nomira(despacho: str) -> tuple[str, str, str]:
     texto = ("Tiene un caso nuevo.\n\nUna persona usó la calculadora de finiquito de Nomira y pidió que un abogado revise su caso. "
              f"Se lo asignamos a {despacho}. Sus datos están en Prospectos: {url}\n")
     return asunto, _base(asunto, contenido), texto
+
+
+# ---------------------------------------------------------------- Contratos
+
+def contrato_para_firma(despacho: str, abogado: str, nombre: str, titulo: str, enlace: str, vence: date,
+                        mensaje: str | None) -> tuple[str, str, str]:
+    asunto = f"{despacho} le envía para firma: {titulo}"[:250]
+    msj = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px">'
+           f'<tr><td style="background:{CREMA};border-left:4px solid {TURQUESA};border-radius:8px;padding:14px 18px;'
+           f'white-space:pre-line">{escape(mensaje)}</td></tr></table>') if mensaje else ""
+    contenido = f"""
+<h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">Hola, {escape(nombre.split()[0] if nombre else "")}: tiene un documento para firmar</h1>
+<p style="margin:0 0 20px"><b>{escape(abogado)}</b>, de <b style="color:{MARINO}">{escape(despacho)}</b>, le envía <b>{escape(titulo)}</b>.</p>
+{msj}
+{_boton("Revisar y firmar", enlace)}
+<p style="margin:0 0 6px;font-size:14px;color:#64748b">Puede leerlo completo antes de firmar. Para firmar le enviaremos un código a este correo. El enlace vence el <b>{fecha_larga(vence)}</b> y es personal: no lo reenvíe.</p>
+<p style="margin:16px 0 0;font-size:13px;color:#64748b">Si no esperaba este mensaje, ignórelo y comuníquese con {escape(despacho)}.</p>"""
+    texto = (f"{abogado}, de {despacho}, le envía para firma: {titulo}.\n\n" + (f"{mensaje}\n\n" if mensaje else "")
+             + f"Revisar y firmar: {enlace}\n\nPara firmar le enviaremos un código a este correo. El enlace vence el "
+             + f"{fecha_larga(vence)} y es personal: no lo reenvíe.\n")
+    return asunto, _base(f"Documento para firmar: {titulo}", contenido,
+                         pie=f"Recibe este correo porque {despacho} le envió un documento para firma por medio de Nomira."), texto
+
+
+def contrato_codigo(despacho: str, titulo: str, codigo: str, minutos: int) -> tuple[str, str, str]:
+    asunto = f"Su código para firmar: {codigo}"
+    contenido = f"""
+<h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">Su código para firmar</h1>
+<p style="margin:0 0 20px">Escríbalo en la página para firmar <b>{escape(titulo)}</b> de <b>{escape(despacho)}</b>.</p>
+<p style="margin:0 0 20px;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:8px;color:{MARINO}">{escape(codigo)}</p>
+<p style="margin:0;font-size:14px;color:#64748b">Vence en {minutos} minutos. Si usted no lo pidió, ignore este correo y avise a {escape(despacho)}.</p>"""
+    texto = f"Su código para firmar {titulo} de {despacho}: {codigo}\nVence en {minutos} minutos. Si usted no lo pidió, ignore este correo.\n"
+    return asunto, _base(f"Código {codigo}", contenido, pie=f"Correo automático de Nomira para {despacho}."), texto
+
+
+def contrato_firmado(despacho: str, titulo: str, folio: str) -> tuple[str, str, str]:
+    asunto = f"Firmado por todas las partes: {titulo}"[:250]
+    contenido = f"""
+<h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">Documento firmado ✓</h1>
+<p style="margin:0 0 16px">Todas las partes firmaron <b>{escape(titulo)}</b> (folio {escape(folio)}).</p>
+<p style="margin:0 0 4px">Le adjuntamos el PDF con las firmas y la constancia de firma electrónica. Guárdelo: es su copia del documento.</p>"""
+    texto = f"Todas las partes firmaron {titulo} (folio {folio}). Le adjuntamos el PDF con las firmas y la constancia. Guárdelo.\n"
+    return asunto, _base(f"{titulo}: firmado", contenido, pie=f"Correo automático de Nomira para {despacho}."), texto
+
+
+def contrato_rechazado(nombre: str, firmante: str, titulo: str, motivo: str | None, url: str) -> tuple[str, str, str]:
+    asunto = f"{firmante} no firmó: {titulo}"[:250]
+    contenido = f"""
+<h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">Hola, {escape(nombre.split()[0] if nombre else "")}: un firmante rechazó el documento</h1>
+<p style="margin:0 0 16px"><b>{escape(firmante)}</b> decidió no firmar <b>{escape(titulo)}</b>.</p>
+{f'<p style="margin:0 0 16px">Motivo: <i>{escape(motivo)}</i></p>' if motivo else ''}
+{_boton("Ver el contrato", url)}"""
+    texto = f"{firmante} decidió no firmar {titulo}." + (f" Motivo: {motivo}" if motivo else "") + f"\n\nVer: {url}\n"
+    return asunto, _base(f"{firmante} no firmó {titulo}", contenido), texto

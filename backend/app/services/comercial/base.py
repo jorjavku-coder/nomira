@@ -62,6 +62,7 @@ PRECIOS_INICIALES = [
     {"clave": "modulo:academia", "nombre": "Academia: capacitación del equipo", "precio_mensual": "590"},
     {"clave": "modulo:agenda", "nombre": "Asuntos, plazos y audiencias", "precio_mensual": "890"},
     {"clave": "modulo:escrituracion", "nombre": "Escrituración para notarías", "precio_mensual": "1490"},
+    {"clave": "modulo:contratos", "nombre": "Contratos y firma electrónica", "precio_mensual": "690"},
     {"clave": "modulo:connect", "nombre": "Portal del cliente (Connect)", "precio_mensual": "790"},
     {"clave": "usuario", "nombre": "Usuario interno adicional", "precio_mensual": "119"},
     {"clave": "almacenamiento", "nombre": "Almacenamiento adicional (bloque)", "precio_mensual": "299", "unidad_gb": 25},
