@@ -17,7 +17,11 @@ export default function Catalogos() {
   const [ok, setOk] = useState("");
   const [enUso, setEnUso] = useState<{ c: any; lista: any[] } | null>(null);
   const archivos = useRef<Record<number, HTMLInputElement | null>>({});
-  const cargar = useCallback(() => api.get("/catalogos").then(setCats).catch((e) => setError(e.message)), []);
+  const [biblio, setBiblio] = useState<any[]>([]);
+  const cargar = useCallback(() => {
+    api.get("/catalogos").then(setCats).catch((e) => setError(e.message));
+    api.get("/catalogos/biblioteca").then(setBiblio).catch(() => setBiblio([]));
+  }, []);
   useEffect(() => { cargar(); }, [cargar]);
 
   async function accion(texto: string, fn: () => Promise<any>) {
@@ -40,6 +44,30 @@ export default function Catalogos() {
             <input className="campo" required minLength={2} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre, p. ej. Prestaciones 2025" /></label>
           <button className="btn-primario">Crear catálogo</button>
         </form>
+      )}
+      {biblio.length > 0 && (
+        <section className="tarjeta my-4 p-4">
+          <h2 className="font-semibold text-marino">Catálogos listos del Estado de México</h2>
+          <p className="mb-3 mt-1 max-w-3xl text-sm text-slate-600">
+            Nomira ya trae estos catálogos. Al agregarlo se crea como <b>borrador</b>: revíselo contra el catálogo de su dependencia,
+            desactive lo que no deba sumarse y actívelo. Si no corresponde a sus recibos, cree uno propio y léalo desde su PDF.
+          </p>
+          {biblio.map((b) => (
+            <div key={b.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-crema-300 py-3">
+              <div className="max-w-2xl">
+                <div className="font-medium text-marino">{b.nombre} <Chip estado="nuevo" texto={`${b.claves} claves`} /></div>
+                <p className="text-sm text-slate-600">{b.descripcion}</p>
+                <p className="text-xs text-slate-500">{b.fuente}</p>
+              </div>
+              {b.ya_agregado ? <Chip estado="validado" texto="Ya está en su lista" />
+                : admin ? <button className="btn-turquesa" disabled={!!ocupado} onClick={async () => {
+                    const v = await accion("Agregando el catálogo…", () => api.post(`/catalogos/biblioteca/${b.id}`, {}));
+                    if (v?.id) window.location.href = `/catalogos/${v.id}?paso=1`;
+                  }}>Agregar a mi despacho</button>
+                : <span className="text-xs text-slate-500">Pídale a un administrador que lo agregue.</span>}
+            </div>
+          ))}
+        </section>
       )}
       {cats?.length === 0 && <div className="tarjeta p-8 text-center text-slate-500">No hay catálogos todavía.{admin
         ? " Escriba un nombre arriba y pulse «Crear catálogo»; después lea el catálogo desde un PDF o agregue las claves que Nomira encontró en sus recibos."
@@ -87,7 +115,7 @@ export default function Catalogos() {
                 <tr key={v.id}>
                   <td><Link className="font-semibold text-marino hover:underline" href={`/catalogos/${v.id}`}>Versión {v.numero}</Link></td>
                   <td><Chip estado={v.estado} /></td>
-                  <td>{{ ocr: "OCR de PDF", manual: "Manual", copia: "Copia" }[v.origen as string]}{v.archivo_nombre ? ` · ${v.archivo_nombre}` : ""}</td>
+                  <td>{{ ocr: "OCR de PDF", manual: "Manual", copia: "Copia", biblioteca: "Catálogo de referencia de Nomira" }[v.origen as string]}{v.archivo_nombre ? ` · ${v.archivo_nombre}` : ""}</td>
                   <td>{v.entradas_total}{v.agregadas_manual > 0 && <span className="text-xs text-turquesa-700"> ({v.agregadas_manual} a mano)</span>}</td>
                   <td>{v.por_revisar > 0 ? <span className="font-semibold text-amber-700">{v.por_revisar}</span> : "0"}</td>
                   <td>{fecha(v.creado_en)}</td><td>{fecha(v.validado_en)}</td><td>{v.expedientes || "—"}</td>
