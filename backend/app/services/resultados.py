@@ -142,4 +142,5 @@ def resultado_completo(db: Session, exp: m.Expediente) -> dict:
     res = calcular_expediente(db, exp)
     if "trazabilidad" not in res:
         res = {**res, "trazabilidad": trazabilidad(db, exp)}
-    return res
+    from .dictamen import comparar
+    return {**res, "dictamen": comparar(exp, res)}

@@ -131,6 +131,12 @@ class Expediente(Base):
     notas_validacion: Mapped[str | None] = mapped_column(Text)
     resultado_validado: Mapped[dict | None] = mapped_column(JSON)  # instantánea congelada
     verificacion_ia: Mapped[dict | None] = mapped_column(JSON)  # avance de la verificación con IA
+    # Dictamen de la institución (opcional): monto que determinó el ISSEMYM u otra, para compararlo con los recibos
+    dictamen_monto: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    dictamen_institucion: Mapped[str | None] = mapped_column(String(80))
+    dictamen_fecha: Mapped[date | None] = mapped_column(Date)
+    dictamen_folio: Mapped[str | None] = mapped_column(String(80))
+    dictamen_nota: Mapped[str | None] = mapped_column(Text)
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, onupdate=ahora)

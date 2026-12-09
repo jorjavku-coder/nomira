@@ -70,7 +70,7 @@ def _fecha(iso: str):
     return date.fromisoformat(iso)
 
 
-def generar_excel(res: dict, logo: bytes | None = None, organizacion: str | None = None) -> bytes:
+def generar_excel(res: dict, logo: bytes | None = None, organizacion: str | None = None, elaboro: str | None = None) -> bytes:
     wb = Workbook()
     exp, cat, r = res["expediente"], res["catalogo"], res["resumen"]
     varias_plazas = len(res["plazas"]) > 1
@@ -114,6 +114,25 @@ def generar_excel(res: dict, logo: bytes | None = None, organizacion: str | None
         for pz in res["plazas"]:
             ws.append([f"Plaza {pz['plaza']}", _d(pz["total"])])
             ws.cell(ws.max_row, 2).number_format = FMT_MXN
+    dic = res.get("dictamen")
+    if dic:
+        from .dictamen import AVISO, conclusion
+        ws.append([])
+        ws.append([f"Comparativo con el dictamen de {dic['institucion']}", None])
+        ws.cell(ws.max_row, 1).font = Font(bold=True, size=12, color=AZUL)
+        for etq, v in ((f"Monto dictaminado ({dic['institucion']})", dic["monto"]), ("Monto según recibos", dic["total_recibos"]),
+                       ("Diferencia (recibos − dictamen)", dic["diferencia"])):
+            ws.append([etq, _d(v)])
+            ws.cell(ws.max_row, 2).number_format = FMT_MXN
+            ws.cell(ws.max_row, 1).font = Font(bold=True)
+        ws.append(["Diferencia en %", f"{dic['porcentaje']}%" if dic["porcentaje"] else "—"])
+        if dic["folio"] or dic["fecha"]:
+            ws.append(["Dictamen", " · ".join(x for x in (f"Folio {dic['folio']}" if dic["folio"] else "",
+                                                          fecha_mx(dic["fecha"]) if dic["fecha"] else "") if x)])
+        ws.append(["Conclusión", conclusion(dic)])
+        ws.append(["Importante", AVISO])
+    if elaboro:
+        ws.append(["Elaboró", elaboro + (f" — {organizacion}" if organizacion else "")])
     if logo:
         from openpyxl.drawing.image import Image as ImagenXlsx
 
@@ -251,7 +270,7 @@ def generar_excel(res: dict, logo: bytes | None = None, organizacion: str | None
     return buf.getvalue()
 
 
-def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None = None) -> bytes:
+def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None = None, elaboro: str | None = None) -> bytes:
     exp, cat, r = res["expediente"], res["catalogo"], res["resumen"]
     validado = res["estado_validacion"]["validado"]
     buf = io.BytesIO()
@@ -283,6 +302,15 @@ def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None =
                 canvas.drawImage(img, letter[0] - 2 * cm - w * f, letter[1] - 1.5 * cm - h * f, w * f, h * f, mask="auto")
             except Exception:
                 pass  # un logotipo ilegible no debe impedir la exportación
+        elif doc.page == 1 and (organizacion or elaboro):  # sin logotipo: nombre del despacho o del abogado
+            canvas.setFillColor(colors.HexColor("#" + AZUL))
+            canvas.setFont("Helvetica-Bold", 12)
+            canvas.drawRightString(letter[0] - 2 * cm, letter[1] - 1.6 * cm, (organizacion or elaboro)[:60])
+            if elaboro and organizacion:
+                canvas.setFont("Helvetica", 9)
+                canvas.drawRightString(letter[0] - 2 * cm, letter[1] - 2.1 * cm, elaboro[:70])
+            canvas.setFillColor(colors.grey)
+            canvas.setFont("Helvetica", 7)
         canvas.drawString(2 * cm, 1.2 * cm, f"Nomira · Expediente {exp['id']} · {_estado(res)}")
         canvas.drawRightString(letter[0] - 2 * cm, 1.2 * cm, f"Página {doc.page}")
         canvas.restoreState()
@@ -303,9 +331,11 @@ def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None =
         return t
 
     P = lambda s, st=chico: Paragraph(str(s).replace("&", "&amp;").replace("<", "&lt;"), st)  # noqa: E731
-    el = [Paragraph("Nomira — Cálculo de prestaciones", h1),
+    dic = res.get("dictamen")
+    titulo = "Informe comparativo: dictamen vs. recibos de nómina" if dic else "Informe de revisión de recibos de nómina"
+    el = [Spacer(1, 0.9 * cm), Paragraph(titulo, h1),
           Paragraph(f"<b>Estado de validación:</b> {_estado(res)}", n), Spacer(1, 6)]
-    datos = [["Organización", P(organizacion or "—")], ["Expediente", str(exp["id"])], ["Trabajador", P(exp["trabajador_nombre"])],
+    datos = [["Organización", P(organizacion or "—")]] + ([["Elaboró", P(elaboro)]] if elaboro else []) + [["Expediente", str(exp["id"])], ["Trabajador", P(exp["trabajador_nombre"])],
              ["Identificador laboral", exp["identificador_laboral"] or "—"],
              ["Periodo de análisis", f"{fecha_mx(exp['periodo_inicio'])} al {fecha_mx(exp['periodo_fin'])}"],
              ["Catálogo y versión", P(f"{cat['nombre']} — versión {cat['version']} ({cat['claves_activas']} claves activas)")],
@@ -318,7 +348,10 @@ def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None =
     t.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
                            ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.lightgrey),
                            ("FONTNAME", (1, -1), (1, -1), "Helvetica-Bold")]))
-    el += [t, Spacer(1, 10), Paragraph("Desglose por quincena", h2)]
+    el += [t, Spacer(1, 10)]
+    if dic:
+        el += _comparativo(dic, h2, n, chico)
+    el.append(Paragraph("Desglose por quincena", h2))
 
     filas = [["Quincena", "Periodo", "Clave", "Concepto", "Importe", "Total quincena"]]
     totales = []
@@ -363,6 +396,53 @@ def generar_pdf(res: dict, logo: bytes | None = None, organizacion: str | None =
         "activa del catálogo. Las deducciones, el total neto y los totales del recibo nunca se suman. "
         "El detalle de exclusiones y la trazabilidad completa están en el archivo de Excel.", chico)]
 
+    if elaboro:
+        el += [Spacer(1, 1.6 * cm), Paragraph("_" * 42, n), Paragraph(f"<b>{P(elaboro).text}</b>", n),
+               Paragraph(P(organizacion or "").text, chico)]
     SimpleDocTemplate(buf, pagesize=letter, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
                       bottomMargin=1.8 * cm, title=f"Expediente {exp['id']}").build(el, onFirstPage=pie, onLaterPages=pie)
     return buf.getvalue()
+
+
+def _comparativo(dic: dict, h2, n, chico) -> list:
+    """Bloque «Comparativo con el dictamen»: tabla, barras y conclusión."""
+    from reportlab.graphics.shapes import Drawing, Rect, String
+
+    from .dictamen import AVISO, conclusion
+    inst = dic["institucion"]
+    ref = " · ".join(x for x in (f"folio {dic['folio']}" if dic["folio"] else "",
+                                  f"del {fecha_mx(dic['fecha'])}" if dic["fecha"] else "") if x)
+    verde, rojo = colors.HexColor("#047857"), colors.HexColor("#B91C1C")
+    color_dif = verde if dic["sentido"] == "mayor" else rojo if dic["sentido"] == "menor" else colors.HexColor("#" + AZUL)
+    signo = "+" if dic["sentido"] == "mayor" else "−" if dic["sentido"] == "menor" else ""
+    filas = [["Concepto", "Monto (MXN)"],
+             [Paragraph(f"Monto dictaminado por {inst}" + (f" ({ref})" if ref else ""), chico), mxn(dic["monto"])],
+             [Paragraph("Monto según los recibos de nómina (revisión de Nomira)"
+                        + (" — provisional" if dic["provisional"] else ""), chico), mxn(dic["total_recibos"])],
+             [Paragraph("<b>Diferencia</b>", chico), f"{signo}{mxn(dic['diferencia_abs'])}"
+              + (f"  ({signo}{dic['porcentaje'].lstrip('-')}%)" if dic["porcentaje"] else "")]]
+    t = Table(filas, colWidths=[12.5 * cm, 5 * cm])
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#" + AZUL)), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                           ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 9),
+                           ("ALIGN", (1, 0), (1, -1), "RIGHT"), ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#CBD5E1")),
+                           ("FONTNAME", (1, -1), (1, -1), "Helvetica-Bold"), ("TEXTCOLOR", (1, -1), (1, -1), color_dif),
+                           ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#F1F5F9")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+    a, b = float(dic["monto"]), float(dic["total_recibos"])
+    tope = max(a, b, 1.0)
+    ancho, alto = 17.5 * cm, 2.4 * cm
+    d = Drawing(ancho, alto)
+    for i, (etq, v, col) in enumerate(((f"Dictamen {inst}", a, colors.HexColor("#94A3B8")),
+                                       ("Según recibos", b, colors.HexColor("#01B2A6")))):
+        y = alto - (i + 1) * 1.05 * cm
+        d.add(String(0, y + 0.22 * cm, etq[:28], fontName="Helvetica", fontSize=8))
+        largo = (ancho - 7.5 * cm) * v / tope
+        d.add(Rect(4.3 * cm, y, max(largo, 1), 0.65 * cm, fillColor=col, strokeColor=None))
+        d.add(String(4.3 * cm + largo + 0.2 * cm, y + 0.22 * cm, mxn(f"{v:.2f}"), fontName="Helvetica-Bold", fontSize=8))
+    conc = ParagraphStyle("conc", parent=n, fontSize=10, leading=13, textColor=color_dif)
+    salida = [Paragraph(f"Comparativo con el dictamen de {inst}", h2), t, Spacer(1, 6), d, Spacer(1, 4),
+              Paragraph(f"<b>{conclusion(dic)}</b>", conc)]
+    if dic["nota"]:
+        salida.append(Paragraph(f"Nota: {dic['nota'].replace('&', '&amp;').replace('<', '&lt;')}", chico))
+    salida += [Paragraph(AVISO + (" El cálculo aún no está validado: las cifras pueden cambiar." if dic["provisional"] else ""), chico),
+               Spacer(1, 10)]
+    return salida

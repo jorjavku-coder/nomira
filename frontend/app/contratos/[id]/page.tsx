@@ -107,7 +107,7 @@ export default function Contrato() {
               {editarTexto
                 ? <><p className="mb-2 text-xs text-slate-500">Escriba {"{{dato}}"} entre llaves dobles donde quiera un dato a llenar; aparecerá en «Datos del contrato» al guardar.</p>
                   <textarea className="campo min-h-[60vh] font-mono text-[13px] leading-relaxed" value={c.cuerpo} onChange={(e) => poner("cuerpo", e.target.value)} /></>
-                : <div className="max-h-[70vh] overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema-50 p-4 font-serif text-[14px] leading-relaxed text-slate-800" data-prueba="vista">
+                : <div className="max-h-[70vh] overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema p-4 font-serif text-[14px] leading-relaxed text-slate-800" data-prueba="vista">
                   {cambios ? renderLocal(c.cuerpo, c.valores, c.campos) : c.vista}</div>}
             </section>
           </div>
@@ -165,7 +165,7 @@ export default function Contrato() {
           </div>
           <section className="tarjeta p-4">
             <h2 className="mb-2 font-semibold text-marino">Texto firmado</h2>
-            <div className="max-h-[75vh] overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema-50 p-4 font-serif text-[14px] leading-relaxed text-slate-800">{c.vista}</div>
+            <div className="max-h-[75vh] overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema p-4 font-serif text-[14px] leading-relaxed text-slate-800">{c.vista}</div>
           </section>
         </div>
       )}

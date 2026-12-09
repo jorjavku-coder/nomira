@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Shell, { useSesion } from "@/components/Shell";
 import Desglose from "@/components/Desglose";
+import Dictamen from "@/components/Dictamen";
 import Visor from "@/components/Visor";
 import { Aviso, Chip, ConfirmarEliminar, Modal } from "@/components/ui";
 import { api, fecha, fechaHora, mxn } from "@/lib/api";
@@ -93,7 +94,7 @@ export default function Expediente() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-sec" onClick={() => api.descargar(`/expedientes/${id}/exportar/excel`, `expediente-${id}.xlsx`).catch((e) => setError(e.message))}>Exportar Excel</button>
-          <button className="btn-sec" onClick={() => api.descargar(`/expedientes/${id}/exportar/pdf`, `expediente-${id}.pdf`).catch((e) => setError(e.message))}>Exportar PDF</button>
+          <button className="btn-sec" onClick={() => api.descargar(`/expedientes/${id}/exportar/pdf`, `expediente-${id}.pdf`).catch((e) => setError(e.message))}>{res.dictamen ? "Informe PDF con comparativo" : "Exportar PDF"}</button>
           {editable && res.ia?.habilitada && <button className="btn-sec" disabled={iaEnCurso || !docs.length}
             title="Segunda lectura independiente de cada recibo. Envía la imagen de los recibos al servicio de IA configurado."
             onClick={() => { if (confirm("La verificación envía la imagen de cada recibo al servicio de IA configurado para compararla con la lectura del sistema. No cambia ningún importe. ¿Continuar?")) accion(() => api.post(`/expedientes/${id}/verificar-ia`), "Verificación con IA iniciada."); }}>
@@ -119,6 +120,7 @@ export default function Expediente() {
         <div className={`tarjeta p-5 ${bloqueantes.length ? "border-amber-300 bg-amber-50" : ""}`}><div className="etiqueta">Pendientes por resolver</div><div className="font-marca text-2xl font-extrabold text-marino">{validado ? 0 : bloqueantes.length}</div></div>
       </div>
 
+      <Dictamen eid={id} dic={res.dictamen} editor={editor} onCambio={cargar} />
       <div className="space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
       {editable && res.periodo_detectado && (res.periodo_detectado.inicio < exp.periodo_inicio || res.periodo_detectado.fin > exp.periodo_fin) && (
         <div className="mt-2"><Aviso tipo="alerta">

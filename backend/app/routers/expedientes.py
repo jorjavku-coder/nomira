@@ -45,6 +45,14 @@ class ExpedienteCambio(BaseModel):
     decision_plazas: str | None = None
 
 
+class Dictamen(BaseModel):
+    monto: Decimal | None = Field(None, ge=0, le=Decimal("999999999999"), decimal_places=2)
+    institucion: str | None = Field(None, max_length=80)
+    fecha: date | None = None
+    folio: str | None = Field(None, max_length=80)
+    nota: str | None = Field(None, max_length=2000)
+
+
 class Motivo(BaseModel):
     motivo: str = Field(min_length=3, max_length=1000)
 
@@ -281,6 +289,20 @@ def eliminar(eid: int, request: Request, u: m.Usuario = Depends(puede_editar), d
     return {"ok": True}
 
 
+@router.put("/expedientes/{eid}/dictamen")
+def dictamen(eid: int, d: Dictamen, request: Request, u: m.Usuario = Depends(puede_editar), db: Session = Depends(get_db)):
+    """Dato externo (lo que dictaminó la institución): no cambia el cálculo, por eso se puede capturar aunque el
+    expediente ya esté validado. Monto vacío = quitar el dictamen."""
+    e = obtener(db, m.Expediente, eid, u)
+    limpio = lambda v: ((v or "").strip() or None) if d.monto is not None else None  # noqa: E731
+    e.dictamen_monto = d.monto
+    e.dictamen_institucion, e.dictamen_folio, e.dictamen_nota = limpio(d.institucion), limpio(d.folio), limpio(d.nota)
+    e.dictamen_fecha = d.fecha if d.monto is not None else None
+    auditar(db, u, "expediente_dictamen", "expediente", e.id, {"con_monto": d.monto is not None}, request)
+    db.commit()
+    return resultado_completo(db, e)["dictamen"]
+
+
 @router.get("/expedientes/{eid}/resultado")
 def resultado(eid: int, u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     return resultado_completo(db, obtener(db, m.Expediente, eid, u))
@@ -479,10 +501,10 @@ def _exportar(eid, formato, request, u, db):
     sufijo = "validado" if res["estado_validacion"]["validado"] else "PROVISIONAL"
     org = db.get(m.Organizacion, u.organizacion_id)  # marca del cliente en los reportes
     if formato == "excel":
-        cuerpo, tipo, ext = (exportar.generar_excel(res, org.logo, org.nombre),
+        cuerpo, tipo, ext = (exportar.generar_excel(res, org.logo, org.nombre, elaboro=u.nombre),
                              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx")
     else:
-        cuerpo, tipo, ext = exportar.generar_pdf(res, org.logo, org.nombre), "application/pdf", "pdf"
+        cuerpo, tipo, ext = exportar.generar_pdf(res, org.logo, org.nombre, elaboro=u.nombre), "application/pdf", "pdf"
     return Response(cuerpo, media_type=tipo, headers={
         **PRIVADO, "Content-Disposition": f'attachment; filename="expediente-{e.id}-{sufijo}.{ext}"',
         "Access-Control-Expose-Headers": "Content-Disposition"})
