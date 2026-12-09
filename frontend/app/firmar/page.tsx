@@ -120,7 +120,7 @@ export default function FirmarContrato() {
             <section className="tarjeta p-5">
               <div className="mb-2 flex items-center justify-between gap-2"><h2 className="font-semibold text-marino">Documento</h2>
                 <button className="text-xs font-semibold text-turquesa-700 underline" onClick={descargar} disabled={ocupado}>Descargar PDF</button></div>
-              <div className={`${paso === "leer" ? "max-h-[60vh]" : "max-h-48"} overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema-50 p-4 font-serif text-[15px] leading-relaxed text-slate-800`} data-prueba="texto">{info.texto}</div>
+              <div className={`${paso === "leer" ? "max-h-[60vh]" : "max-h-48"} overflow-y-auto whitespace-pre-wrap rounded-lg bg-crema p-4 font-serif text-[15px] leading-relaxed text-slate-800`} data-prueba="texto">{info.texto}</div>
               <p className="mt-2 text-xs text-slate-500">Firman: {info.firmantes.map((f: any) => `${f.nombre}${f.firmado ? " ✓" : ""}`).join(" · ")}</p>
             </section>
             {paso === "leer" && <section className="tarjeta p-5">
