@@ -172,7 +172,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       { grupo: "Casos y trámites", href: "/evidencia", texto: "Pruebas del juicio", icono: "evidencia", activo: deEvidencia }] : []),
     ...(activos.includes("nomina") ? [
       { grupo: "Casos y trámites", href: "/liquidaciones", texto: "Finiquitos y liquidaciones", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") },
-      { grupo: "Casos y trámites", href: "/app", texto: "Revisión de recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") || ruta.startsWith("/catalogos") }] : []),
+      { grupo: "Casos y trámites", href: "/app", texto: "Revisión de recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") },
+      { grupo: "Casos y trámites", href: "/catalogos", texto: "Catálogos de claves", icono: "catalogos", activo: ruta.startsWith("/catalogos") }] : []),
     ...(activos.includes("escrituracion") ? [
       { grupo: "Casos y trámites", href: "/escrituracion", texto: "Escrituración", icono: "escrituracion", activo: deEscrituracion }] : []),
     ...(activos.includes("afore") ? [
