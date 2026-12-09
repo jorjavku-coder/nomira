@@ -20,6 +20,9 @@ PUBLICAS = {("POST", "/api/auth/login"), ("POST", "/api/auth/login/codigo"), ("P
             # Carga de documentos del cliente: no usa sesión sino el enlace (X-Enlace); sin él, 404.
             ("POST", "/api/subida/estado"), ("POST", "/api/subida/codigo"), ("POST", "/api/subida/verificar"),
             ("POST", "/api/subida/archivos"),
+            # Contratos: firma por enlace (X-Enlace) y código; sin enlace válido, 404
+            ("POST", "/api/firma/estado"), ("POST", "/api/firma/codigo"), ("POST", "/api/firma/verificar"),
+            ("POST", "/api/firma/firmar"), ("POST", "/api/firma/rechazar"), ("POST", "/api/firma/pdf"),
             # Nomira AFORE: portal del cliente (enlace) y webhook de WhatsApp (firma de Meta)
             ("POST", "/api/portal-afore/estado"), ("POST", "/api/portal-afore/codigo"), ("POST", "/api/portal-afore/verificar"),
             ("POST", "/api/portal-afore/documentos"), ("POST", "/api/portal-afore/preferencias"),

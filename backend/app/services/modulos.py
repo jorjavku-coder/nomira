@@ -28,6 +28,8 @@ MODULOS = {
                "por_defecto": False},
     "escrituracion": {"nombre": "Escrituración para notarías", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
                       "por_defecto": False},
+    "contratos": {"nombre": "Contratos y firma electrónica", "descripcion": "Redacte contratos de honorarios, iguala, cuota litis o confidencialidad desde plantillas, fírmelos y mándelos a su cliente para que firme desde el celular. PDF final con constancia de firma.",
+                  "por_defecto": False},
     # Retirado de la venta (nov 2026): no es trabajo jurídico. Quien ya lo tiene contratado lo conserva.
     "psicometria": {"nombre": "Pruebas psicométricas", "descripcion": "Para la bolsa de trabajo: personalidad, razonamiento, atención, conocimientos jurídicos y exámenes propios, con calificación automática.",
                     "por_defecto": False, "en_venta": False},

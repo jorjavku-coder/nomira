@@ -51,6 +51,7 @@ const RUTAS_MODULO: [string, RegExp][] = [
   ["leads", /^\/leads(\/|\?|$)/],
   ["academia", /^\/academia(\/|\?|$)/],
   ["rh", /^\/rh(\/|\?|$)/],
+  ["contratos", /^\/contratos(\/|\?|$)/],
 ];
 
 async function pedir(ruta: string, init: RequestInit = {}): Promise<Response> {

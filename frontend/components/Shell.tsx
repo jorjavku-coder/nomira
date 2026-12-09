@@ -33,6 +33,7 @@ const ICONOS: Record<string, React.ReactNode> = {
   liquidaciones: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4" /></>,
   premios: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.5M17 6h2.5a2.5 2.5 0 0 1-2.6 3.5" /></>,
   connect: <><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h-.5A2.5 2.5 0 0 1 4 13.5z" /><path d="M8 9.5h2.2l1.3 1.6 2-3.1 1.3 1.5H16" /></>,
+  contratos: <><path d="M7 3h8l4 4v8" /><path d="M15 3v4h4M9 9h6M9 13h4" /><path d="M4 20c2-3 3-3 4-1s2 2 3 0 2-2 3 0" /><path d="M7 3v9" /></>,
   escrituracion: <><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h7M9 16h4" /><circle cx="17" cy="18" r="2.2" /></>,
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6" /></>,
 };
@@ -94,6 +95,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const deEscrituracion = ruta.startsWith("/escrituracion");
   const deAsistente = ruta.startsWith("/asistente");
   const deConnect = ruta.startsWith("/connect");
+  const deContratos = ruta.startsWith("/contratos");
   useEffect(() => {
     if (modulos && ruta === "/app" && !modulos.includes("nomina")) {
       if (modulos.includes("evidencia")) router.replace("/evidencia");
@@ -157,7 +159,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const inicio = "/inicio";
   const bloqueado = (deNomina && !activos.includes("nomina")) || (deEvidencia && !activos.includes("evidencia")) || (deAfore && !activos.includes("afore"))
     || (deLeads && !activos.includes("leads")) || (deAcademia && !activos.includes("academia")) || (deAgenda && !activos.includes("agenda"))
-    || (deEscrituracion && !activos.includes("escrituracion")) || (deConnect && !activos.includes("connect"));
+    || (deEscrituracion && !activos.includes("escrituracion")) || (deConnect && !activos.includes("connect"))
+    || (deContratos && !activos.includes("contratos"));
   // Agrupado por cómo trabaja un despacho (mismos nombres que Inicio: lib/modulos.ts)
   const enlaces = [
     { grupo: "", href: "/inicio", texto: "Inicio", icono: "inicio", activo: ruta.startsWith("/inicio") },
@@ -174,6 +177,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       { grupo: "Casos y trámites", href: "/liquidaciones", texto: "Finiquitos y liquidaciones", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") },
       { grupo: "Casos y trámites", href: "/app", texto: "Revisión de recibos de nómina", icono: "expedientes", activo: ruta === "/app" || ruta.startsWith("/expedientes") },
       { grupo: "Casos y trámites", href: "/catalogos", texto: "Catálogos de claves", icono: "catalogos", activo: ruta.startsWith("/catalogos") }] : []),
+    ...(activos.includes("contratos") ? [
+      { grupo: "Casos y trámites", href: "/contratos", texto: "Contratos y firma", icono: "contratos", activo: deContratos }] : []),
     ...(activos.includes("escrituracion") ? [
       { grupo: "Casos y trámites", href: "/escrituracion", texto: "Escrituración", icono: "escrituracion", activo: deEscrituracion }] : []),
     ...(activos.includes("afore") ? [

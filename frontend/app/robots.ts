@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const PRIVADO = ["/app", "/inicio", "/rh", "/mi-rh", "/plataforma", "/api/", "/propuesta", "/portal", "/subir", "/seguimiento", "/mi-asunto",
+const PRIVADO = ["/app", "/inicio", "/rh", "/mi-rh", "/plataforma", "/api/", "/propuesta", "/portal", "/subir", "/seguimiento", "/firmar", "/mi-asunto",
   "/connect", "/club", "/premios", "/invita"];
 // Buscadores con IA: se les permite leer el sitio público (no las áreas privadas) para que puedan recomendar Nomira.
 const IA = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
