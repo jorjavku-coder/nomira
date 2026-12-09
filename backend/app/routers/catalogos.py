@@ -13,6 +13,7 @@ from .. import models as m
 from ..config import ajustes
 from ..db import get_db
 from ..deps import auditar, obtener, puede_editar, solo_admin, usuario_actual
+from ..services import catalogo_biblioteca as cbib
 from ..services.catalogo_ocr import extraer_catalogo
 from .documentos import leer_pdf_subido
 
@@ -143,6 +144,35 @@ def eliminar_version(vid: int, request: Request, u: m.Usuario = Depends(solo_adm
     db.delete(v)
     db.commit()
     return {"ok": True, "catalogo_id": cid}
+
+
+@router.get("/biblioteca")
+def biblioteca(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Catálogos de referencia que Nomira ofrece listos para usar (se agregan como borrador para revisión)."""
+    propios = {c.nombre for c in db.scalars(select(m.Catalogo).where(m.Catalogo.organizacion_id == u.organizacion_id))}
+    return [{k: v for k, v in b.items() if k != "leer"} | {"ya_agregado": b["nombre"] in propios} for b in cbib.lista()]
+
+
+@router.post("/biblioteca/{bid}", status_code=201)
+def usar_de_biblioteca(bid: str, request: Request, u: m.Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
+    """Crea el catálogo con una versión BORRADOR: nada se suma hasta que una persona del despacho lo revisa y lo activa."""
+    b = cbib.obtener(bid)
+    if not b:
+        raise HTTPException(404, "No existe ese catálogo de referencia.")
+    if db.scalar(select(m.Catalogo).where(m.Catalogo.organizacion_id == u.organizacion_id, m.Catalogo.nombre == b["nombre"])):
+        raise HTTPException(409, "Ese catálogo ya está en su lista.")
+    c = m.Catalogo(organizacion_id=u.organizacion_id, nombre=b["nombre"])
+    db.add(c)
+    db.flush()
+    v = m.CatalogoVersion(catalogo_id=c.id, organizacion_id=u.organizacion_id, numero=1, origen="biblioteca",
+                          archivo_nombre=b["archivo"], notas=f"Catálogo de referencia de Nomira. {b['fuente']}", creado_por_id=u.id)
+    for clave, desc in b["leer"]():
+        v.entradas.append(m.CatalogoEntrada(clave=clave, descripcion=desc))
+    db.add(v)
+    db.flush()
+    auditar(db, u, "catalogo_desde_biblioteca", "catalogo_version", v.id, {"biblioteca": bid, "entradas": len(v.entradas)}, request)
+    db.commit()
+    return _v(v, True)
 
 
 @router.post("", status_code=201)
