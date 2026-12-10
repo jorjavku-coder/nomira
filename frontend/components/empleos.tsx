@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 export async function pedirPublico(ruta: string, init: RequestInit = {}) {
   const r = await fetch(`/api${ruta}`, init);
@@ -15,7 +16,7 @@ export function CabeceraEmpleos() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
         <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
         <nav className="flex items-center gap-4 text-sm font-semibold"><Link href="/empleos" className="text-marino hover:underline">Bolsa de trabajo</Link>
-          <Link href="/login?registro=1" className="btn-turquesa">Publica vacantes gratis</Link></nav>
+          <Link href={CONTRATAR} className="btn-turquesa">¿Despacho? Publica vacantes</Link></nav>
       </div>
     </header>
   );

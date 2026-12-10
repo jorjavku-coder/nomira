@@ -254,7 +254,7 @@ export const MANUALES: Manual[] = [
     consejos: ["Desde una publicación de estrados use «Explicar con IA» para entender el acuerdo en segundos.",
       "El asistente no inventa tesis ni jurisprudencias: si las necesita, agréguelas usted y verifíquelas.",
       "«Investigar con tesis» responde con tesis reales del Semanario Judicial de la Federación: la IA solo puede citar tesis de la biblioteca de Nomira y cualquier cita que no se pueda verificar se elimina.",
-      "Viene incluido en todos los planes: 30 usos al mes por despacho (10 durante la prueba gratis). Lo que le queda lo ve arriba a la derecha.",
+      "Viene incluido en todos los planes: 30 usos al mes por despacho. Lo que le queda lo ve arriba a la derecha.",
       "Si se le acaban, un administrador puede comprar un paquete de 100 usos que no caduca. Las solicitudes que fallan no cuentan."],
     preguntas: [
       { p: "¿Puedo presentar el borrador tal cual?", r: "No. Es un borrador para que usted lo revise, corrija y firme bajo su criterio profesional." },

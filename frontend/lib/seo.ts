@@ -41,7 +41,7 @@ export function software(c: Catalogo | null) {
       "Buscador de tesis y jurisprudencia del Semanario Judicial de la Federación", "Clientes y cobranza", "Portal del cliente (Connect)",
       "Casos AFORE", "Escrituración para notarías", "Recursos humanos", "Asistente con IA", "Conector MCP para Claude"],
     ...(min !== null ? { offers: { "@type": "AggregateOffer", priceCurrency: "MXN", lowPrice: min, highPrice: max, offerCount: c!.paquetes.length,
-      url: `${BASE}/precios`, description: `Precio mensual más IVA; ${c!.descuento_anual_pct}% de descuento pagando anual. Prueba gratis de 3 días.` } } : {}),
+      url: `${BASE}/precios`, description: `Precio mensual más IVA; ${c!.descuento_anual_pct}% de descuento pagando anual. Núcleo incluido en todos los planes.` } } : {}),
   };
 }
 

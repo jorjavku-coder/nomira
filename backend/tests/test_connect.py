@@ -54,6 +54,7 @@ def entrar(o, token, buzon):
 
 
 def test_modulo_requerido(org):
+    org.c.patch("/api/organizacion/modulos/connect", headers=org.h, json={"activo": False})  # núcleo, pero apagable
     assert org.c.get(f"{C}/resumen", headers=org.h).status_code == 403
 
 

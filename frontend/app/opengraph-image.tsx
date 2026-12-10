@@ -12,7 +12,7 @@ export default function Imagen() {
       <div style={{ fontSize: 34, color: "#2DE2D4", fontWeight: 700, letterSpacing: 4 }}>NOMIRA</div>
       <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.1, marginTop: 20, maxWidth: 950 }}>Software para despachos de abogados en México</div>
       <div style={{ fontSize: 32, marginTop: 28, color: "#CBD5E1", maxWidth: 1000 }}>Agenda · Finiquitos LFT · Tesis SJF · Portal para su cliente · Cobranza</div>
-      <div style={{ fontSize: 30, marginTop: 40, color: "#2DE2D4", fontWeight: 700 }}>nomirasoft.com · Prueba gratis de 3 días</div>
+      <div style={{ fontSize: 30, marginTop: 40, color: "#2DE2D4", fontWeight: 700 }}>nomirasoft.com · Desde $249 al mes + IVA</div>
     </div>,
     size,
   );

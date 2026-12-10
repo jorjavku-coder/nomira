@@ -47,8 +47,10 @@ def armado(o, minima=None):
 
 
 def test_modulo_independiente_y_cursos_de_nomira(org, plataforma):
+    # núcleo: incluido en todos los planes; el despacho lo puede apagar y la ruta queda protegida
+    org.c.patch("/api/organizacion/modulos/academia", headers=org.h, json={"activo": False})
     assert org.c.get("/api/academia/inicio", headers=org.h).status_code == 403
-    activar(plataforma, org, "academia")
+    org.c.patch("/api/organizacion/modulos/academia", headers=org.h, json={"activo": True})
     org.c.patch("/api/organizacion/modulos/nomina", headers=org.h, json={"activo": False})
     r = org.c.get("/api/academia/inicio", headers=org.h).json()
     nomira = [c for c in r["disponibles"] if c["origen"] == "nomira"]

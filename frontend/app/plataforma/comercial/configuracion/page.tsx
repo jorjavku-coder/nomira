@@ -75,7 +75,7 @@ export default function ConfiguracionComercial() {
         </section>
         <section className="tarjeta p-5"><h2 className="font-semibold text-marino">Registro en línea</h2>
           <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-turquesa" checked={!!f.registro_prueba} onChange={set("registro_prueba")} />
-            <span>Permitir que los despachos se registren solos con prueba gratuita de 3 días. <span className="block text-xs text-slate-500">Eligen hasta 3 módulos, confirman su celular por WhatsApp (o su correo) y llegan a Ventas como lead. Al terminar la prueba se bloquea el uso hasta contratar; sus datos se conservan.</span></span></label>
+            <span>Permitir que los despachos creen su cuenta solos (sin prueba gratis desde dic 2026). <span className="block text-xs text-slate-500">Dicen qué especialidades les interesan, confirman su celular por WhatsApp (o su correo) y llegan a Ventas como lead. La cuenta queda sin plan, con una pantalla para contratar en Precios o agendar una demo. Hoy el registro solo se anuncia en las invitaciones de otros despachos.</span></span></label>
         </section>
         <section className="tarjeta p-5"><h2 className="font-semibold text-marino">Precios en el sitio web</h2>
           <div className="mt-3 space-y-2 text-sm">

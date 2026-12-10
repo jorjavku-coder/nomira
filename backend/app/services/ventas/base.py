@@ -20,7 +20,7 @@ NOMBRE_ETAPA = {e[0]: e[1] for e in ETAPAS}
 PROB = {e[0]: e[2] for e in ETAPAS}
 CANALES = {"facebook": "Facebook / Instagram", "google": "Google Ads", "linkedin": "LinkedIn", "correo": "Correo masivo", "evento": "Evento o congreso",
            "referidos": "Programa de referidos", "sitio": "Sitio web", "otro": "Otro"}
-ORIGENES = {"sitio": "Formulario del sitio", "prueba": "Prueba gratis en línea", "campana": "Campaña", "referido": "Referido", "evento": "Evento", "prospeccion": "Prospección (llamada o correo en frío)",
+ORIGENES = {"sitio": "Formulario del sitio", "prueba": "Registro en línea", "campana": "Campaña", "referido": "Referido", "evento": "Evento", "prospeccion": "Prospección (llamada o correo en frío)",
             "redes": "Redes sociales", "whatsapp": "WhatsApp", "otro": "Otro"}
 TIPOS = {"llamada": "Llamada efectiva", "intento": "Intento sin respuesta", "correo": "Correo enviado", "respuesta": "Respuesta o aceptación por correo",
          "whatsapp": "WhatsApp", "reunion": "Reunión", "demo": "Demo", "nota": "Nota", "tarea": "Tarea", "sistema": "Sistema"}
@@ -110,7 +110,7 @@ def desde_solicitud(db: Session, sol: m.Solicitud) -> m.VtContacto | None:
         return None
     ct = db.scalar(select(m.VtContacto).where(func.lower(m.VtContacto.email) == sol.email.lower()).limit(1)) if sol.email else None
     if ct is None:
-        ct = m.VtContacto(nombre=sol.nombre, despacho=sol.empresa, email=sol.email, telefono=sol.telefono, origen="prueba" if sol.tipo == "prueba" else "sitio", fase="mql", solicitud_id=sol.id,
+        ct = m.VtContacto(nombre=sol.nombre, despacho=sol.empresa, email=sol.email, telefono=sol.telefono, origen="prueba" if sol.tipo in ("prueba", "registro") else "sitio", fase="mql", solicitud_id=sol.id,
                           notas=f"Volumen indicado: {sol.expedientes_mes} expedientes al mes." if sol.expedientes_mes else None)
         db.add(ct)
         db.flush()
@@ -119,7 +119,7 @@ def desde_solicitud(db: Session, sol: m.Solicitud) -> m.VtContacto | None:
     ct.solicitud_id = ct.solicitud_id or sol.id
     if sol.acepta_whatsapp and sol.telefono:  # autorizó avisos de su cuenta por WhatsApp al registrarse
         ct.acepta_whatsapp, ct.telefono = True, ct.telefono or sol.telefono
-    actividad(db, ct.id, None, "nota", ("Se registró con prueba gratuita de 3 días" if sol.tipo == "prueba" else f"Llegó una solicitud desde el sitio ({'suscripción' if sol.tipo == 'suscripcion' else 'informes'})"), sol.mensaje)
+    actividad(db, ct.id, None, "nota", ("Se registró con prueba gratuita de 3 días" if sol.tipo == "prueba" else "Creó su cuenta en línea; aún no contrata" if sol.tipo == "registro" else f"Llegó una solicitud desde el sitio ({'suscripción' if sol.tipo == 'suscripcion' else 'informes'})"), sol.mensaje)
     actividad(db, ct.id, None, "tarea", "Primer contacto con el prospecto", None, vence_en=m.ahora() + timedelta(hours=24), asignado_id=ct.propietario_id)
     return ct
 

@@ -185,7 +185,7 @@ export function EstadoSuscripcion({ s, compacto = false }: { s: any; compacto?: 
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${clase}`}>{texto}</span>;
 }
 
-const NOMBRES_PLAN: Record<string, string> = { prueba: "Prueba gratuita", mensual: "Mensual", semestral: "Semestral", anual: "Anual", cortesia: "Meses de regalo" };
+const NOMBRES_PLAN: Record<string, string> = { prueba: "Prueba asignada por Nomira", mensual: "Mensual", semestral: "Semestral", anual: "Anual", cortesia: "Meses de regalo" };
 const DURACION: Record<string, string> = { prueba: "3 días", mensual: "1 mes", semestral: "6 meses", anual: "12 meses", cortesia: "premio o invitación" };
 
 function sumarMeses(iso: string, meses: number): Date {
@@ -205,7 +205,7 @@ export function finDePlan(plan: string, inicio: string): string {
 
 /** Registrar una venta, renovación o prueba para un cliente. */
 export function RegistrarPeriodo({ cliente, s, onCerrar, onListo }: { cliente: { id: number; nombre: string }; s: any; onCerrar: () => void; onListo: (s: any) => void }) {
-  const [f, setF] = useState({ plan: s?.tuvo_prueba ? "mensual" : "prueba", inicio: s?.sugerido_inicio || "", monto: "", pagado: false, nota: "" });
+  const [f, setF] = useState({ plan: "mensual", inicio: s?.sugerido_inicio || "", monto: "", pagado: false, nota: "" });
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   async function enviar(e: React.FormEvent) {
@@ -224,7 +224,7 @@ export function RegistrarPeriodo({ cliente, s, onCerrar, onListo }: { cliente: {
               const bloqueado = p === "prueba" && s?.tuvo_prueba;
               return (
                 <label key={p} className={`rounded-xl border p-3 text-sm transition ${bloqueado ? "cursor-not-allowed opacity-45" : "cursor-pointer"} ${f.plan === p ? "border-turquesa bg-turquesa-50 ring-2 ring-turquesa/20" : "border-crema-300 hover:border-marino-300"}`}
-                  title={bloqueado ? "Este cliente ya tuvo su prueba gratuita" : ""}>
+                  title={bloqueado ? "Este cliente ya tuvo su prueba" : ""}>
                   <input type="radio" name="plan" className="sr-only" disabled={bloqueado} checked={f.plan === p} onChange={() => setF({ ...f, plan: p, pagado: p === "prueba" ? false : f.pagado })} />
                   <div className="font-semibold text-marino">{NOMBRES_PLAN[p]}</div><div className="text-xs text-slate-500">{DURACION[p]}</div>
                 </label>
@@ -262,7 +262,7 @@ export function PlanInicial({ valor, onCambio }: { valor: string | null; onCambi
   return (
     <label className="block"><span className="etiqueta">Empieza con</span>
       <select className="campo" value={valor ?? ""} onChange={(e) => onCambio(e.target.value || null)}>
-        <option value="prueba">Prueba gratuita de 3 días (vence {finDePlan("prueba", iso)})</option>
+        <option value="prueba">Prueba especial asignada a mano, 3 días (vence {finDePlan("prueba", iso)})</option>
         <option value="mensual">Plan mensual desde hoy (vence {finDePlan("mensual", iso)})</option>
         <option value="semestral">Plan semestral desde hoy (vence {finDePlan("semestral", iso)})</option>
         <option value="anual">Plan anual desde hoy (vence {finDePlan("anual", iso)})</option>

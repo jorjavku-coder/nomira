@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Logo from "@/components/Logo";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const URL_MCP = "https://nomirasoft.com/mcp";
 const HERRAMIENTAS = [
@@ -57,7 +58,7 @@ export default function ConectorClaude() {
             <p className="mt-1 text-sm text-slate-600">El conector solo consulta información pública (tesis, ley y calendario). No ve expedientes ni datos de ningún despacho, y no guardamos lo que pregunta.</p></div>
           <div className="tarjeta p-6"><h2 className="font-bold text-marino">¿Lleva un despacho?</h2>
             <p className="mt-1 text-sm text-slate-600">Agenda, clientes y cobranza, portal para sus clientes y mucho más en Nomira.</p>
-            <div className="mt-3 flex flex-wrap gap-2"><Link href="/login?registro=1" className="btn-turquesa text-sm">Probar 3 días gratis</Link><Link href="/precios" className="btn-sec text-sm">Ver precios</Link></div></div>
+            <div className="mt-3 flex flex-wrap gap-2"><Link href={CONTRATAR} className="btn-turquesa text-sm">{TEXTO_CONTRATAR}</Link><Link href={DEMO} className="btn-sec text-sm">{TEXTO_DEMO}</Link></div></div>
         </section>
         <p className="mt-6 text-xs text-slate-500">Los cálculos son asistidos y deben revisarse por un abogado. Claude es una marca de Anthropic; Nomira no está afiliada a Anthropic.</p>
       </main>

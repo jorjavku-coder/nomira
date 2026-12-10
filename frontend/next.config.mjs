@@ -41,6 +41,11 @@ const nextConfig = {
   poweredByHeader: false,
   // Subidas grandes (videos y SCORM de Academia) pasan por este proxy hacia el backend.
   experimental: { proxyTimeout: 15 * 60 * 1000 },
+  // Ya no hay prueba gratis (dic 2026): los enlaces viejos a /prueba llevan a los planes. /prueba/[token] sigue
+  // siendo la página donde un candidato contesta una prueba psicométrica: no se toca.
+  async redirects() {
+    return [{ source: "/prueba", destination: "/precios?desde=prueba", permanent: false }];
+  },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${destino}/api/:path*` },

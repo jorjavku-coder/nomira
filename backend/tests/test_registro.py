@@ -1,5 +1,5 @@
-"""Registro en línea con prueba gratuita de 3 días (hasta 3 módulos), confirmación por código, entrar con Google,
-recuperar contraseña y bloqueo al terminar la prueba (solo cuentas de registro; los datos se conservan)."""
+"""Registro en línea SIN prueba gratuita (dic 2026): la cuenta queda sin plan y bloqueada hasta contratar; las
+especialidades elegidas solo son interés comercial. Confirmación por código, entrar con Google, recuperar contraseña."""
 import re
 from datetime import timedelta
 from urllib.parse import parse_qs, unquote, urlparse
@@ -29,7 +29,7 @@ def codigo(buzon):
 
 
 DATOS = {"organizacion": "Despacho Prueba Ficticio", "nombre": "Lic. Laura Ficticia", "email": "laura@despacho-prueba.test",
-         "telefono": "55 1111 2222", "contrasena": "Contrasena-Segura-9", "modulos": ["nomina", "agenda", "leads"], "acepto": True}
+         "telefono": "55 1111 2222", "contrasena": "Contrasena-Segura-9", "modulos": ["nomina", "afore", "evidencia"], "acepto": True}
 
 
 def registrar(cliente, buzon, **kw):
@@ -54,16 +54,18 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     s = cliente.post(f"{A}/registro/verificar", json={"reto": r["reto"], "codigo": codigo(buzon)})
     assert s.status_code == 201, s.text
     s = s.json()
-    assert sorted(s["modulos"]) == ["agenda", "leads", "nomina"]
-    assert s["prueba"]["estado"] == "prueba" and s["prueba"]["dias_restantes"] == 3 and not s["prueba"]["bloqueada"]
-    assert "Bienvenido a Nomira" in buzon[-1]["asunto"]
+    from app.services import modulos
+    assert sorted(s["modulos"]) == sorted(modulos.NUCLEO)  # nada de especialidades hasta pagar
+    assert s["prueba"]["estado"] == "sin_plan" and s["prueba"]["bloqueada"]
+    assert "Bienvenido a Nomira" in buzon[-1]["asunto"] and "/precios" in buzon[-1]["texto"] and "prueba gratu" not in buzon[-1]["texto"].lower()
     h = {"Authorization": f"Bearer {s['token']}"}
-    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
-    assert cliente.get("/api/afore/casos", headers=h).status_code == 403  # no lo eligió
+    r = cliente.get("/api/agenda/asuntos", headers=h)
+    assert r.status_code == 402 and "plan vigente" in r.json()["detail"]["mensaje"]
+    assert db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=s["usuario"]["organizacion_id"]).count() == 0
     org = db.get(m.Organizacion, s["usuario"]["organizacion_id"])
-    assert org.origen == "registro" and org.modulos_prueba == ["nomina", "agenda", "leads"]
+    assert org.origen == "registro" and org.modulos_prueba == ["nomina", "afore", "evidencia"]
     sol = db.query(m.Solicitud).filter_by(email=DATOS["email"]).one()
-    assert sol.tipo == "prueba" and "Asuntos, plazos y audiencias" in sol.mensaje
+    assert sol.tipo == "registro" and "AFORE y pensiones" in sol.mensaje and "prueba" not in sol.mensaje
     ct = db.query(m.VtContacto).filter_by(email=DATOS["email"]).one()
     assert ct.fase == "mql" and ct.origen == "prueba"
     # el mismo correo no se registra dos veces
@@ -72,26 +74,37 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     assert cliente.post(f"{A}/login", json={"email": DATOS["email"], "contrasena": DATOS["contrasena"]}).status_code == 200
 
 
-def test_fin_de_la_prueba_bloquea_sin_borrar(cliente, buzon, db, org):
+def test_sin_plan_bloquea_y_al_contratar_funciona(cliente, buzon, db, org):
     s = registrar(cliente, buzon)
     h = {"Authorization": f"Bearer {s['token']}"}
-    p = db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=s["usuario"]["organizacion_id"]).one()
-    p.inicio, p.fin = sus.hoy() - timedelta(days=10), sus.hoy() - timedelta(days=3)
-    db.commit()
-    r = cliente.get("/api/agenda/asuntos", headers=h)
-    assert r.status_code == 402 and r.json()["detail"]["codigo"] == "prueba_terminada"
     yo = cliente.get(f"{A}/yo", headers=h).json()
-    assert yo["prueba"]["bloqueada"] and yo["prueba"]["estado"] == "vencida"
-    c = cliente.post(f"{A}/prueba/contratar", headers=h, json={"mensaje": "Queremos el plan Medio"})
+    assert yo["prueba"]["bloqueada"] and yo["prueba"]["estado"] == "sin_plan"
+    c = cliente.post(f"{A}/prueba/contratar", headers=h, json={"mensaje": "Queremos el plan Independiente Pensiones"})
     assert c.status_code == 200
     assert db.query(m.Solicitud).filter_by(email=DATOS["email"], tipo="suscripcion").count() == 1
     # al registrar un plan pagado vuelve a funcionar
     db.add(m.PeriodoSuscripcion(organizacion_id=s["usuario"]["organizacion_id"], plan="mensual", inicio=sus.hoy(),
                                 fin=sus.calcular_fin("mensual", sus.hoy()), pagado=True))
     db.commit()
-    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
+    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200  # el núcleo va incluido
+    assert cliente.get("/api/afore/casos", headers=h).status_code == 403  # la especialidad llega al asignar su cotización
     # las cuentas que da de alta Nomira (sin periodos) no se bloquean
     assert cliente.get("/api/expedientes", headers=org.h).status_code == 200
+
+
+def test_prueba_en_curso_termina_en_su_fecha(cliente, buzon, db):
+    """Las pruebas que ya existían siguen hasta su fecha y luego bloquean, como antes."""
+    s = registrar(cliente, buzon)
+    oid = s["usuario"]["organizacion_id"]
+    db.add(m.PeriodoSuscripcion(organizacion_id=oid, plan="prueba", inicio=sus.hoy() - timedelta(days=1),
+                                fin=sus.hoy() + timedelta(days=1), pagado=False))
+    db.commit()
+    h = {"Authorization": f"Bearer {s['token']}"}
+    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
+    p = db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=oid).one()
+    p.inicio, p.fin = sus.hoy() - timedelta(days=10), sus.hoy() - timedelta(days=3)
+    db.commit()
+    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 402
 
 
 def test_recuperar_contrasena(cliente, buzon, org):
@@ -148,7 +161,8 @@ def test_google_registro_y_entrada(cliente, google, db, org):
     assert s.status_code == 422  # el celular es obligatorio
     s = cliente.post(f"{A}/registro/google", json={"token": token, "organizacion": "Bufete Google", "telefono": "55 3333 4444", "modulos": ["escrituracion"], "acepto": True})
     assert s.status_code == 201, s.text
-    assert s.json()["modulos"] == ["escrituracion"] and s.json()["usuario"]["email"] == "pedro@gmail.test"
+    from app.services import modulos
+    assert sorted(s.json()["modulos"]) == sorted(modulos.NUCLEO) and s.json()["usuario"]["email"] == "pedro@gmail.test"
     # la cuenta de Google no tiene contraseña: con contraseña no entra
     assert cliente.post(f"{A}/login", json={"email": "pedro@gmail.test", "contrasena": "!google"}).status_code == 401
     clave, pase = _por_google(cliente)

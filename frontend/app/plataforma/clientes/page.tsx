@@ -35,7 +35,7 @@ export default function Clientes() {
             {visibles.map((c) => (
               <tr key={c.id}>
                 <td><Link className="font-semibold text-marino hover:underline" href={`/plataforma/clientes/${c.id}`}>{c.nombre}</Link><div className="text-xs text-slate-400">#{c.id}</div>
-                  {c.origen === "registro" && <div className="mt-0.5 text-xs"><span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Prueba en línea</span>
+                  {c.origen === "registro" && <div className="mt-0.5 text-xs"><span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Registro en línea</span>
                     {c.modulos_prueba?.length > 0 && <span className="ml-1 text-slate-500">{c.modulos_prueba.join(" · ")}</span>}</div>}</td>
                 <td><Chip estado={c.estado === "activa" ? "activo" : "error"} texto={c.estado === "activa" ? "Activa" : "Suspendida"} /></td>
                 <td><EstadoSuscripcion s={c.suscripcion} compacto /></td>
@@ -56,7 +56,7 @@ export default function Clientes() {
 }
 
 function NuevoCliente({ onCerrar, onListo }: { onCerrar: () => void; onListo: (r: any) => void }) {
-  const [f, setF] = useState<any>({ organizacion: "", admin_nombre: "", admin_email: "", plan: "prueba", modulos: ["nomina"], enviar_correo: true });
+  const [f, setF] = useState<any>({ organizacion: "", admin_nombre: "", admin_email: "", plan: null, modulos: ["nomina"], enviar_correo: true });
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   async function enviar(e: React.FormEvent) {

@@ -4,6 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import Encabezado from "@/components/EncabezadoGuias";
 import { REFORMAS, REVISADO } from "@/lib/reformas";
 import { BASE, grafo, migas } from "@/lib/seo";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 export const revalidate = 3600;
 
@@ -62,8 +63,8 @@ export default async function NovedadesLegales() {
 
         <div className="mt-12 rounded-3xl bg-marino p-6 text-white sm:p-8">
           <h2 className="font-marca text-2xl font-extrabold">Reciba solo lo de sus materias, cada mañana</h2>
-          <p className="mt-2 text-white/80">Nomira lee el DOF varias veces al día, lo ordena por materia y se lo manda por correo. Incluido en todos los planes, desde $359 al mes.</p>
-          <div className="mt-4 flex flex-wrap gap-3"><Link href="/prueba" className="btn-turquesa">Probar 3 días gratis</Link>
+          <p className="mt-2 text-white/80">Nomira lee el DOF varias veces al día, lo ordena por materia y se lo manda por correo. Incluido en todos los planes, desde $249 al mes más IVA.</p>
+          <div className="mt-4 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link>
             <Link href="/precios" className="rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Ver precios</Link></div>
         </div>
       </main>

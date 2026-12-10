@@ -127,7 +127,7 @@ def test_invitacion_premia_a_ambos_cuando_el_invitado_paga(org, plataforma, clie
     assert cliente.get("/api/invitacion/ZZZZZZ").status_code == 404
     import re
     r = cliente.post("/api/auth/registro", json={"organizacion": "Despacho Invitado Ficticio", "nombre": "Lic. Ficticia", "email": "inv@despacho.test", "telefono": "55 4444 5555",
-                                                  "contrasena": "Contrasena-Segura-9", "modulos": ["agenda"], "acepto": True, "invitacion": codigo})
+                                                  "contrasena": "Contrasena-Segura-9", "modulos": ["nomina"], "acepto": True, "invitacion": codigo})
     assert r.status_code == 200, r.text
     v = cliente.post("/api/auth/registro/verificar", json={"reto": r.json()["reto"], "codigo": re.search(r"\b(\d{6})\b", enviados[-1]).group(1)})
     assert v.status_code == 201, v.text
@@ -135,9 +135,9 @@ def test_invitacion_premia_a_ambos_cuando_el_invitado_paga(org, plataforma, clie
     refs = org.c.get(P, headers=org.h).json()["invitacion"]["referidos"]
     assert refs == [{"despacho": "Despacho Invitado Ficticio", "estado": "registrado", "desde": date.today().isoformat()}]
     s = plataforma.c.post(f"/api/plataforma/clientes/{nueva}/periodos", headers=plataforma.h,
-                          json={"plan": "mensual", "inicio": (date.today() + timedelta(days=3)).isoformat(), "monto": "1000", "pagado": True})
+                          json={"plan": "mensual", "inicio": date.today().isoformat(), "monto": "1000", "pagado": True})
     assert s.status_code in (200, 201), s.text
-    assert [p[0] for p in periodos(nueva)] == ["prueba", "mensual", "cortesia"]
+    assert [p[0] for p in periodos(nueva)] == ["mensual", "cortesia"]  # sin prueba gratis: el premio llega al pagar
     assert [p[0] for p in periodos(org.org_id)] == ["mensual", "cortesia"]
     assert org.c.get(P, headers=org.h).json()["invitacion"]["referidos"][0]["estado"] == "premiado"
 

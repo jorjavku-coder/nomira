@@ -1,4 +1,4 @@
-"""Registro en línea con prueba gratuita, entrar con Google y recuperar la contraseña (sin sesión).
+"""Registro en línea, entrar con Google y recuperar la contraseña (sin sesión).
 
 Vea services/registro.py. Todos los pasos tienen freno por IP y por correo."""
 from __future__ import annotations
@@ -329,7 +329,7 @@ def recuperar_cambiar(d: CambiarIn, request: Request, db: Session = Depends(get_
     return {"ok": True, "mensaje": "Listo. Ya puede entrar con su contraseña nueva."}
 
 
-# ------------------------------------------------------------------ prueba gratuita
+# ------------------------------------------------------------------ estado del plan de cuentas de registro
 
 @router.get("/prueba")
 def prueba(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
@@ -342,12 +342,12 @@ class ContratarIn(BaseModel):
 
 @router.post("/prueba/contratar")
 def contratar(d: ContratarIn, request: Request, u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    """El despacho pide contratar: entra a Ventas como solicitud de suscripción con los módulos que probó."""
+    """El despacho pide contratar: entra a Ventas como solicitud de suscripción con las especialidades que le interesan."""
     _freno(request)
     org = db.get(m.Organizacion, u.organizacion_id)
     probados = ", ".join(modulos.MODULOS[x]["nombre"] for x in (org.modulos_prueba or []) if x in modulos.MODULOS)
     sol = m.Solicitud(tipo="suscripcion", nombre=u.nombre, empresa=org.nombre, email=u.email, ip=(ip_cliente(request) or "")[:60] or None,
-                      mensaje=f"Quiere contratar después de su prueba gratuita. Módulos que probó: {probados or '—'}."
+                      mensaje=f"Quiere contratar desde su cuenta. Especialidades de interés: {probados or '—'}."
                               + (f"\n{d.mensaje.strip()}" if d.mensaje and d.mensaje.strip() else ""))
     db.add(sol)
     db.flush()

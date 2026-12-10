@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { CabeceraEmpleos, PieEmpleos, TarjetaVacante, pedirPublico } from "@/components/empleos";
 import { Aviso } from "@/components/ui";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 export default function Portal() {
   const [f, setF] = useState({ texto: "", area: "", modalidad: "", estado: "" });
@@ -42,8 +43,8 @@ export default function Portal() {
           <button className="btn-sec" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button></div>}
         <section className="tarjeta mt-10 p-6 text-center">
           <h2 className="text-xl font-extrabold text-marino">¿Tienes un despacho y buscas personal?</h2>
-          <p className="mt-1 text-slate-600">Publica tus vacantes gratis, recibe CVs ordenados y, si quieres, aplica pruebas psicométricas en línea.</p>
-          <a href="/login?registro=1" className="btn-turquesa mt-3 inline-block">Crear cuenta gratis</a>
+          <p className="mt-1 text-slate-600">Con cualquier plan de Nomira publicas tus vacantes sin costo extra y recibes CVs ordenados.</p>
+          <a href={CONTRATAR} className="btn-turquesa mt-3 inline-block">Contratar Nomira</a>
         </section>
       </main>
       <PieEmpleos />

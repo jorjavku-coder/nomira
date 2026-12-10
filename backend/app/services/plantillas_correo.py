@@ -216,6 +216,24 @@ def codigo_cuenta(nombre: str, codigo: str, minutos: int, para: str) -> tuple[st
     return asunto, _base(f"Código {codigo}", contenido, pie="Correo automático de Nomira."), texto
 
 
+def bienvenida_registro(nombre: str, organizacion: str, modulos: list[str]) -> tuple[str, str, str]:
+    """Cuenta creada sin prueba gratuita: invita a contratar o a agendar una demo."""
+    asunto = "Bienvenido a Nomira: su cuenta está lista"
+    interes = f"<p style=\"margin:0 0 8px\">Nos dijo que le interesa:</p>{_lista(modulos)}" if modulos else ""
+    contenido = f"""
+<h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">¡Bienvenido a Nomira, {escape(nombre)}!</h1>
+<p style="margin:0 0 16px">La cuenta de <b>{escape(organizacion)}</b> está creada. Para empezar a usarla, elija su plan: desde $249 al mes más IVA para el abogado independiente.</p>
+{interes}
+<p style="margin:16px 0 0"><b>Precio de lanzamiento:</b> contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.</p>
+{_boton("Ver planes y contratar", _url("/precios"))}
+<p style="margin:0;font-size:14px;color:#64748b">¿Prefiere verlo antes? <a href="{_url('/?demo=1#informes')}">Agende una demo de 15 minutos</a> o responda este correo.</p>"""
+    texto = (f"¡Bienvenido a Nomira, {nombre}! La cuenta de {organizacion} está creada.\n"
+             f"Para empezar, elija su plan (desde $249 al mes más IVA): {_url('/precios')}\n"
+             "Precio de lanzamiento: contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.\n"
+             f"¿Prefiere verlo antes? Agende una demo de 15 minutos: {_url('/?demo=1#informes')}\n")
+    return asunto, _base("Su cuenta de Nomira está lista", contenido), texto
+
+
 def bienvenida_prueba(nombre: str, organizacion: str, fin: date, modulos: list[str]) -> tuple[str, str, str]:
     asunto = f"Bienvenido a Nomira: su prueba gratuita termina el {fecha_larga(fin)}"
     contenido = f"""

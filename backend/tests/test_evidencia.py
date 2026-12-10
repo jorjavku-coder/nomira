@@ -57,7 +57,8 @@ def test_modulos_independientes_y_protegidos(org, org2, plataforma, db):
     activar(plataforma, org, "evidencia")
     activar(plataforma, org, "nomina", contratado=False)
     login = org.c.post("/api/auth/login", json={"email": "admin1@org1.test", "contrasena": "Contrasena-Segura-1"}).json()
-    assert login["modulos"] == ["evidencia"]
+    from app.services import modulos as mods
+    assert sorted(login["modulos"]) == sorted(["evidencia", *mods.NUCLEO])  # el núcleo va en todos los planes
     assert org.c.get("/api/evidencia/asuntos", headers=org.h).status_code == 200
     for metodo, ruta in [("GET", "/api/expedientes"), ("GET", "/api/catalogos"), ("POST", "/api/expedientes/prelectura"),
                          ("GET", "/api/expedientes/1/resultado"), ("GET", "/api/documentos/1/archivo")]:
@@ -86,8 +87,13 @@ def test_modulos_independientes_y_protegidos(org, org2, plataforma, db):
     assert panel(org, aid)["asunto"]["nombre"] == "Solo evidencia"
     # Nunca sin módulos; y solo el administrador cambia módulos
     assert org.c.patch("/api/organizacion/modulos/evidencia", headers=org.h, json={"activo": False}).status_code == 200
+    from app.services import modulos as mods
+    for k in mods.NUCLEO:  # el núcleo también se puede apagar, pero nunca todo
+        org.c.patch(f"/api/organizacion/modulos/{k}", headers=org.h, json={"activo": False})
     r = org.c.patch("/api/organizacion/modulos/nomina", headers=org.h, json={"activo": False})
     assert r.status_code == 409 and "al menos un módulo" in r.json()["detail"]
+    for k in mods.NUCLEO:
+        org.c.patch(f"/api/organizacion/modulos/{k}", headers=org.h, json={"activo": True})
     analista = org.usuario("analista", "ana@org1.test")
     assert org.c.patch("/api/organizacion/modulos/evidencia", headers=analista, json={"activo": True}).status_code == 403
     acciones = {a.accion for a in db.query(m.Auditoria)}

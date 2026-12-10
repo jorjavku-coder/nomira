@@ -76,19 +76,18 @@ def test_mensaje_entrante_crea_lead_y_respuesta_en_24h(plataforma, cliente, monk
 def test_avisos_solo_con_autorizacion_y_baja(plataforma, cliente, monkeypatch, db):
     enviados = []
     _conectar(monkeypatch, enviados)
-    # registro con teléfono y casilla de WhatsApp → bienvenida con plantilla
+    # registro con teléfono y casilla de WhatsApp: la plantilla «nomira_bienvenida» habla del fin de la prueba, así que
+    # ya no se manda (dic 2026) hasta que Meta apruebe una nueva sin prueba
     from app.services import registro as rg
     u = rg.crear_cuenta(db, organizacion="Despacho Ficticio WA", nombre="Lic. Pablo Prueba", email="pablo@ficticio.test", hash_contrasena="x",
-                        elegidos=rg.validar_modulos(["agenda"]), telefono="55 4444 3333", via="correo", acepta_whatsapp=True)
+                        elegidos=rg.validar_modulos(["nomina"]), telefono="55 4444 3333", via="correo", acepta_whatsapp=True)
     db.commit()
-    assert enviados[-1]["type"] == "template" and enviados[-1]["to"] == "525544443333"
-    assert enviados[-1]["template"]["name"] == "nomira_bienvenida"
-    assert [p["text"] for p in enviados[-1]["template"]["components"][0]["parameters"]][:2] == ["Lic. Pablo Prueba", "Despacho Ficticio WA"]
+    assert not [x for x in enviados if x.get("template", {}).get("name") == "nomira_bienvenida"]
     # sin la casilla → no se manda nada aunque haya teléfono
     rg.crear_cuenta(db, organizacion="Otro Despacho", nombre="Lic. Sin Permiso", email="sin@ficticio.test", hash_contrasena="x",
-                    elegidos=rg.validar_modulos(["agenda"]), telefono="5533332222", via="correo")
+                    elegidos=rg.validar_modulos(["nomina"]), telefono="5533332222", via="correo")
     db.commit()
-    assert len(enviados) == 1
+    assert len(enviados) == 0
     # vencimiento del plan → plantilla de vencimiento, una sola vez
     oid = u.organizacion_id
     hoy = date.today()

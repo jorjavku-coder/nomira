@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Aviso } from "@/components/ui";
 import { AvisoCorto } from "@/components/legal";
 import { api } from "@/lib/api";
@@ -14,6 +14,10 @@ export default function FormularioInformes() {
   const [error, setError] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  useEffect(() => {  // llegó desde «Agendar demo de 15 minutos»
+    if (new URLSearchParams(window.location.search).get("demo") === "1")
+      setF((x) => ({ ...x, mensaje: x.mensaje || "Quiero agendar una demo de 15 minutos." }));
+  }, []);
   const cambiar = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   async function enviar(e: React.FormEvent) {

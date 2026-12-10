@@ -164,7 +164,7 @@ function Tienda({ d, admin, onCanje, onError }: { d: any; admin: boolean; onCanj
 function Invitar({ d }: { d: any }) {
   const [copiado, setCopiado] = useState(false);
   const inv = d.invitacion;
-  const mensaje = `Te recomiendo Nomira para el despacho: agenda, cálculos laborales, tesis y portal para clientes. Pruébalo gratis con mi invitación: ${inv.enlace}`;
+  const mensaje = `Te recomiendo Nomira para el despacho: agenda, cálculos laborales, tesis y portal para clientes. Con mi invitación, al contratar los dos ganamos meses gratis: ${inv.enlace}`;
   const n = d.reglas.meses_referido;
   return (
     <section className="tarjeta mt-6 grid gap-5 p-6 lg:grid-cols-[1fr_1fr]" aria-labelledby="t-invitar">

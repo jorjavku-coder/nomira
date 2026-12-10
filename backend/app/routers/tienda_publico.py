@@ -55,11 +55,16 @@ def catalogo(db: Session = Depends(get_db)):
     precios = {p.clave: p for p in db.scalars(select(m.CmPrecio).where(m.CmPrecio.activo.is_(True)))}
     datos = {
         "paquetes": [{"id": p.id, "nombre": p.nombre, "descripcion": p.descripcion, "precio_mensual": cm.txt(p.precio_mensual),
-                      "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb}
+                      "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb,
+                      "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [], "clave": p.clave}
                      for p in db.scalars(select(m.CmPaquete).where(m.CmPaquete.estado == "activo").order_by(m.CmPaquete.orden, m.CmPaquete.id))],
-        "modulos": [{"clave": k, "nombre": v["nombre"], "descripcion": v.get("descripcion"),
-                     "precio_adicional": cm.txt(precios[f"modulo:{k}"].precio_mensual) if f"modulo:{k}" in precios else None}
-                    for k, v in modulos.MODULOS.items()],
+        "modulos": [{"clave": k, "nombre": v["nombre"], "descripcion": v.get("descripcion"), "nucleo": bool(v.get("nucleo")),
+                     "precio_adicional": None if v.get("nucleo") else
+                     (cm.txt(precios[f"modulo:{k}"].precio_mensual) if f"modulo:{k}" in precios else None),
+                     "precio_fijo": k in cm.SIEMPRE_PRECIO_PROPIO, "no_incluible_independiente": k in cm.NO_INCLUIBLE_INDEPENDIENTE}
+                    for k, v in modulos.MODULOS.items() if v.get("en_venta", True)],
+        "especialidad_despacho": cm.txt(precios[cm.ESPECIALIDAD_DESPACHO].precio_mensual) if cm.ESPECIALIDAD_DESPACHO in precios else None,
+        "fundador": {"hasta": cm.FUNDADOR_HASTA.isoformat(), "meses": cm.FUNDADOR_MESES, "vigente": cm.ahora().date() <= cm.FUNDADOR_HASTA},
         "usuario_extra": cm.txt(precios["usuario"].precio_mensual) if "usuario" in precios else None,
         "almacenamiento": {"precio": cm.txt(precios["almacenamiento"].precio_mensual), "gb": precios["almacenamiento"].unidad_gb}
         if "almacenamiento" in precios else None,

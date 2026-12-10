@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const LLAVE = "nomira_promo_precio";
 const DIAS_SIN_REPETIR = 7;
@@ -9,7 +10,7 @@ const pesos = (n: number) => "$" + n.toLocaleString("es-MX", { minimumFractionDi
 /** Ventana discreta «Nomira desde $X al mes» con el precio más bajo vigente (lo lee del catálogo público).
  *  Sale una sola vez cada 7 días, después de unos segundos o al bajar por la página; se cierra con «×» o Esc. */
 export default function PromoPrecio() {
-  const [datos, setDatos] = useState<{ desde: number; anual: number | null; pct: number; dias: number } | null>(null);
+  const [datos, setDatos] = useState<{ desde: number; anual: number | null; pct: number } | null>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     try {
@@ -22,7 +23,7 @@ export default function PromoPrecio() {
       const desde = Math.min(...c.paquetes.map((p: any) => Number(p.precio_mensual)));
       const pct = Number(c.descuento_anual_pct || 0);
       const anual = c.periodicidades?.some((p: any) => p.clave === "anual") && pct > 0 ? Math.round(desde * (1 - pct / 100) * 100) / 100 : null;
-      setDatos({ desde, anual, pct, dias: 3 });
+      setDatos({ desde, anual, pct });
     }).catch(() => {});
     return () => { vivo = false; };
   }, []);
@@ -54,10 +55,10 @@ export default function PromoPrecio() {
       <p className="relative text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Precios claros, sin sorpresas</p>
       <p id="promo-titulo" className="relative mt-1 font-marca text-3xl font-extrabold leading-tight">Nomira desde <span className="text-turquesa-brillante">{pesos(datos.desde)}</span><span className="text-base font-semibold text-white/70"> /mes + IVA</span></p>
       {datos.anual !== null && <p className="relative mt-1 text-sm text-white/80">o <b className="text-white">{pesos(datos.anual)} al mes</b> pagando anual ({datos.pct}% menos).</p>}
-      <p className="relative mt-2 text-sm text-white/70">Pruébelo {datos.dias} días gratis, sin tarjeta.</p>
+      <p className="relative mt-2 text-sm text-white/70">{FUNDADOR}</p>
       <div className="relative mt-4 flex flex-wrap gap-2">
-        <Link href="/precios" onClick={cerrar} className="btn-turquesa px-4 py-2 text-sm">Ver precios</Link>
-        <Link href="/login?registro=1" onClick={cerrar} className="rounded-xl border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">Probar gratis</Link>
+        <Link href={CONTRATAR} onClick={cerrar} className="btn-turquesa px-4 py-2 text-sm">{TEXTO_CONTRATAR}</Link>
+        <Link href={DEMO} onClick={cerrar} className="rounded-xl border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">{TEXTO_DEMO}</Link>
       </div>
     </div>
   );

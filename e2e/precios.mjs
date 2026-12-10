@@ -16,10 +16,11 @@ if (process.env.DEPURAR) p.on("request", (r) => r.url().includes("/api/precios")
 await p.goto(base + "/");
 await p.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Precios" }).click();
 await p.getByRole("heading", { name: /Arme su plan/ }).waitFor();
-await p.getByText("Marque al menos un módulo").waitFor();
-await p.getByRole("checkbox", { name: /Agenda/ }).check();
-await p.getByRole("checkbox", { name: /Connect/ }).check();
-await p.getByRole("checkbox", { name: /Prospectos|Leads/ }).first().check();
+await p.getByText("Incluido en todos los planes").waitFor();  // núcleo sin costo
+await p.getByRole("button", { name: /^Despacho/ }).click();
+await p.getByRole("checkbox", { name: /Finiquitos/ }).check();
+await p.getByRole("checkbox", { name: /AFORE/ }).check();
+await p.getByRole("checkbox", { name: /Pruebas del juicio/ }).check();  // tercera especialidad: +$299 en planes de despacho
 await p.getByRole("button", { name: "Agregar un usuario" }).click();
 await p.locator("[data-prueba=total]").waitFor();
 const t1 = await p.locator("[data-prueba=total]").innerText();
@@ -32,7 +33,7 @@ await p.getByRole("button", { name: "Aplicar" }).click();
 await p.getByText(/cupón no existe/).waitFor();
 ok(true, "un cupón inválido se rechaza");
 await p.getByLabel("Cupón").fill("");
-await p.getByRole("button", { name: "Comprar este plan" }).click();
+await p.getByRole("button", { name: "Contratar este plan" }).click();
 await p.getByLabel("Su nombre").fill("Lic. Ana Ejemplo");
 await p.getByLabel("Despacho o notaría").fill("Despacho Ejemplo Ficticio");
 await p.getByLabel("Correo electrónico").fill("ana@despacho-ejemplo.test");
@@ -49,7 +50,7 @@ await p.screenshot({ path: `${dir}/precios-03-propuesta.png`, fullPage: true });
 ok(true, "abre su propuesta para aceptarla y pagarla");
 const m = await b.newPage({ viewport: { width: 390, height: 844 } });
 await m.goto(base + "/precios");
-await m.getByRole("checkbox", { name: /Agenda/ }).check();
+await m.getByRole("checkbox", { name: /Contratos/ }).check();
 await m.locator("[data-prueba=total]").waitFor();
 await m.screenshot({ path: `${dir}/precios-04-celular.png`, fullPage: true });
 ok(errores.length === 0, "sin errores en consola " + (errores.length ? JSON.stringify(errores.slice(0, 3)) : ""));

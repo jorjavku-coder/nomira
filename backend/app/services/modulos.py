@@ -23,9 +23,9 @@ MODULOS = {
     "afore": {"nombre": "AFORE y pensiones", "descripcion": "Trámites de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
               "por_defecto": False},
     "leads": {"nombre": "Prospectos y consultas", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
-              "por_defecto": False},
+              "por_defecto": False, "nucleo": True},
     "agenda": {"nombre": "Asuntos, plazos y audiencias", "descripcion": "Plazos y audiencias con responsables, catálogo de plazos legales por materia (amparo, laboral, penal en horas, mercantil, fiscal y agrario), días hábiles por tribunal, avisos escalonados y vigilancia de estrados (TRIJAEM) y del calendario del PJEdomex. Que no se pase ningún término.",
-               "por_defecto": False},
+               "por_defecto": False, "nucleo": True},
     "escrituracion": {"nombre": "Escrituración para notarías", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
                       "por_defecto": False},
     "contratos": {"nombre": "Contratos y firma electrónica", "descripcion": "Redacte contratos de honorarios, iguala, cuota litis o confidencialidad desde plantillas, fírmelos y mándelos a su cliente para que firme desde el celular. PDF final con constancia de firma.",
@@ -36,10 +36,16 @@ MODULOS = {
     "rh": {"nombre": "Recursos humanos y cumplimiento laboral", "descripcion": "Cumplimiento laboral del despacho y de sus empresas cliente: expedientes, vacaciones, faltas, avisos con acuse y portal del empleado. Convierta la asesoría laboral en un servicio mensual.",
            "por_defecto": False},
     "connect": {"nombre": "Portal del cliente (Connect)", "descripcion": "Su cliente ve en qué etapa va su asunto desde el celular y le escribe por un solo canal: menos llamadas de «¿cómo va lo mío?» y más confianza.",
-                "por_defecto": False},
+                "por_defecto": False, "nucleo": True},
     "academia": {"nombre": "Academia: capacitación del equipo", "descripcion": "Capacite a pasantes y abogados con cursos breves, cuestionarios y constancias; sepa quién ya terminó.",
-                 "por_defecto": False},
+                 "por_defecto": False, "nucleo": True},
 }
+
+
+# Núcleo: incluido en todos los planes, sin costo y siempre contratado (el despacho aún puede desactivarlo).
+NUCLEO = [k for k, v in MODULOS.items() if v.get("nucleo")]
+# Especialidades: se cobran (incluidas en el plan o como adicionales).
+ESPECIALIDADES = [k for k, v in MODULOS.items() if not v.get("nucleo") and v.get("en_venta", True)]
 
 
 def en_venta() -> dict[str, dict]:
@@ -53,10 +59,11 @@ def estado(db: Session, organizacion_id: int) -> dict[str, dict]:
     res = {}
     for clave, info in MODULOS.items():
         f = filas.get(clave)
-        contratado = f.contratado if f else info["por_defecto"]
-        activo = (f.activo if f else info["por_defecto"]) and contratado
+        nucleo = bool(info.get("nucleo"))
+        contratado = True if nucleo else (f.contratado if f else info["por_defecto"])
+        activo = (f.activo if f else (nucleo or info["por_defecto"])) and contratado
         res[clave] = {"clave": clave, "nombre": info["nombre"], "descripcion": info["descripcion"],
-                      "contratado": contratado, "activo": activo}
+                      "contratado": contratado, "activo": activo, "nucleo": nucleo}
     return res
 
 
@@ -76,6 +83,8 @@ def fijar(db: Session, organizacion_id: int, modulo: str, *, contratado: bool | 
         f = m.OrganizacionModulo(organizacion_id=organizacion_id, modulo=modulo,
                                  contratado=actual[modulo]["contratado"], activo=actual[modulo]["activo"])
         db.add(f)
+    if contratado is not None and MODULOS[modulo].get("nucleo"):
+        contratado = True  # el núcleo va en todos los planes: no se «descontrata»
     if contratado is not None:
         f.contratado = contratado
         if not contratado:
