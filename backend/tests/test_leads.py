@@ -40,8 +40,9 @@ def _firmar(cuerpo: bytes) -> str:
 
 
 def test_modulo_independiente_y_protegido(org, plataforma):
-    assert org.c.get("/api/leads/bandeja", headers=org.h).status_code == 403  # no contratado
-    activar(plataforma, org, "leads")
+    org.c.patch("/api/organizacion/modulos/leads", headers=org.h, json={"activo": False})
+    assert org.c.get("/api/leads/bandeja", headers=org.h).status_code == 403  # núcleo apagado por el despacho
+    org.c.patch("/api/organizacion/modulos/leads", headers=org.h, json={"activo": True})
     # Funciona sin Nómina, Evidencia ni AFORE
     assert org.c.patch("/api/organizacion/modulos/nomina", headers=org.h, json={"activo": False}).status_code == 200
     p = alta(org)
@@ -49,7 +50,6 @@ def test_modulo_independiente_y_protegido(org, plataforma):
     assert org.c.get("/api/expedientes", headers=org.h).status_code == 403
     assert org.c.get("/api/afore/casos", headers=org.h).status_code == 403
     # el administrador puede desactivarlo sin perder datos
-    assert org.c.patch("/api/organizacion/modulos/leads", headers=org.h, json={"activo": False}).status_code == 409  # último módulo activo
     org.c.patch("/api/organizacion/modulos/nomina", headers=org.h, json={"activo": True})
     org.c.patch("/api/organizacion/modulos/leads", headers=org.h, json={"activo": False})
     assert org.c.get(f"/api/leads/prospectos/{p['id']}", headers=org.h).status_code == 403

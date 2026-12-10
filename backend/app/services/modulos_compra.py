@@ -1,6 +1,7 @@
 """Compra directa de módulos desde «Datos y módulos».
 
-- Durante la prueba gratuita, encender un módulo no cuesta: se prueba hasta que termine la prueba.
+- Durante una prueba en curso (ya no se ofrecen desde dic 2026; las que había terminan en su fecha), encender un módulo
+  no cuesta. El núcleo (agenda, leads, connect, academia) ya va incluido en todos los planes y no se vende aquí.
 - Fuera de la prueba, el administrador contrata con tarjeta en Stripe (suscripción mensual con cargo automático).
   El módulo se enciende SOLO cuando Stripe confirma el pago por webhook, por el importe exacto.
 - Si la suscripción se cancela (por el cliente o porque Stripe agotó los reintentos de cobro), el módulo se apaga.

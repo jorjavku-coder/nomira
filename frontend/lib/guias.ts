@@ -65,7 +65,7 @@ export const GUIAS: Guia[] = [
       ["¿El día de la notificación cuenta para el plazo?", "No. El plazo corre a partir del día hábil siguiente a aquel en que surte efectos la notificación."],
       ["¿Los sábados son hábiles?", "Por regla general no, ni en materia laboral ni en amparo; revise siempre la ley aplicable y el calendario del órgano."],
     ],
-    cta: { texto: "Probar Asuntos y plazos de Nomira", href: "/login?registro=1" },
+    cta: { texto: "Contratar Nomira (Asuntos y plazos incluido)", href: "/precios" },
   },
   {
     slug: "software-para-abogados-mexico",
@@ -83,9 +83,9 @@ export const GUIAS: Guia[] = [
         "Privacidad: que solo su despacho vea sus expedientes, con aviso de privacidad conforme a la ley de datos personales." ] },
       { h: "Cómo comparar precios", p: [
         "Hay dos modelos: cobro por usuario (cada abogado paga) y cobro por módulos (el despacho paga lo que usa). Para un abogado solo suelen parecerse; para despachos de 5 o más personas, cobrar por usuario se encarece rápido.",
-        "Revise también si hay prueba gratis sin tarjeta, descuento por pago anual y si los precios incluyen IVA." ] },
+        "Revise también si hay demo antes de contratar, descuento por pago anual y si los precios incluyen IVA." ] },
       { h: "Dónde encaja Nomira", p: [
-        "Nomira es un software mexicano por módulos: Asuntos y plazos, Finiquitos y liquidaciones, Pruebas del juicio, Portal del cliente, AFORE, Escrituración, Leads, Recursos humanos y Academia. Clientes y cobranza, el buscador de tesis y el asistente con IA vienen incluidos. Tiene prueba gratis de 3 días y precios publicados en nomirasoft.com/precios." ] },
+        "Nomira es un software mexicano con un núcleo incluido en todos los planes (Asuntos y plazos, Prospectos, Portal del cliente, Academia, Clientes y cobranza, tesis y asistente con IA) y especialidades que se suman: Finiquitos y nómina, AFORE, Pruebas del juicio, Contratos, Recursos humanos y Escrituración. Desde $249 al mes más IVA para el abogado independiente; precios publicados en nomirasoft.com/precios." ] },
     ],
     preguntas: [
       ["¿Cuánto cuesta un software para abogados en México?", "Depende del modelo: hay opciones desde unos cientos de pesos al mes por usuario. Nomira publica sus precios actualizados en nomirasoft.com/precios."],
@@ -115,6 +115,6 @@ export const GUIAS: Guia[] = [
       ["¿El cliente necesita crear una cuenta?", "No. Entra con un enlace seguro y un código que le llega a su correo."],
       ["¿El cliente ve todo el expediente?", "No. Solo lo que el abogado decide publicar; las notas internas nunca se muestran."],
     ],
-    cta: { texto: "Probar Connect gratis", href: "/login?registro=1" },
+    cta: { texto: "Contratar Nomira (Portal del cliente incluido)", href: "/precios" },
   },
 ];

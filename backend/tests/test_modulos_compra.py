@@ -1,4 +1,4 @@
-"""Compra directa de módulos: en prueba se encienden gratis; fuera de prueba, Stripe con cargo mensual y el módulo
+"""Compra directa de especialidades (el núcleo ya va incluido): en una prueba en curso se encienden gratis; fuera de prueba, Stripe con cargo mensual y el módulo
 se enciende solo con el pago confirmado por webhook (importe exacto). Cancelación definitiva apaga sin borrar."""
 import hashlib
 import hmac
@@ -38,11 +38,11 @@ def stripe_prueba(monkeypatch):
 def test_tienda_y_compra_con_webhook(org, cliente, stripe_prueba, db):
     t = org.c.get("/api/organizacion/modulos/tienda", headers=org.h).json()
     rh = next(x for x in t["modulos"] if x["clave"] == "rh")
-    assert rh["activo"] is False and rh["precio"] == "590.00" and rh["total"] == "684.40" and t["es_admin"] and not t["en_prueba"]
+    assert rh["activo"] is False and rh["precio"] == "249.00" and rh["total"] == "288.84" and t["es_admin"] and not t["en_prueba"]
     r = org.c.post("/api/organizacion/modulos/rh/contratar", headers=org.h, json={})
     assert r.status_code == 200 and r.json()["url"].startswith("https://checkout.stripe.test")
     kw = stripe_prueba[-1]
-    assert str(kw["total_mensual"]) == "684.40"
+    assert str(kw["total_mensual"]) == "288.84"
     assert kw["metadata"]["tipo"] == "modulo" and kw["metadata"]["modulo"] == "rh"
     assert not modulos.estado(db, org.org_id)["rh"]["activo"]  # aún no se enciende sin pago
     # importe distinto: no se aplica
@@ -51,7 +51,7 @@ def test_tienda_y_compra_con_webhook(org, cliente, stripe_prueba, db):
     db.expire_all()
     assert not modulos.estado(db, org.org_id)["rh"]["activo"]
     # pago correcto: se enciende
-    _evento(cliente, "checkout.session.completed", {"id": "cs_test_1", "payment_status": "paid", "amount_total": 68440, "currency": "mxn",
+    _evento(cliente, "checkout.session.completed", {"id": "cs_test_1", "payment_status": "paid", "amount_total": 28884, "currency": "mxn",
                                                     "subscription": "sub_1", "metadata": {"tipo": "modulo"}}, "evt_2")
     db.expire_all()
     assert modulos.estado(db, org.org_id)["rh"]["activo"]
@@ -68,13 +68,13 @@ def test_tienda_y_compra_con_webhook(org, cliente, stripe_prueba, db):
 
 
 def test_cancelar_desde_nomira(org, cliente, stripe_prueba, db):
-    org.c.post("/api/organizacion/modulos/agenda/contratar", headers=org.h, json={})
-    _evento(cliente, "checkout.session.completed", {"id": "cs_test_1", "payment_status": "paid", "amount_total": 103240, "currency": "mxn",
+    org.c.post("/api/organizacion/modulos/afore/contratar", headers=org.h, json={})
+    _evento(cliente, "checkout.session.completed", {"id": "cs_test_1", "payment_status": "paid", "amount_total": 23084, "currency": "mxn",
                                                     "subscription": "sub_9", "metadata": {"tipo": "modulo"}}, "evt_a")
-    r = org.c.post("/api/organizacion/modulos/agenda/cancelar", headers=org.h, json={})
+    r = org.c.post("/api/organizacion/modulos/afore/cancelar", headers=org.h, json={})
     assert r.status_code == 200 and stripe_prueba[-1] == {"cancelar": "sub_9"}
     db.expire_all()
-    assert db.query(m.MdSuscripcion).one().estado == "cancelando" and modulos.estado(db, org.org_id)["agenda"]["activo"]
+    assert db.query(m.MdSuscripcion).one().estado == "cancelando" and modulos.estado(db, org.org_id)["afore"]["activo"]
 
 
 def test_en_prueba_se_enciende_gratis(org, stripe_prueba, db):
@@ -82,10 +82,14 @@ def test_en_prueba_se_enciende_gratis(org, stripe_prueba, db):
     o.origen = "registro"
     db.add(m.PeriodoSuscripcion(organizacion_id=o.id, plan="prueba", inicio=date.today(), fin=date.today() + timedelta(days=1)))
     db.commit()
-    r = org.c.post("/api/organizacion/modulos/leads/contratar", headers=org.h, json={}).json()
+    r = org.c.post("/api/organizacion/modulos/evidencia/contratar", headers=org.h, json={}).json()
     assert r == {"activado": True, "en_prueba": True} and not stripe_prueba
     db.expire_all()
-    assert modulos.estado(db, org.org_id)["leads"]["activo"] and "leads" in db.get(m.Organizacion, org.org_id).modulos_prueba
+    assert modulos.estado(db, org.org_id)["evidencia"]["activo"] and "evidencia" in db.get(m.Organizacion, org.org_id).modulos_prueba
+    # el núcleo ya viene contratado: no se compra
+    t = org.c.get("/api/organizacion/modulos/tienda", headers=org.h).json()
+    leads = next(x for x in t["modulos"] if x["clave"] == "leads")
+    assert leads["contratado"] and leads["precio"] is None
 
 
 def test_solo_administrador(org, cliente, db):

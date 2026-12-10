@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { BotonInstalar } from "@/components/AppInstalable";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const PUNTOS = [
   ["📅", "Su agenda a la mano", "Plazos y audiencias del día con un toque."],
@@ -27,7 +28,7 @@ export default function Descargar() {
               <h1 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">Nomira en su celular</h1>
               <p className="mt-3 text-lg text-white/80">Instálela en segundos, sin tienda de aplicaciones y casi sin ocupar espacio. Se abre con su ícono, en pantalla completa y siempre en su versión más nueva.</p>
               <div className="mt-6 flex flex-wrap items-center gap-3"><BotonInstalar oscuro className="btn-turquesa px-6 py-3 text-base" />
-                <Link href="/login?registro=1" className="rounded-xl border border-white/25 px-5 py-3 font-semibold text-white transition hover:bg-white/10">Crear cuenta gratis</Link></div>
+                <Link href={CONTRATAR} className="rounded-xl border border-white/25 px-5 py-3 font-semibold text-white transition hover:bg-white/10">{TEXTO_CONTRATAR}</Link></div>
               <p className="mt-3 text-xs text-white/60">En iPhone se instala desde Safari. Necesita una cuenta de Nomira para entrar.</p>
             </div>
           </div>

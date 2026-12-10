@@ -38,8 +38,7 @@ def test_bienvenida_al_dar_de_alta(plataforma, buzon, db):
     for parte in (c["html"], c["texto"]):
         assert temporal in parte and "laura@mendez.test" in parte and "Despacho Méndez" in parte
         assert "https://nomirasoft.com/login" in parte
-    fin = (sus.hoy() + timedelta(days=sus.DIAS_PRUEBA - 1))
-    assert "prueba gratuita" in c["html"] and f"{fin.day} de" in c["html"]
+    assert "prueba gratuita" not in c["html"]  # desde dic 2026 el alta no trae prueba gratis
     assert 'src="https://nomirasoft.com/correo/logo.png"' in c["html"]
     # La bitácora no guarda el cuerpo (ni la contraseña)
     reg = db.query(m.CorreoEnviado).one()
@@ -92,7 +91,7 @@ def _venta(plataforma, cid, plan="mensual", hace=25):
 
 def test_recordatorio_7_dias_antes_una_sola_vez(plataforma, buzon, db):
     cid = _cliente(plataforma, plan=None, enviar_correo=False)["cliente"]["id"]
-    _venta(plataforma, cid, "mensual", hace=30)        # vence en ~0-1 días: dentro de la ventana
+    _venta(plataforma, cid, "mensual", hace=25)        # vence en 2-5 días (según el mes): dentro de la ventana
     plataforma.c.post(f"/api/plataforma/clientes/{cid}/usuarios", headers=plataforma.h,
                       json={"nombre": "Otro Admin", "email": "otro@mendez.test", "rol": "administrador"})
     plataforma.c.post(f"/api/plataforma/clientes/{cid}/usuarios", headers=plataforma.h,

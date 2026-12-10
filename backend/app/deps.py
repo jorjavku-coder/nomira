@@ -36,7 +36,7 @@ def usuario_actual(request: Request, cred: HTTPAuthorizationCredentials | None =
         p = estado_prueba(db, org)
         if p and p["bloqueada"]:
             raise HTTPException(402, {"codigo": "prueba_terminada",
-                                      "mensaje": "Su prueba gratuita terminó. Su información está guardada: contrate un plan para seguir usando Nomira."})
+                                      "mensaje": "Su cuenta no tiene un plan vigente. Su información está guardada: contrate un plan en nomirasoft.com/precios para usar Nomira."})
     return u
 
 

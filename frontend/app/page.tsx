@@ -7,10 +7,10 @@ export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const min = precioMinimo(await catalogo());
-  const desde = min ? ` Desde $${min.toLocaleString("es-MX")} al mes + IVA, prueba gratis de 3 días.` : " Prueba gratis de 3 días.";
+  const desde = min ? ` Desde $${min.toLocaleString("es-MX")} al mes + IVA, núcleo incluido en todos los planes.` : "";
   return {
     title: "Nomira — Software para despachos de abogados y notarías en México",
-    description: "Agenda con días hábiles, liquidaciones LFT, tesis del SJF, clientes y cobranza, portal para su cliente, AFORE y escrituración. Contrate solo los módulos que necesita." + desde,
+    description: "Agenda con días hábiles, liquidaciones LFT, tesis del SJF, clientes y cobranza, portal para su cliente, AFORE y escrituración. Contrate solo las especialidades que necesita." + desde,
     alternates: { canonical: "/" },
     openGraph: { title: "Nomira — Software para despachos de abogados en México", description: "Toda su práctica en un solo lugar." + desde,
       type: "website", locale: "es_MX", siteName: "Nomira", url: BASE },

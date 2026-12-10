@@ -1,4 +1,5 @@
-"""Periodos de venta de cada cliente: prueba gratuita de 3 días, mensual, semestral y anual.
+"""Periodos de venta de cada cliente: mensual, semestral y anual. La prueba de 3 días ya no se ofrece al público
+(dic 2026); Soporte Nomira puede asignarla a mano a un prospecto especial.
 
 Fechas inclusivas: un plan mensual que inicia el 17 de noviembre cubre hasta el 16 de diciembre.
 El estado se calcula siempre a partir del historial; no se guarda (no puede desincronizarse).
@@ -13,7 +14,7 @@ from .. import models as m
 from ..config import ajustes
 
 PLANES = {  # clave: (nombre, meses; None = días fijos)
-    "prueba": ("Prueba gratuita (3 días)", None),
+    "prueba": ("Prueba asignada por Nomira (3 días)", None),
     "mensual": ("Mensual", 1),
     "semestral": ("Semestral", 6),
     "anual": ("Anual", 12),

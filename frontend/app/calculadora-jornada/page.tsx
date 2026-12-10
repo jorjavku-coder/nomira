@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DIVISOR_SALARIO } from "@/components/liquidaciones";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const PERIODOS = [["diario", "al día"], ["semanal", "a la semana"], ["quincenal", "a la quincena"], ["mensual", "al mes"]];
@@ -48,7 +49,7 @@ export default function CalculadoraJornada() {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <Link href="/prueba" className="btn-turquesa">Probar Nomira gratis</Link>
+          <Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 print:py-2">
@@ -103,7 +104,7 @@ export default function CalculadoraJornada() {
               <div className="tarjeta bg-marino p-5 text-sm text-white print:hidden">
                 <p className="font-semibold">¿Es abogado o despacho?</p>
                 <p className="mt-1 text-white/80">Con Nomira calcula liquidaciones con la jornada de cada año, lleva los plazos de sus juicios y recibe cada mañana lo que publica el DOF en sus materias.</p>
-                <div className="mt-3 flex flex-wrap gap-2"><Link href="/prueba" className="btn-turquesa">Probar Nomira gratis</Link>
+                <div className="mt-3 flex flex-wrap gap-2"><Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link>
                   <Link href="/novedades-legales" className="rounded-full border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Ver reformas 2027</Link>
                   <button type="button" onClick={() => window.print()} className="rounded-full border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Imprimir</button></div>
               </div>

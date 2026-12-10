@@ -246,7 +246,7 @@ class ClienteNuevo(BaseModel):
     organizacion: str = Field(min_length=2, max_length=200)
     admin_nombre: str = Field(min_length=2, max_length=200)
     admin_email: str = Field(max_length=254)
-    plan: str | None = "prueba"  # periodo inicial desde hoy; None = sin plan por ahora
+    plan: str | None = None  # periodo inicial desde hoy; None = sin plan por ahora («prueba» solo a mano, ya no se ofrece)
     enviar_correo: bool = True  # correo de bienvenida con su acceso
     modulos: list[str] | None = None  # contratados al dar de alta; None = solo Nómina y prestaciones
 

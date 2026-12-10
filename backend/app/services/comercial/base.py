@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from ... import models as m
 from ...config import ajustes
 from ..afore.cifrado import cifrar, descifrar
-from ..modulos import MODULOS
+from ..modulos import MODULOS, NUCLEO
 
 CENT = Decimal("0.01")
 ESTADOS = {"borrador": "Borrador", "revision": "Lista para revisión", "enviada": "Enviada", "vista": "Vista por el cliente",
@@ -47,27 +47,58 @@ EVENTOS = {
 }
 
 # Valores INICIALES (editables desde el panel); se crean solo si el catálogo está vacío.
+# Precios de lanzamiento (dic 2026). Una base existente se actualiza con la migración 0053.
 PAQUETES_INICIALES = [
-    {"clave": "basico", "nombre": "Básico", "precio_mensual": "1790", "modulos_incluidos": 1, "usuarios": 5, "almacenamiento_gb": 10, "orden": 1},
-    {"clave": "medio", "nombre": "Medio", "precio_mensual": "3490", "modulos_incluidos": 3, "usuarios": 15, "almacenamiento_gb": 30, "orden": 2},
-    {"clave": "premium", "nombre": "Premium", "precio_mensual": "5990", "modulos_incluidos": 5, "usuarios": 30, "almacenamiento_gb": 75, "orden": 3},
+    {"clave": "independiente", "nombre": "Independiente", "precio_mensual": "249", "modulos_incluidos": 1, "usuarios": 1,
+     "almacenamiento_gb": 5, "orden": 1, "segmento": "independiente", "modulos_fijos": None},
+    {"clave": "independiente_pensiones", "nombre": "Independiente Pensiones", "precio_mensual": "349", "modulos_incluidos": 2,
+     "usuarios": 1, "almacenamiento_gb": 5, "orden": 2, "segmento": "independiente", "modulos_fijos": ["afore", "nomina"]},
+    {"clave": "independiente_laboral", "nombre": "Independiente Laboral", "precio_mensual": "349", "modulos_incluidos": 2,
+     "usuarios": 1, "almacenamiento_gb": 5, "orden": 3, "segmento": "independiente", "modulos_fijos": ["nomina", "evidencia"]},
+    {"clave": "independiente_completo", "nombre": "Independiente Completo", "precio_mensual": "499", "modulos_incluidos": 5,
+     "usuarios": 1, "almacenamiento_gb": 10, "orden": 4, "segmento": "independiente",
+     "modulos_fijos": ["nomina", "afore", "evidencia", "contratos", "rh"]},
+    {"clave": "despacho", "nombre": "Despacho", "precio_mensual": "990", "modulos_incluidos": 2, "usuarios": 5, "almacenamiento_gb": 15,
+     "orden": 5, "segmento": "despacho", "modulos_fijos": None},
+    {"clave": "medio", "nombre": "Medio", "precio_mensual": "2190", "modulos_incluidos": 3, "usuarios": 12, "almacenamiento_gb": 30,
+     "orden": 6, "segmento": "despacho", "modulos_fijos": None},
+    {"clave": "premium", "nombre": "Premium", "precio_mensual": "3690", "modulos_incluidos": 5, "usuarios": 20, "almacenamiento_gb": 50,
+     "orden": 7, "segmento": "despacho", "modulos_fijos": None},
 ]
+ESPECIALIDAD_DESPACHO = "especialidad_despacho"
+# Los módulos del núcleo (agenda, leads, connect, academia) no tienen precio: van en todos los planes.
 PRECIOS_INICIALES = [
-    {"clave": "modulo:nomina", "nombre": "Finiquitos, liquidaciones y nómina", "precio_mensual": "950"},
+    {"clave": "modulo:nomina", "nombre": "Finiquitos, liquidaciones y nómina", "precio_mensual": "199"},
     {"clave": "modulo:psicometria", "nombre": "Pruebas psicométricas", "precio_mensual": "390", "activo": False},  # retirado de la venta (nov 2026)
-    {"clave": "modulo:rh", "nombre": "Recursos humanos y cumplimiento laboral", "precio_mensual": "590"},
-    {"clave": "modulo:evidencia", "nombre": "Pruebas del juicio (Evidencia)", "precio_mensual": "950"},
-    {"clave": "modulo:afore", "nombre": "AFORE y pensiones", "precio_mensual": "1190"},
-    {"clave": "modulo:leads", "nombre": "Prospectos y consultas", "precio_mensual": "690"},
-    {"clave": "modulo:academia", "nombre": "Academia: capacitación del equipo", "precio_mensual": "590"},
-    {"clave": "modulo:agenda", "nombre": "Asuntos, plazos y audiencias", "precio_mensual": "890"},
-    {"clave": "modulo:escrituracion", "nombre": "Escrituración para notarías", "precio_mensual": "1490"},
-    {"clave": "modulo:contratos", "nombre": "Contratos y firma electrónica", "precio_mensual": "690"},
-    {"clave": "modulo:connect", "nombre": "Portal del cliente (Connect)", "precio_mensual": "790"},
-    {"clave": "usuario", "nombre": "Usuario interno adicional", "precio_mensual": "119"},
+    {"clave": "modulo:rh", "nombre": "Recursos humanos y cumplimiento laboral", "precio_mensual": "249"},
+    {"clave": "modulo:evidencia", "nombre": "Pruebas del juicio (Evidencia)", "precio_mensual": "199"},
+    {"clave": "modulo:afore", "nombre": "AFORE y pensiones", "precio_mensual": "199"},
+    {"clave": "modulo:escrituracion", "nombre": "Escrituración para notarías", "precio_mensual": "490"},
+    {"clave": "modulo:contratos", "nombre": "Contratos y firma electrónica", "precio_mensual": "149"},
+    {"clave": "especialidad_despacho", "nombre": "Especialidad adicional en planes de despacho (excepto escrituración)",
+     "precio_mensual": "299"},
+    {"clave": "usuario", "nombre": "Usuario interno adicional", "precio_mensual": "99"},
     {"clave": "almacenamiento", "nombre": "Almacenamiento adicional (bloque)", "precio_mensual": "299", "unidad_gb": 25},
     {"clave": "curso_adicional", "nombre": "Curso propio adicional (Academia)", "precio_mensual": "99"},
 ]
+SIEMPRE_PRECIO_PROPIO = ("escrituracion",)  # cuesta lo mismo como adicional en cualquier plan
+NO_INCLUIBLE_INDEPENDIENTE = ("escrituracion",)  # los planes independientes no la traen como especialidad incluida
+
+# Precio de fundador: lo contratado hasta esta fecha conserva su precio 12 meses.
+FUNDADOR_HASTA = date(2027, 3, 31)
+FUNDADOR_MESES = 12
+
+
+def precio_fundador_hasta(contratado_en: datetime, inicio: date) -> date | None:
+    """Contratado (pagado) hasta el 31 de marzo de 2027, hora de la Ciudad de México: conserva el precio 12 meses
+    desde el inicio del servicio. Después de esa fecha no aplica."""
+    from zoneinfo import ZoneInfo
+    if contratado_en.astimezone(ZoneInfo("America/Mexico_City")).date() > FUNDADOR_HASTA:
+        return None
+    try:
+        return inicio.replace(year=inicio.year + 1) - timedelta(days=1)
+    except ValueError:  # 29 de febrero
+        return inicio.replace(year=inicio.year + 1, day=28)
 
 
 def ahora() -> datetime:
@@ -193,13 +224,23 @@ def calcular(db: Session, e: dict) -> dict:
     for x in modulos:
         if x not in MODULOS:
             raise HTTPException(422, "Módulo desconocido.")
-    if not modulos:
-        raise HTTPException(422, "Elija al menos un módulo.")
-    incluidos = [x for x in dict.fromkeys(e.get("incluidos") or []) if x in modulos]
-    if not e.get("incluidos"):
-        incluidos = modulos[: paq.modulos_incluidos]
-    if len(incluidos) > paq.modulos_incluidos:
-        raise HTTPException(422, f"El paquete {paq.nombre} incluye {paq.modulos_incluidos} módulo(s); los demás se cobran como adicionales.")
+    modulos = [x for x in modulos if x not in NUCLEO]  # el núcleo va siempre y no se cobra
+    fijos = [x for x in (paq.modulos_fijos or []) if x in MODULOS]
+    faltan = [MODULOS[x]["nombre"] for x in fijos if x not in modulos]
+    if faltan:
+        raise HTTPException(422, f"El plan {paq.nombre} incluye {', '.join(MODULOS[x]['nombre'] for x in fijos)}; no se pueden quitar.")
+    independiente = paq.segmento == "independiente"
+    a_elegir = max(paq.modulos_incluidos - len(fijos), 0)
+    if e.get("incluidos"):
+        elegidos = [x for x in dict.fromkeys(e["incluidos"]) if x in modulos and x not in fijos]
+        if independiente and any(x in NO_INCLUIBLE_INDEPENDIENTE for x in elegidos):
+            raise HTTPException(422, f"El plan {paq.nombre} no incluye Escrituración; se cobra como adicional.")
+        if len(elegidos) > a_elegir:
+            raise HTTPException(422, f"El paquete {paq.nombre} incluye {paq.modulos_incluidos} especialidad(es); las demás se cobran como adicionales.")
+    else:
+        candidatos = [x for x in modulos if x not in fijos and not (independiente and x in NO_INCLUIBLE_INDEPENDIENTE)]
+        elegidos = candidatos[:a_elegir]
+    incluidos = fijos + elegidos
     per = e.get("periodicidad") or "mensual"
     if per not in periodicidades_habilitadas(c):
         raise HTTPException(422, "Periodicidad no habilitada.")
@@ -209,18 +250,24 @@ def calcular(db: Session, e: dict) -> dict:
 
     lineas, mod_detalle = [], []
     mensual = paq.precio_mensual
-    lineas.append({"concepto": f"Paquete {paq.nombre}", "detalle": f"{paq.modulos_incluidos} módulo(s), {paq.usuarios} usuarios internos, {paq.almacenamiento_gb} GB",
+    lineas.append({"concepto": f"Paquete {paq.nombre}", "detalle": f"{paq.modulos_incluidos} especialidad(es), {paq.usuarios} usuario(s) interno(s), {paq.almacenamiento_gb} GB; núcleo incluido",
                    "cantidad": 1, "unitario": txt(paq.precio_mensual), "tipo": "recurrente"})
     for x in modulos:
         inc = x in incluidos
         p = precios.get(f"modulo:{x}")
+        if not inc and not independiente and x not in SIEMPRE_PRECIO_PROPIO and precios.get(ESPECIALIDAD_DESPACHO) \
+                and precios[ESPECIALIDAD_DESPACHO].activo:
+            p = precios[ESPECIALIDAD_DESPACHO]  # en planes de despacho cada especialidad adicional cuesta lo mismo
         if not inc and (not p or not p.activo):
             raise HTTPException(422, f"{MODULOS[x]['nombre']} no tiene precio de módulo adicional activo.")
-        mod_detalle.append({"clave": x, "nombre": MODULOS[x]["nombre"], "incluido": inc, "unitario": None if inc else txt(p.precio_mensual)})
+        mod_detalle.append({"clave": x, "nombre": MODULOS[x]["nombre"], "incluido": inc, "fijo": x in fijos,
+                            "unitario": None if inc else txt(p.precio_mensual)})
         if not inc:
             mensual += p.precio_mensual
             lineas.append({"concepto": f"Módulo adicional: {MODULOS[x]['nombre']}", "detalle": None, "cantidad": 1,
                            "unitario": txt(p.precio_mensual), "tipo": "recurrente"})
+    for x in NUCLEO:  # visibles en la cotización como «Incluido», nunca se cobran ni cuentan
+        mod_detalle.append({"clave": x, "nombre": MODULOS[x]["nombre"], "incluido": True, "nucleo": True, "unitario": None})
     cursos_extra = _entero(e.get("cursos_extra"), "Cursos propios adicionales", 500)
     gb_bloque = 0
     for clave, n, etiqueta in (("usuario", usuarios_extra, "Usuarios internos adicionales"), ("almacenamiento", bloques, "Almacenamiento adicional"),
@@ -293,7 +340,7 @@ def calcular(db: Session, e: dict) -> dict:
     asuntos = (total_gb * 1024) // c.mb_promedio_por_asunto if c.mb_promedio_por_asunto else None
     calc = {
         "paquete": {"id": paq.id, "clave": paq.clave, "nombre": paq.nombre, "precio_mensual": txt(paq.precio_mensual),
-                    "modulos_incluidos": paq.modulos_incluidos, "usuarios": paq.usuarios, "almacenamiento_gb": paq.almacenamiento_gb},
+                    "modulos_incluidos": paq.modulos_incluidos, "modulos_fijos": fijos, "segmento": paq.segmento, "usuarios": paq.usuarios, "almacenamiento_gb": paq.almacenamiento_gb},
         "periodicidad": {"clave": per, "nombre": nombre_per, "meses": meses},
         "modulos": mod_detalle,
         "usuarios": {"incluidos": paq.usuarios, "adicionales": usuarios_extra, "total": paq.usuarios + usuarios_extra},

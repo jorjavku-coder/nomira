@@ -60,7 +60,7 @@ def _admins(db: Session) -> dict[int, str]:
 def paquete_dict(p: m.CmPaquete) -> dict:
     return {"id": p.id, "clave": p.clave, "nombre": p.nombre, "descripcion": p.descripcion, "precio_mensual": _txt(p.precio_mensual),
             "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb, "ciclo": p.ciclo,
-            "iva_pct": _txt(p.iva_pct), "estado": p.estado, "orden": p.orden}
+            "iva_pct": _txt(p.iva_pct), "estado": p.estado, "orden": p.orden, "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or []}
 
 
 def precio_dict(p: m.CmPrecio) -> dict:
@@ -190,6 +190,24 @@ class PaqueteIn(BaseModel):
     ciclo: str = "mensual"
     iva_pct: Decimal | None = Field(None, ge=0, le=30)
     orden: int = 0
+    segmento: str | None = Field(None, pattern="^(independiente|despacho)$")  # vacío = sin cambio (al crear: despacho)
+    modulos_fijos: list[str] | None = Field(None, max_length=10)  # vacío = sin cambio; [] = ninguno
+
+
+def _paquete_datos(d: PaqueteIn, p: m.CmPaquete | None) -> dict:
+    datos = {**d.model_dump(), "nombre": d.nombre.strip()}
+    if datos["segmento"] is None:
+        datos["segmento"] = p.segmento if p else "despacho"
+    if datos["modulos_fijos"] is None:
+        datos["modulos_fijos"] = p.modulos_fijos if p else None
+    else:
+        fijos = list(dict.fromkeys(datos["modulos_fijos"]))
+        if any(x not in modulos.ESPECIALIDADES for x in fijos):
+            raise HTTPException(422, "Las especialidades fijas deben ser módulos con costo.")
+        if len(fijos) > d.modulos_incluidos:
+            raise HTTPException(422, "Hay más especialidades fijas que especialidades incluidas.")
+        datos["modulos_fijos"] = fijos or None
+    return datos
 
 
 def _historial(db: Session, entidad: str, eid: int, a: m.AdminPlataforma, antes: dict, despues: dict) -> list[str]:
@@ -213,7 +231,7 @@ def crear_paquete(d: PaqueteIn, request: Request, a: m.AdminPlataforma = Depends
     while db.scalar(select(m.CmPaquete.id).where(m.CmPaquete.clave == clave)):
         n += 1
         clave = f"{base}-{n}"
-    p = m.CmPaquete(clave=clave, **{**d.model_dump(), "nombre": d.nombre.strip()}, estado="inactivo")
+    p = m.CmPaquete(clave=clave, **_paquete_datos(d, None), estado="inactivo")
     db.add(p)
     db.flush()
     _historial(db, "paquete", p.id, a, {}, {"precio_mensual": p.precio_mensual})
@@ -231,7 +249,7 @@ def editar_paquete(pid: int, d: PaqueteIn, request: Request, a: m.AdminPlataform
         raise HTTPException(409, "El paquete está archivado; reactívelo para editarlo.")
     if d.ciclo not in cm.PERIODICIDADES:
         raise HTTPException(422, "Ciclo inválido.")
-    datos = {**d.model_dump(), "nombre": d.nombre.strip()}
+    datos = _paquete_datos(d, p)
     antes = {k: getattr(p, k) for k in datos}
     for k, v in datos.items():
         setattr(p, k, v)
@@ -375,6 +393,7 @@ def asignacion_dict(x: m.CmAsignacion, orgs: dict) -> dict:
     return {"id": x.id, "organizacion_id": x.organizacion_id, "organizacion": orgs.get(x.organizacion_id), "cotizacion_id": x.cotizacion_id,
             "paquete": x.paquete, "modulos": x.modulos, "usuarios": x.usuarios, "almacenamiento_gb": x.almacenamiento_gb,
             "periodicidad": x.periodicidad, "monto": _txt(x.monto), "inicio": x.inicio.isoformat(), "renovacion": x.renovacion.isoformat(),
+            "precio_garantizado_hasta": x.precio_garantizado_hasta.isoformat() if x.precio_garantizado_hasta else None,
             "estado": x.estado, "origen": x.origen, "motivo": x.motivo}
 
 
@@ -875,7 +894,8 @@ def convertir(cid: int, d: ConvertirIn, request: Request, a: m.AdminPlataforma =
                           usuarios=calc["usuarios"]["total"], almacenamiento_gb=calc["almacenamiento"]["total_gb"],
                           periodicidad=calc["periodicidad"]["clave"], monto=v.total, inicio=inicio, renovacion=fin + timedelta(days=1),
                           estado="activa", origen="promocional" if d.promocional else "pago",
-                          motivo=d.motivo.strip() if d.promocional else None, creado_por_id=a.id)
+                          motivo=d.motivo.strip() if d.promocional else None, creado_por_id=a.id,
+                          precio_garantizado_hasta=cm.precio_fundador_hasta(c.pagada_en or cm.ahora(), inicio))
     db.add(asig)
     c.convertida_en, c.organizacion_id, c.actualizado_en = cm.ahora(), org.id, cm.ahora()
     cm.evento(db, c, "convertida", admin=a, detalle={"organizacion": org.nombre, "promocional": d.promocional, "modulos": mods})

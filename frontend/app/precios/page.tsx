@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
+import { DEMO, FUNDADOR, TEXTO_DEMO } from "@/lib/cta";
 
 const entero = (v: string) => mxn(v).replace(/\.00$/, "");
 async function pedir(ruta: string, cuerpo?: unknown) {
@@ -26,33 +27,77 @@ export default function Precios() {
   const [error, setError] = useState("");
   const [errorCupon, setErrorCupon] = useState("");
   const [pagar, setPagar] = useState<string | null>(null);
+  const [vienePrueba, setVienePrueba] = useState(false);
   useEffect(() => {
+    setVienePrueba(new URLSearchParams(window.location.search).get("desde") === "prueba");
     pedir("").then((c) => {
-      c.paquetes.sort((a: any, b: any) => Number(a.precio_mensual) - Number(b.precio_mensual));  // del más barato al más completo
-      setCat(c); setPaq(c.paquetes[0]?.id ?? null); setPer(c.periodicidades[0]?.clave || "mensual"); })
+      c.paquetes.sort((a: any, b: any) => (a.segmento === b.segmento ? 0 : a.segmento === "independiente" ? -1 : 1));  // primero los independientes, en el orden del catálogo
+      setCat(c);
+      const inicial = c.paquetes.find((p: any) => p.clave === "independiente_pensiones") || c.paquetes[0];
+      setPaq(inicial?.id ?? null); setMods(inicial?.modulos_fijos || []); setPer(c.periodicidades[0]?.clave || "mensual"); })
       .catch((e) => { if (e.status === 404) setOculto(true); else setError(e.message); });
   }, []);
   const paquete = cat?.paquetes.find((p: any) => p.id === paq);
+  const fijos: string[] = paquete?.modulos_fijos || [];
+  const independiente = paquete?.segmento === "independiente";
   const pctAnual = Number(cat?.descuento_anual_pct || 0);
   const factor = per === "anual" && pctAnual > 0 ? 1 - pctAnual / 100 : 1;
   const entrada = useMemo(() => ({ paquete_id: paq, modulos: mods, periodicidad: per, usuarios_extra: usuarios, cupon: cuponAplicado || null }), [paq, mods, per, usuarios, cuponAplicado]);
   useEffect(() => {
-    if (!paq || !mods.length) { setCalc(null); return; }
+    if (!paq) { setCalc(null); return; }
     const t = setTimeout(() => pedir("/calcular", entrada).then((r) => { setCalc(r); setError(""); }).catch((e) => {
       if (cuponAplicado) { setErrorCupon(e.message); setCuponAplicado(""); } else { setCalc(null); setError(e.message); }
     }), 250);
     return () => clearTimeout(t);
-  }, [entrada, paq, mods.length, cuponAplicado]);
-  const alternar = (k: string) => setMods(mods.includes(k) ? mods.filter((x) => x !== k) : [...mods, k]);
-  const incluidos = paquete ? mods.slice(0, paquete.modulos_incluidos) : [];
+  }, [entrada, paq, cuponAplicado]);
+  const elegirPaquete = (p: any) => {
+    const antes: string[] = paquete?.modulos_fijos || [];
+    setPaq(p.id);
+    setMods([...new Set([...(p.modulos_fijos || []), ...mods.filter((x) => !antes.includes(x))])]);
+  };
+  const alternar = (k: string) => { if (!fijos.includes(k)) setMods(mods.includes(k) ? mods.filter((x) => x !== k) : [...mods, k]); };
+  const aElegir = paquete ? Math.max(paquete.modulos_incluidos - fijos.length, 0) : 0;
+  const elegibles = mods.filter((x) => !fijos.includes(x) && !(independiente && cat?.modulos.find((m: any) => m.clave === x)?.no_incluible_independiente));
+  const incluidos = [...fijos, ...elegibles.slice(0, aElegir)];
+  const especialidades = (cat?.modulos || []).filter((x: any) => !x.nucleo && x.precio_adicional);
+  const nucleo = (cat?.modulos || []).filter((x: any) => x.nucleo);
+  const precioAdicional = (x: any) => (!independiente && !x.precio_fijo && cat?.especialidad_despacho ? cat.especialidad_despacho : x.precio_adicional);
+  const textoEspecialidades = (p: any) => (p.modulos_fijos?.length
+    ? `Incluye ${p.modulos_fijos.map((k: string) => cat.modulos.find((m: any) => m.clave === k)?.nombre?.split(/[,(]/)[0].trim()).join(", ")}`
+    : `${p.modulos_incluidos} ${p.modulos_incluidos === 1 ? "especialidad" : "especialidades"} a elegir${p.segmento === "independiente" ? " (no escrituración)" : ""}`);
+  const tarjeta = (p: any) => {
+    const recomendado = p.clave === "independiente_pensiones";
+    return (
+      <button key={p.id} onClick={() => elegirPaquete(p)} aria-pressed={paq === p.id}
+        className={`tarjeta relative p-5 text-left transition ${paq === p.id ? "ring-2 ring-turquesa" : "hover:-translate-y-0.5"} ${recomendado ? "border-turquesa" : ""}`}>
+        {recomendado && <span className="absolute -top-2.5 left-4 rounded-full bg-turquesa px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Recomendado</span>}
+        <p className="font-bold text-marino">{p.nombre}</p>
+        <p className="mt-1">{factor < 1 && <span className="mr-1.5 text-base text-slate-400 line-through">{entero(p.precio_mensual)}</span>}
+          <span className="font-marca text-3xl font-extrabold text-marino">{mxn((Number(p.precio_mensual) * factor).toFixed(2)).replace(/\.00$/, "")}</span><span className="text-sm text-slate-500"> /mes + IVA</span></p>
+        {factor < 1 && <p className="text-xs font-semibold text-emerald-700">pagando anual</p>}
+        <ul className="mt-3 space-y-1 text-sm text-slate-600">
+          <li>✓ {textoEspecialidades(p)}</li>
+          <li>✓ {p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"} · {p.almacenamiento_gb} GB</li>
+          <li>✓ Núcleo incluido</li></ul>
+        {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
+      </button>);
+  };
 
   if (oculto) return <Marco><div className="tarjeta mx-auto max-w-xl p-10 text-center"><h1 className="font-marca text-3xl font-extrabold text-marino">Cotice su plan</h1>
-    <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href="/#informes" className="btn-turquesa mt-5 inline-block">Solicitar cotización</Link></div></Marco>;
+    <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href={DEMO} className="btn-turquesa mt-5 inline-block">{TEXTO_DEMO}</Link></div></Marco>;
+  const indep = cat?.paquetes.filter((p: any) => p.segmento === "independiente") || [];
+  const desp = cat?.paquetes.filter((p: any) => p.segmento !== "independiente") || [];
   return (
     <Marco>
-      <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos</p>
+      {vienePrueba && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        La prueba gratis ya no está disponible. Elija su plan aquí o <Link href={DEMO} className="font-semibold underline">agende una demo de 15 minutos</Link>.</p>}
+      <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos, más IVA</p>
       <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Arme su plan y reciba su cotización al instante</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">Elija un paquete y los módulos que usará. Verá el total con IVA y, al terminar, le llega su cotización formal para aceptarla y pagarla en línea.</p>
+      <p className="mt-2 max-w-3xl text-slate-600">Todos los planes traen el núcleo incluido. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
+      <div className="mt-4 flex flex-wrap gap-3 text-sm">
+        {cat?.fundador?.vigente !== false && <p className="rounded-xl bg-turquesa-50 px-4 py-2 font-semibold text-marino">🚀 {FUNDADOR}</p>}
+        <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">Menos que MiDespacho ($399 por usuario)</p>
+      </div>
       {!cat && !error && <p className="mt-8 text-sm text-slate-500">Cargando precios…</p>}
       {cat && <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
@@ -62,35 +107,34 @@ export default function Precios() {
               {p.clave === "anual" && pctAnual > 0 && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${per === p.clave ? "bg-turquesa text-white" : "bg-emerald-100 text-emerald-800"}`}>−{pctAnual}%</span>}</button>)}</div>}
           {per === "anual" && pctAnual > 0 && <p className="-mt-3 text-sm font-semibold text-emerald-700">Pagando el año por adelantado ahorra {pctAnual}% en su suscripción.</p>}
 
-          <section aria-labelledby="t-paq"><h2 id="t-paq" className="text-lg font-bold text-marino">1. Elija su paquete</h2>
-            <div className={`mt-3 grid gap-3 sm:grid-cols-2 ${cat.paquetes.length === 3 ? "xl:grid-cols-3" : ""}`}>{cat.paquetes.map((p: any) => (
-              <button key={p.id} onClick={() => setPaq(p.id)} aria-pressed={paq === p.id}
-                className={`tarjeta relative p-5 text-left transition ${paq === p.id ? "ring-2 ring-turquesa" : "hover:-translate-y-0.5"}`}>
-                <p className="font-bold text-marino">{p.nombre}</p>
-                <p className="mt-1">{factor < 1 && <span className="mr-1.5 text-base text-slate-400 line-through">{entero(p.precio_mensual)}</span>}
-                  <span className="font-marca text-3xl font-extrabold text-marino">{mxn((Number(p.precio_mensual) * factor).toFixed(2)).replace(/\.00$/, "")}</span><span className="text-sm text-slate-500"> /mes + IVA</span></p>
-                {factor < 1 && <p className="text-xs font-semibold text-emerald-700">pagando anual</p>}
-                <ul className="mt-3 space-y-1 text-sm text-slate-600">
-                  <li>✓ {p.modulos_incluidos} {p.modulos_incluidos === 1 ? "módulo incluido" : "módulos incluidos"}</li>
-                  <li>✓ {p.usuarios} usuarios</li><li>✓ {p.almacenamiento_gb} GB de almacenamiento</li>
-                  <li>✓ Clientes y cobranza, tesis, asistente IA y Club Nomira</li></ul>
-                {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
-              </button>))}</div></section>
+          <section aria-labelledby="t-paq"><h2 id="t-paq" className="text-lg font-bold text-marino">1. Elija su plan</h2>
+            {indep.length > 0 && <><p className="mt-3 text-sm font-semibold text-slate-600">Para el abogado independiente (1 usuario)</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">{indep.map(tarjeta)}</div></>}
+            {desp.length > 0 && <><p className="mt-5 text-sm font-semibold text-slate-600">Para despachos</p>
+              <div className={`mt-2 grid gap-3 sm:grid-cols-2 ${desp.length === 3 ? "xl:grid-cols-3" : ""}`}>{desp.map(tarjeta)}</div></>}</section>
 
-          <section aria-labelledby="t-mods"><h2 id="t-mods" className="text-lg font-bold text-marino">2. Elija sus módulos</h2>
-            {paquete && <p className="text-sm text-slate-500">Los primeros {paquete.modulos_incluidos} que marque van incluidos; los demás se suman a su mensualidad.</p>}
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">{cat.modulos.filter((x: any) => x.precio_adicional).map((x: any) => {
-              const sel = mods.includes(x.clave), inc = incluidos.includes(x.clave);
-              return <label key={x.clave} className={`tarjeta flex cursor-pointer items-start gap-3 p-4 transition ${sel ? "ring-2 ring-turquesa" : ""}`}>
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-turquesa" checked={sel} onChange={() => alternar(x.clave)} />
+          {nucleo.length > 0 && <section aria-labelledby="t-nucleo" className="tarjeta p-5">
+            <h2 id="t-nucleo" className="font-bold text-marino">Incluido en todos los planes</h2>
+            <ul className="mt-2 grid gap-1.5 text-sm text-slate-700 sm:grid-cols-2">
+              {nucleo.map((x: any) => <li key={x.clave}>✓ {x.nombre}</li>)}
+              <li>✓ Expedientes, clientes y cobranza</li><li>✓ Tesis, asistente IA y Club Nomira</li></ul></section>}
+
+          <section aria-labelledby="t-mods"><h2 id="t-mods" className="text-lg font-bold text-marino">2. Sus especialidades</h2>
+            {paquete && <p className="text-sm text-slate-500">{fijos.length ? `Su plan ya trae ${fijos.length === 1 ? "esta especialidad" : "estas especialidades"}; puede sumar otras.`
+              : `Las primeras ${aElegir} que marque van incluidas${independiente ? " (escrituración se cobra aparte)" : ""}; las demás se suman a su mensualidad.`}</p>}
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">{especialidades.map((x: any) => {
+              const sel = mods.includes(x.clave), inc = incluidos.includes(x.clave), fija = fijos.includes(x.clave);
+              return <label key={x.clave} className={`tarjeta flex items-start gap-3 p-4 transition ${fija ? "cursor-default" : "cursor-pointer"} ${sel ? "ring-2 ring-turquesa" : ""}`}>
+                <input type="checkbox" className="mt-1 h-4 w-4 accent-turquesa" checked={sel} disabled={fija} onChange={() => alternar(x.clave)} aria-label={x.nombre} />
                 <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><b className="text-marino">{x.nombre}</b>
-                  <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{inc ? "Incluido" : `+${mxn((Number(x.precio_adicional) * factor).toFixed(2)).replace(/\.00$/, "")}/mes`}</span></span>
+                  <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{fija ? "En su plan" : inc ? "Incluida" : `+${mxn((Number(precioAdicional(x)) * factor).toFixed(2)).replace(/\.00$/, "")}/mes`}</span></span>
                   {x.descripcion && <span className="mt-0.5 block text-xs text-slate-500">{x.descripcion}</span>}</span></label>;
-            })}</div></section>
+            })}</div>
+            {!independiente && cat.especialidad_despacho && <p className="mt-2 text-xs text-slate-500">En los planes de despacho, cada especialidad adicional cuesta {entero(cat.especialidad_despacho)} al mes (escrituración, {entero(especialidades.find((x: any) => x.precio_fijo)?.precio_adicional || "490")}).</p>}</section>
 
           {cat.usuario_extra && <section aria-labelledby="t-us" className="tarjeta flex flex-wrap items-center justify-between gap-3 p-5">
             <div><h2 id="t-us" className="font-bold text-marino">3. ¿Necesita más usuarios?</h2>
-              <p className="text-sm text-slate-500">{paquete ? `Su paquete incluye ${paquete.usuarios}. ` : ""}Cada usuario adicional: {entero(cat.usuario_extra)}/mes.</p></div>
+              <p className="text-sm text-slate-500">{paquete ? `Su plan incluye ${paquete.usuarios}. ` : ""}Cada usuario adicional: {entero(cat.usuario_extra)}/mes.</p></div>
             <div className="flex items-center gap-2"><button className="btn-sec h-10 w-10 p-0" aria-label="Quitar un usuario" onClick={() => setUsuarios(Math.max(0, usuarios - 1))}>−</button>
               <span className="w-10 text-center text-lg font-bold tabular-nums" aria-live="polite">{usuarios}</span>
               <button className="btn-sec h-10 w-10 p-0" aria-label="Agregar un usuario" onClick={() => setUsuarios(Math.min(200, usuarios + 1))}>+</button></div>
@@ -100,9 +144,10 @@ export default function Precios() {
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <div className="tarjeta space-y-4 p-6" aria-live="polite">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">🛒 Su plan</p>
-            {!mods.length ? <p className="text-sm text-slate-500">Marque al menos un módulo para ver el total.</p> : calc ? <>
+            {calc ? <>
               <ul className="space-y-1.5 text-sm">{calc.lineas.map((l: any, k: number) => (
-                <li key={k} className={`flex justify-between gap-3 ${Number(l.importe) < 0 ? "font-semibold text-emerald-700" : "text-slate-700"}`}><span>{l.concepto}{l.cantidad > 1 ? ` × ${l.cantidad}` : ""}</span><span className="tabular-nums">{Number(l.importe) < 0 ? `−${mxn((-Number(l.importe)).toFixed(2))}` : mxn(l.importe)}</span></li>))}</ul>
+                <li key={k} className={`flex justify-between gap-3 ${Number(l.importe) < 0 ? "font-semibold text-emerald-700" : "text-slate-700"}`}><span>{l.concepto}{l.cantidad > 1 ? ` × ${l.cantidad}` : ""}</span><span className="tabular-nums">{Number(l.importe) < 0 ? `−${mxn((-Number(l.importe)).toFixed(2))}` : mxn(l.importe)}</span></li>))}
+                <li className="flex justify-between gap-3 text-emerald-700"><span>Núcleo y especialidades incluidas</span><span>Incluido</span></li></ul>
               <dl className="space-y-1 border-t border-crema-300 pt-3 text-sm">
                 {calc.cupon && <div className="flex justify-between text-emerald-700"><dt>Cupón {calc.cupon.codigo}</dt><dd className="tabular-nums">−{mxn(calc.cupon.importe)}</dd></div>}
                 <div className="flex justify-between"><dt className="text-slate-500">Subtotal</dt><dd className="tabular-nums">{mxn(calc.base_iva)}</dd></div>
@@ -110,13 +155,14 @@ export default function Precios() {
               <div><p className="text-xs text-slate-500">Total {calc.periodicidad.meses === 1 ? "al mes" : `por ${calc.periodicidad.meses} meses`}</p>
                 <p className="font-marca text-4xl font-extrabold text-marino" data-prueba="total">{mxn(calc.total)}</p>
                 {calc.periodicidad.meses > 1 && <p className="text-xs text-slate-500">Equivale a {mxn(String((Number(calc.total) / calc.periodicidad.meses).toFixed(2)))} al mes con IVA{calc.descuento_anual ? `; ahorra ${mxn((Number(calc.descuento_anual.importe) * (1 + Number(calc.iva_pct) / 100)).toFixed(2))} en el año` : ""}.</p>}</div>
-            </> : <p className="text-sm text-slate-500">Calculando…</p>}
+            </> : <p className="text-sm text-slate-500">{paq ? "Calculando…" : "Elija un plan para ver el total."}</p>}
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
             <div className="flex gap-2"><input className="campo" placeholder="Cupón (opcional)" aria-label="Cupón" value={cupon} onChange={(e) => setCupon(e.target.value.toUpperCase())} />
-              <button className="btn-sec" disabled={!cupon.trim() || !mods.length} onClick={() => { setErrorCupon(""); setCuponAplicado(cupon.trim()); }}>Aplicar</button></div>
+              <button className="btn-sec" disabled={!cupon.trim() || !paq} onClick={() => { setErrorCupon(""); setCuponAplicado(cupon.trim()); }}>Aplicar</button></div>
             {errorCupon && <p role="alert" className="text-sm text-red-700">{errorCupon}</p>}
-            <button className="btn-turquesa w-full py-3 text-base" disabled={!calc} onClick={() => setPagar(calc.total)}>Comprar este plan</button>
+            <button className="btn-turquesa w-full py-3 text-base" disabled={!calc} onClick={() => setPagar(calc.total)}>Contratar este plan</button>
             <p className="text-xs text-slate-500">Recibirá una cotización formal con folio, válida {cat.vigencia_dias} días.{cat.formas_pago.length ? ` Formas de pago: ${cat.formas_pago.join(", ")}.` : ""}</p>
+            <p className="text-xs text-slate-500">¿Prefiere verlo antes? <Link href={DEMO} className="font-semibold text-turquesa-700 underline">{TEXTO_DEMO}</Link></p>
           </div>
         </aside>
       </div>}
@@ -132,7 +178,7 @@ function Marco({ children }: { children: React.ReactNode }) {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <div className="flex items-center gap-4 text-sm"><Link href="/login?registro=1" className="font-semibold text-marino hover:underline">Probar 3 días gratis</Link>
+          <div className="flex items-center gap-4 text-sm"><Link href={DEMO} className="font-semibold text-marino hover:underline">{TEXTO_DEMO}</Link>
             <Link href="/login" className="btn-sec">Iniciar sesión</Link></div>
         </div>
       </header>

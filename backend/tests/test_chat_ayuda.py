@@ -19,15 +19,16 @@ def test_responde_con_catalogo_vigente(cliente, monkeypatch):
 
     def falso(sistema, mensajes):
         visto["sistema"], visto["mensajes"] = sistema, mensajes
-        return "Nomira cuesta desde $359 al mes."
+        return "Nomira cuesta desde $249 al mes."
     monkeypatch.setattr(chat_ventas, "_llamar", falso)
     r = cliente.post("/api/chat-ayuda", json={"mensajes": [
         {"rol": "asistente", "texto": "Hola, ¿en qué le ayudo?"},  # el saludo del widget se omite
         {"rol": "usuario", "texto": "¿Cuánto cuesta?"}]})
     assert r.status_code == 200 and r.json()["en_linea"] is True
     assert visto["mensajes"] == [{"role": "user", "content": "¿Cuánto cuesta?"}]
-    assert "Paquete" in visto["sistema"] and "No des asesoría legal" in visto["sistema"]
-    assert "3 días" in visto["sistema"]
+    assert "Plan Independiente Pensiones" in visto["sistema"] and "No des asesoría legal" in visto["sistema"]
+    assert "NO hay prueba gratis" in visto["sistema"] and "31 de marzo de 2027" in visto["sistema"]
+    assert "Núcleo incluido en TODOS los planes" in visto["sistema"]
 
 
 def test_respaldo_si_la_ia_esta_apagada(cliente, monkeypatch):

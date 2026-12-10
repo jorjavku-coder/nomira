@@ -5,6 +5,7 @@ import { Avisos, Desglose, DIVISOR_SALARIO, Escenarios, Neto, Resumen } from "@/
 import Logo from "@/components/Logo";
 import QuieroAbogado from "@/components/QuieroAbogado";
 import { mxn } from "@/lib/api";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const CAUSAS = [["despido_injustificado", "Despido injustificado"], ["renuncia", "Renuncia voluntaria"], ["rescision_trabajador", "Rescisión por causa del patrón"],
   ["despido_justificado", "Despido justificado"], ["mutuo_acuerdo", "Mutuo acuerdo o fin de contrato"]];
@@ -80,7 +81,7 @@ export default function Calculadora() {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <Link href="/prueba" className="btn-turquesa">Probar Nomira gratis</Link>
+          <Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 print:py-2">
@@ -134,7 +135,7 @@ export default function Calculadora() {
             <div className="rounded-2xl bg-turquesa-50 p-4 text-sm text-marino">
               <p className="font-bold">¿Es abogado y lleva casos laborales?</p>
               <p className="mt-1 text-slate-600">En Nomira guarda cada cálculo, lo liga al asunto y al cliente, agrega varios periodos de horas extra con la reforma de 40 horas, registra la propuesta de convenio y la imprime con su logotipo.</p>
-              <Link href="/prueba" className="mt-2 inline-block font-semibold text-turquesa-700 underline">Pruebe Nomira 3 días gratis →</Link>
+              <Link href={DEMO} className="mt-2 inline-block font-semibold text-turquesa-700 underline">{TEXTO_DEMO} →</Link>
             </div>
           </section>
           <aside className="lg:sticky lg:top-4 lg:self-start">

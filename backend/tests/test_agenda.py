@@ -76,8 +76,10 @@ def test_calculo_con_vacaciones_y_dia_habilitado():
 # ------------------------------------------------------------------ acceso
 
 def test_modulo_y_aislamiento(org, org2, plataforma):
-    assert org.c.get(f"{A}/hoy", headers=org.h).status_code == 403  # sin contratar
-    activar(plataforma, org, "agenda")
+    assert org.c.get(f"{A}/hoy", headers=org.h).status_code == 200  # núcleo: incluido sin contratar
+    org.c.patch("/api/organizacion/modulos/agenda", headers=org.h, json={"activo": False})
+    assert org.c.get(f"{A}/hoy", headers=org.h).status_code == 403  # apagado por el despacho
+    org.c.patch("/api/organizacion/modulos/agenda", headers=org.h, json={"activo": True})
     activar(plataforma, org2, "agenda")
     a = asunto(org)
     assert org2.c.get(f"{A}/asuntos/{a['id']}", headers=org2.h).status_code == 404
@@ -209,9 +211,9 @@ def test_feed_privado(ag, cliente):
     assert cliente.get("/api/agenda-feed/inventado.ics").status_code == 404
 
 
-def test_precio_en_comercial(plataforma):
+def test_incluido_sin_precio_en_comercial(plataforma):
     cat = plataforma.c.get("/api/plataforma/comercial/catalogo", headers=plataforma.h).json()
-    assert next(p for p in cat["precios"] if p["clave"] == "modulo:agenda")["precio_mensual"] == "890.00"
+    assert not any(p["clave"] == "modulo:agenda" for p in cat["precios"])  # núcleo: va en todos los planes
     assert any(x["clave"] == "agenda" for x in cat["modulos"])
 
 

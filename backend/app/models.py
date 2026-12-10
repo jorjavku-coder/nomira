@@ -1398,7 +1398,9 @@ class CmPaquete(Base):
     nombre: Mapped[str] = mapped_column(String(80))
     descripcion: Mapped[str | None] = mapped_column(String(500))
     precio_mensual: Mapped[Decimal] = mapped_column(DINERO)  # antes de IVA
-    modulos_incluidos: Mapped[int] = mapped_column(Integer)  # cuántos módulos entran en el precio
+    modulos_incluidos: Mapped[int] = mapped_column(Integer)  # cuántas especialidades entran en el precio (fijas + a elegir)
+    modulos_fijos: Mapped[list | None] = mapped_column(JSON)  # especialidades que trae el plan y no se pueden quitar
+    segmento: Mapped[str] = mapped_column(String(15), default="despacho")  # independiente | despacho (precio del adicional)
     usuarios: Mapped[int] = mapped_column(Integer)  # usuarios internos (los clientes del portal no cuentan)
     almacenamiento_gb: Mapped[int] = mapped_column(Integer)
     ciclo: Mapped[str] = mapped_column(String(15), default="mensual")
@@ -1559,6 +1561,8 @@ class CmAsignacion(Base):
     monto: Mapped[Decimal] = mapped_column(DINERO)
     inicio: Mapped[date] = mapped_column(Date)
     renovacion: Mapped[date] = mapped_column(Date)
+    # Precio de fundador: hasta esta fecha se respeta el precio pactado en la cotización (contratos antes del 31/03/2027)
+    precio_garantizado_hasta: Mapped[date | None] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(20), default="activa")  # activa | impago | vencida | cancelada
     origen: Mapped[str] = mapped_column(String(15))  # pago | promocional
     motivo: Mapped[str | None] = mapped_column(String(300))

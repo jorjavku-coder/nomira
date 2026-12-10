@@ -8,6 +8,7 @@ import PromoPrecio from "@/components/PromoPrecio";
 import { REFORMAS } from "@/lib/reformas";
 import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
@@ -56,7 +57,7 @@ const BENTO = [
 ];
 const ANCHO: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4" };
 
-const CIFRAS = [["10", "módulos para elegir"], ["3 días", "de prueba, sin tarjeta"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
+const CIFRAS = [["$249", "al mes para el abogado independiente"], ["Núcleo", "incluido en todos los planes"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
 
 const INCLUIDO = [
   ["Clientes y cobranza", "Directorio, saldos, pagos y recibos."],
@@ -66,7 +67,7 @@ const INCLUIDO = [
 ];
 
 const PASOS = [
-  ["Cree su cuenta", "Elija hasta 3 módulos y úselos 3 días gratis. Sin tarjeta."],
+  ["Elija su plan", "Desde $249 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos; sume solo las especialidades que use."],
   ["Pruébelo con un caso real", "Suba sus documentos y vea el resultado. Si quiere, le acompañamos en el primero."],
   ["Quédese solo con lo que use", "Encienda o apague módulos desde su perfil y pague mes a mes. Su información se conserva."],
 ];
@@ -209,7 +210,6 @@ function BotonWhatsApp({ numero }: { numero: string }) {
 export default function SitioPublico() {
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
   const [desde, setDesde] = useState<string | null>(null);
-  const [prueba, setPrueba] = useState(false);
   const [conSesion, setConSesion] = useState(false);
   const [menu, setMenu] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
@@ -217,7 +217,7 @@ export default function SitioPublico() {
   const { oscuro, cambiar } = useTema();
   useEffect(() => {
     setConSesion(!!leerSesion());
-    api.get("/publico").then((p) => { setWhatsapp(p.whatsapp || null); setDesde(p.precio_desde || null); setPrueba(!!p.permitir_registro); }).catch(() => {});
+    api.get("/publico").then((p) => { setWhatsapp(p.whatsapp || null); setDesde(p.precio_desde || null); }).catch(() => {});
   }, []);
   const acceso = conSesion
     ? <Link href="/inicio" className="btn-turquesa">Ir a Nomira</Link>
@@ -237,8 +237,7 @@ export default function SitioPublico() {
           </nav>
           <div className="flex items-center gap-2">
             <BotonTema oscuro={oscuro} onCambiar={cambiar} />
-            {prueba && !conSesion ? <Link href="/login?registro=1" className="btn-primario hidden sm:inline-flex">Pruebe 3 días gratis</Link>
-              : <a href="#informes" className="btn-primario hidden sm:inline-flex">Solicitar informes</a>}
+            {!conSesion && <Link href={CONTRATAR} className="btn-primario hidden sm:inline-flex">{TEXTO_CONTRATAR}</Link>}
             {acceso}
             <button className="rounded-lg p-2 text-marino md:hidden" aria-label="Abrir menú" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d={menu ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
@@ -271,16 +270,14 @@ export default function SitioPublico() {
             <p style={d(250)} className="s-entrada mx-auto mt-3 max-w-3xl text-sm font-semibold text-turquesa-700">
               Laboral · Civil · Familiar · Mercantil · Penal · Amparo · Administrativo · Fiscal · Agrario · Notarial</p>
             <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
-              {prueba ? <>
-                <Link href="/login?registro=1" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Pruebe 3 días gratis →</Link>
-                <a href="#modulos" className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">Ver los módulos</a></>
-                : <><a href="#informes" className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">Solicitar informes →</a>
-                <a href="#modulos" className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">Ver los módulos</a></>}
+              <Link href={CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{TEXTO_CONTRATAR} →</Link>
+              <a href={DEMO} className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">{TEXTO_DEMO}</a>
             </div>
             <ul style={d(420)} className="s-entrada mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
-              {[prueba ? "3 días gratis, sin tarjeta" : "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
+              {["Desde $249 al mes + IVA", "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><span className="text-turquesa-700"><Palomita /></span>{t}</li>))}
             </ul>
+            <p style={d(470)} className="s-entrada mx-auto mt-4 w-fit rounded-full bg-turquesa-50 px-4 py-1.5 text-sm font-semibold text-marino">🚀 {FUNDADOR}</p>
 
             {/* Producto: navegador + celular + avisos flotantes */}
             <div className="relative mx-auto mt-14 max-w-5xl">
@@ -370,7 +367,7 @@ export default function SitioPublico() {
                     "Texto, ficha PDF, liga oficial y la cita lista para pegar."].map((t) => (
                     <li key={t} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-turquesa text-sm font-bold text-white" aria-hidden>✓</span>{t}</li>))}
                 </ul>
-                <Link href="/login?registro=1" className="btn-turquesa mt-6 inline-flex px-5 py-3">Pruébelo 3 días gratis →</Link>
+                <Link href={CONTRATAR} className="btn-turquesa mt-6 inline-flex px-5 py-3">{TEXTO_CONTRATAR} →</Link>
               </div>
             </div>
           </div>
@@ -459,7 +456,7 @@ export default function SitioPublico() {
               </div>
               <p className="mt-4 text-xs text-white/50">Sin porcentajes ni fechas inventadas: el abogado decide qué se comparte y cuándo.</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href="#informes" className="btn-turquesa s-brillo px-5 py-3 text-base">Solicitar una demostración →</a>
+                <a href={DEMO} className="btn-turquesa s-brillo px-5 py-3 text-base">{TEXTO_DEMO} →</a>
                 <a href="#informes" className="rounded-xl border border-white/25 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/10">Pedir información</a></div>
             </div>
             <div className="relative mx-auto flex w-full max-w-md justify-center">
@@ -536,9 +533,9 @@ export default function SitioPublico() {
               ))}
             </ol>
             <div className="s-revelar mt-8 flex flex-wrap items-center gap-4">
-              {prueba ? <Link href="/login?registro=1" className="btn-turquesa s-brillo px-5 py-3 text-base">Pruebe 3 días gratis →</Link>
-                : <a href="#informes" className="btn-turquesa s-brillo px-5 py-3 text-base">Solicitar informes →</a>}
-              {desde && <span className="text-sm text-slate-600">Paquetes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
+              <Link href={CONTRATAR} className="btn-turquesa s-brillo px-5 py-3 text-base">{TEXTO_CONTRATAR} →</Link>
+              <a href={DEMO} className="text-sm font-semibold text-marino underline">{TEXTO_DEMO}</a>
+              {desde && <span className="text-sm text-slate-600">Planes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
               <Link href="/precios" className="text-sm font-semibold text-turquesa-700 underline">Ver precios y comprar →</Link>
             </div>
           </div>
@@ -620,7 +617,8 @@ export default function SitioPublico() {
             <div className="s-revelar-lado">
               <span className="rounded-full bg-turquesa-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-turquesa-700">Informes y suscripción</span>
               <h2 className="mt-4 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Hablemos de su operación</h2>
-              <p className="mt-3 text-slate-600">Cuéntenos qué módulos le interesan, cuántos asuntos lleva y cómo trabaja hoy. Le respondemos para explicarle cómo empezar.</p>
+              <p className="mt-3 text-slate-600">Cuéntenos qué especialidades le interesan, cuántos asuntos lleva y cómo trabaja hoy. Le respondemos para agendar una demo de 15 minutos.</p>
+              <p className="mt-3 rounded-xl bg-turquesa-50 px-4 py-3 text-sm font-semibold text-marino">{FUNDADOR} <Link href={CONTRATAR} className="text-turquesa-700 underline">Ver planes</Link></p>
               {whatsapp && (
                 <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, me interesa conocer Nomira.")}`} target="_blank" rel="noopener noreferrer"
                   className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-2.5 text-sm font-semibold text-[#128C4B] transition hover:bg-[#25D366]/20">

@@ -57,13 +57,22 @@ def test_sugerencia_de_renovacion():
 # ---------- API ----------
 
 def _crear(plataforma, **extra):
+    """La prueba ya no se ofrece al público (dic 2026), pero Soporte Nomira la puede asignar a mano: aquí se pide explícita."""
     r = plataforma.c.post("/api/plataforma/clientes", headers=plataforma.h, json={
-        "organizacion": "Despacho Prueba", "admin_nombre": "Ana Cliente", "admin_email": "ana@prueba.test", **extra})
+        "organizacion": "Despacho Prueba", "admin_nombre": "Ana Cliente", "admin_email": "ana@prueba.test", "plan": "prueba", **extra})
     assert r.status_code == 201, r.text
     return r.json()["cliente"]["id"]
 
 
-def test_cliente_nuevo_empieza_en_prueba(plataforma):
+def test_alta_sin_plan_por_defecto(plataforma):
+    r = plataforma.c.post("/api/plataforma/clientes", headers=plataforma.h, json={
+        "organizacion": "Sin Prueba", "admin_nombre": "Caro", "admin_email": "caro@sinprueba.test"})
+    cid = r.json()["cliente"]["id"]
+    s = plataforma.c.get(f"/api/plataforma/clientes/{cid}/suscripcion", headers=plataforma.h).json()
+    assert s["estado"] == "sin_plan" and s["periodos"] == []
+
+
+def test_prueba_asignada_a_mano(plataforma):
     cid = _crear(plataforma)
     s = plataforma.c.get(f"/api/plataforma/clientes/{cid}/suscripcion", headers=plataforma.h).json()
     hoy = sus.hoy()

@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui";
 import { BotonInstalar } from "@/components/AppInstalable";
 import { Sesion, alCambiarSesion, api, guardarSesion, leerSesion } from "@/lib/api";
 import { SECCIONES } from "@/lib/modulos";
+import { CONTRATAR, FUNDADOR, TEXTO_DEMO } from "@/lib/cta";
 
 const ROLES: Record<string, string> = { administrador: "Administrador", analista: "Analista", consulta: "Consulta" };
 
@@ -131,7 +132,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!sesion) return;
     const cargar = () => api.get("/auth/prueba").then((r) => setPrueba(r.prueba)).catch(() => {});
-    const terminada = () => setPrueba((p: any) => ({ ...(p || {}), bloqueada: true, estado: "vencida" }));
+    // Un 402 de cualquier llamada: se pinta el bloqueo de inmediato y se pide el estado real (sin plan, prueba o plan vencido).
+    const terminada = () => { setPrueba((p: any) => ({ ...(p || {}), bloqueada: true })); cargar(); };
     cargar();
     window.addEventListener("nomira:prueba-terminada", terminada);
     return () => window.removeEventListener("nomira:prueba-terminada", terminada);
@@ -320,7 +322,7 @@ function Bienvenida({ ruta }: { ruta: string }) {
 }
 
 
-/** Franja con los días que le quedan a la prueba gratuita (solo cuentas registradas en línea). */
+/** Franja con los días que le quedan a una prueba en curso (ya no se ofrecen; las que había terminan en su fecha). */
 function AvisoPrueba({ prueba }: { prueba: any }) {
   const [pedido, setPedido] = useState("");
   return (
@@ -333,22 +335,25 @@ function AvisoPrueba({ prueba }: { prueba: any }) {
   );
 }
 
-/** Pantalla cuando terminó la prueba: sin borrar nada, invita a contratar. */
+/** Cuenta sin plan vigente (registro sin prueba, prueba terminada o plan vencido): sin borrar nada, invita a contratar. */
 function PruebaTerminada({ prueba, onSalir }: { prueba: any; onSalir: () => void }) {
   const [msg, setMsg] = useState("");
-  const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const sinPlan = !prueba?.estado || prueba.estado === "sin_plan";
   return (
     <div className="tarjeta mx-auto mt-10 max-w-xl p-8 text-center">
-      <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Su prueba gratuita terminó</p>
-      <h1 className="mt-2 text-2xl font-extrabold text-marino">Gracias por probar Nomira</h1>
-      <p className="mt-2 text-sm text-slate-600">Todo lo que capturó está guardado. Contrate un plan y siga exactamente donde se quedó.</p>
-      {msg ? <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{msg}</p> : <>
-        <textarea className="campo mt-5 text-left" rows={3} maxLength={1000} placeholder="¿Algo que debamos saber? (opcional): módulos, número de usuarios, dudas…" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <button className="btn-turquesa mt-3 w-full py-2.5" disabled={ocupado} onClick={async () => {
+      <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{sinPlan ? "Su cuenta está lista" : prueba?.plan === "prueba" ? "Su prueba terminó" : "Su plan venció"}</p>
+      <h1 className="mt-2 text-2xl font-extrabold text-marino">{sinPlan ? "Elija su plan para empezar" : "Renueve su plan para seguir"}</h1>
+      <p className="mt-2 text-sm text-slate-600">{sinPlan ? "Desde $249 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes."
+        : "Todo lo que capturó está guardado. Contrate un plan y siga exactamente donde se quedó."}</p>
+      <p className="mt-3 rounded-xl bg-turquesa-50 px-3 py-2 text-xs font-semibold text-marino">{FUNDADOR}</p>
+      <Link href={CONTRATAR} className="btn-turquesa mt-5 block w-full py-2.5">Ver planes y contratar</Link>
+      {msg ? <p role="status" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{msg}</p>
+        : <button className="btn-sec mt-2 w-full" disabled={ocupado} onClick={async () => {
           setOcupado(true);
-          try { setMsg((await api.post("/auth/prueba/contratar", { mensaje: texto || null })).mensaje); } catch (e: any) { setMsg(e.message); } finally { setOcupado(false); }
-        }}>Quiero contratar</button></>}
+          try { setMsg((await api.post("/auth/prueba/contratar", { mensaje: "Quiere agendar una demo de 15 minutos o que un asesor le ayude a contratar." })).mensaje); }
+          catch (e: any) { setMsg(e.message); } finally { setOcupado(false); }
+        }}>{TEXTO_DEMO} (le llamamos)</button>}
       <div className="mt-4 flex justify-center gap-4 text-sm"><Link href="/soporte" className="font-semibold text-turquesa-700 hover:underline">Escribir a soporte</Link>
         <button className="text-slate-500 hover:underline" onClick={onSalir}>Cerrar sesión</button></div>
     </div>

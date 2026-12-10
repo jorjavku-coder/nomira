@@ -45,7 +45,7 @@ export default async function Guia({ params }: { params: Promise<{ slug: string 
           <section className="mt-10"><h2 className="text-xl font-bold text-marino">Preguntas frecuentes</h2>
             <dl className="mt-3 space-y-4">{g.preguntas.map(([q, a]) => <div key={q}><dt className="font-semibold text-marino">{q}</dt><dd className="mt-1 text-slate-700">{a}</dd></div>)}</dl></section>
           <div className="mt-10 rounded-2xl bg-marino p-6 text-white"><p className="text-lg font-bold">Nomira: toda su práctica en un solo lugar</p>
-            <p className="mt-1 text-sm text-white/75">Agenda con días hábiles, cálculos laborales, tesis, cobranza y portal para su cliente. Prueba gratis de 3 días.</p>
+            <p className="mt-1 text-sm text-white/75">Agenda con días hábiles, cálculos laborales, tesis, cobranza y portal para su cliente. Desde $249 al mes más IVA.</p>
             <Link href={g.cta.href} className="btn-turquesa mt-4 inline-block">{g.cta.texto}</Link></div>
           <p className="mt-6 text-xs text-slate-500">Información general con fines prácticos; no sustituye la asesoría de un abogado sobre un caso concreto.</p>
         </article>

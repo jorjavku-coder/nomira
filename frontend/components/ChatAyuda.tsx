@@ -3,11 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AvisoCorto } from "@/components/legal";
+import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
 /** Páginas públicas donde aparece el chat (nunca dentro del sistema de los despachos). */
-const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/calculadora-jornada", "/mi-pension", "/conector-claude", "/descargar", "/contacto", "/prueba", "/aliados", "/invita"];
-const SALUDO = "Hola, soy el asistente de Nomira. Le ayudo con precios, módulos, la prueba gratis o cómo funciona el sistema. ¿Qué le gustaría saber?";
-const SUGERENCIAS = ["¿Cuánto cuesta?", "¿Qué incluye la prueba gratis?", "¿Sirve para despachos laborales?", "¿Quién ve mis expedientes?"];
+const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/calculadora-jornada", "/mi-pension", "/conector-claude", "/descargar", "/contacto", "/aliados", "/invita"];
+const SALUDO = "Hola, soy el asistente de Nomira. Le ayudo con precios, planes, especialidades o cómo funciona el sistema. ¿Qué le gustaría saber?";
+const SUGERENCIAS = ["¿Cuánto cuesta?", "¿Qué incluye cada plan?", "¿Sirve para despachos laborales?", "¿Quién ve mis expedientes?"];
 
 /** Petición pública sin sesión (el ayudante general manda a /login a quien no ha iniciado sesión). */
 async function publico<T = any>(ruta: string, cuerpo: unknown): Promise<T> {
@@ -115,7 +116,7 @@ export default function ChatAyuda() {
               </form>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                 <button onClick={() => setContacto(true)} className="font-semibold text-turquesa-700 underline">Que me contacte un asesor</button>
-                <Link href="/prueba" className="font-semibold text-marino underline">Probar 3 días gratis</Link>
+                <Link href={DEMO} className="font-semibold text-marino underline">{TEXTO_DEMO}</Link>
               </div>
               <p className="mt-2 text-[11px] leading-snug text-slate-400">Respuestas automáticas sobre Nomira; no es asesoría legal. No comparta datos de su caso. La conversación no se guarda.</p>
             </div>
@@ -138,7 +139,7 @@ function FormContacto({ preguntas, onListo, onCancelar }: { preguntas: string[];
     try {
       await publico("/solicitudes", { tipo: "informes", nombre: f.nombre, empresa: f.empresa || null, email: f.email, telefono: f.telefono || null,
         mensaje, acepta_contacto: f.acepta, sitio_web: f.sitio_web, aviso_version_id: aviso });
-      onListo("Listo, recibimos sus datos. Un asesor de Nomira le escribirá a la brevedad. Mientras tanto, puede probar Nomira 3 días gratis en nomirasoft.com/prueba.");
+      onListo("Listo, recibimos sus datos. Un asesor de Nomira le escribirá a la brevedad. Mientras tanto, puede ver los planes en nomirasoft.com/precios.");
     } catch (err: any) { setError(err.message); }
     setEnviando(false);
   }

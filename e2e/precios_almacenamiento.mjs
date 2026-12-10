@@ -16,7 +16,7 @@ await p.getByRole("link", { name: "Comercial" }).click();
 await p.getByRole("link", { name: "Paquetes y precios" }).click();
 await p.getByText("1 GB te cuesta").waitFor();
 ok(await p.getByText("$299.00").count() >= 1, "precio sugerido del bloque visible");
-ok(await p.getByText(/te cuestan \$47\.50\/mes/).count() === 1, "costo del almacenamiento del Básico");
+ok(await p.getByText(/te cuestan \$71\.25\/mes/).count() === 1, "costo del almacenamiento del plan Despacho (15 GB)");
 ok(await p.getByText("Curso propio adicional (Academia)").count() === 1, "precio del curso adicional");
 await p.getByLabel("Tipo de cambio (MXN por dólar)").fill("20");
 await p.getByLabel("Margen sobre el costo (%)").fill("100");

@@ -41,11 +41,13 @@ def test_calculo_del_servidor_e_ignora_descuentos(cliente):
     cat = cliente.get("/api/precios").json()
     assert cat["paquetes"] and any(x["precio_adicional"] for x in cat["modulos"])
     pid = cat["paquetes"][0]["id"]
-    r = cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["agenda", "connect"], "usuarios_extra": 2,
+    r = cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["afore", "evidencia"], "usuarios_extra": 2,
                                                     "descuento": {"tipo": "porcentaje", "valor": "90", "motivo": "regalo"}}).json()
     assert r["descuento"] is None and float(r["total"]) > 0
-    assert [x["incluido"] for x in r["modulos"]] == [True, False]  # Básico incluye 1
-    assert cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": []}).status_code == 422
+    especialidades = [x for x in r["modulos"] if not x.get("nucleo")]
+    assert [x["incluido"] for x in especialidades] == [True, False]  # Independiente incluye 1
+    assert all(x["incluido"] for x in r["modulos"] if x.get("nucleo"))  # el núcleo siempre incluido
+    assert cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["inventado"]}).status_code == 422
     assert cliente.post("/api/precios/calcular", json={"paquete_id": pid, "modulos": ["agenda"], "cupon": "NOEXISTE"}).status_code == 422
 
 
