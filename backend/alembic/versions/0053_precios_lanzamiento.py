@@ -30,7 +30,7 @@ PAQUETES = [
      ["nomina", "afore", "evidencia", "contratos", "rh"], ()),
     ("despacho", "Despacho", "990", 2, 5, 15, 5, "despacho", None, ("basico", "básico")),
     ("medio", "Medio", "2190", 3, 12, 30, 6, "despacho", None, ()),
-    ("premium", "Premium", "3690", 5, 20, 50, 7, "despacho", None, ()),
+    ("premium", "Premium", "5000", 5, 20, 50, 7, "despacho", None, ()),
 ]
 PRECIOS = {"modulo:nomina": "199", "modulo:afore": "199", "modulo:evidencia": "199", "modulo:contratos": "149",
            "modulo:rh": "249", "modulo:escrituracion": "490", "usuario": "99"}

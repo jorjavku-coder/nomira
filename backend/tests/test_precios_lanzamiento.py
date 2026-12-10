@@ -59,7 +59,7 @@ def test_despacho_tres_especialidades(db, cat):
     assert mensual(calc(db, cat["despacho"], ["nomina", "afore", "evidencia"])) == Decimal("1289.00")
 
 
-@pytest.mark.parametrize("plan,base", [("independiente", "249"), ("despacho", "990"), ("premium", "3690")])
+@pytest.mark.parametrize("plan,base", [("independiente", "249"), ("despacho", "990"), ("premium", "5000")])
 def test_escrituracion_adicional_490(db, cat, plan, base):
     p = cat[plan]
     llenas = ["nomina", "afore", "evidencia", "contratos", "rh"][: p.modulos_incluidos]

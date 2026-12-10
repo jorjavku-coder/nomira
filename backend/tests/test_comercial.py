@@ -88,7 +88,7 @@ def test_catalogo_inicial_editable_con_historial(plataforma, db):
     cat = catalogo(plataforma)
     precios = {p["clave"]: p["precio_mensual"] for p in cat["paquetes"]}
     assert precios == {"independiente": "249.00", "independiente_pensiones": "349.00", "independiente_laboral": "349.00",
-                       "independiente_completo": "499.00", "despacho": "990.00", "medio": "2190.00", "premium": "3690.00"}
+                       "independiente_completo": "499.00", "despacho": "990.00", "medio": "2190.00", "premium": "5000.00"}
     extras = {p["clave"]: p["precio_mensual"] for p in cat["precios"]}
     assert extras["modulo:afore"] == "199.00" and extras["usuario"] == "99.00" and extras["almacenamiento"] == "299.00"
     assert extras["especialidad_despacho"] == "299.00" and "modulo:agenda" not in extras  # el núcleo no tiene precio

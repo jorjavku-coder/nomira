@@ -62,7 +62,7 @@ PAQUETES_INICIALES = [
      "orden": 5, "segmento": "despacho", "modulos_fijos": None},
     {"clave": "medio", "nombre": "Medio", "precio_mensual": "2190", "modulos_incluidos": 3, "usuarios": 12, "almacenamiento_gb": 30,
      "orden": 6, "segmento": "despacho", "modulos_fijos": None},
-    {"clave": "premium", "nombre": "Premium", "precio_mensual": "3690", "modulos_incluidos": 5, "usuarios": 20, "almacenamiento_gb": 50,
+    {"clave": "premium", "nombre": "Premium", "precio_mensual": "5000", "modulos_incluidos": 5, "usuarios": 20, "almacenamiento_gb": 50,
      "orden": 7, "segmento": "despacho", "modulos_fijos": None},
 ]
 ESPECIALIDAD_DESPACHO = "especialidad_despacho"
