@@ -59,11 +59,25 @@ def test_despacho_tres_especialidades(db, cat):
     assert mensual(calc(db, cat["despacho"], ["nomina", "afore", "evidencia"])) == Decimal("1289.00")
 
 
-@pytest.mark.parametrize("plan,base", [("independiente", "249"), ("despacho", "990"), ("premium", "5000")])
+@pytest.mark.parametrize("plan,base", [("independiente", "249"), ("despacho", "990"), ("medio", "2190")])
 def test_escrituracion_adicional_490(db, cat, plan, base):
     p = cat[plan]
     llenas = ["nomina", "afore", "evidencia", "contratos", "rh"][: p.modulos_incluidos]
     assert mensual(calc(db, p, llenas + ["escrituracion"])) == Decimal(base) + Decimal("490")
+
+
+def test_premium_incluye_todo_y_conviene(db, cat):
+    """Premium trae todas las especialidades (también Escrituración), 40 usuarios y 100 GB, y sale más barato que
+    armar Despacho con extras; el costo por usuario baja conforme crece el plan."""
+    p = cat["premium"]
+    assert (p.modulos_incluidos, p.usuarios, p.almacenamiento_gb) == (6, 40, 100)
+    todas = ["nomina", "afore", "evidencia", "contratos", "rh", "escrituracion"]
+    c = calc(db, p, todas)
+    assert mensual(c) == Decimal("5000.00") and all(x["incluido"] for x in c["modulos"])
+    armado = mensual(calc(db, cat["despacho"], todas, usuarios_extra=35, bloques_extra=4))  # 15 GB + 4×25 GB ≥ 100 GB
+    assert armado > Decimal("5000")
+    por_usuario = [cat[k].precio_mensual / cat[k].usuarios for k in ("despacho", "medio", "premium")]
+    assert por_usuario == sorted(por_usuario, reverse=True)
 
 
 def test_usuario_adicional_99(db, cat):
