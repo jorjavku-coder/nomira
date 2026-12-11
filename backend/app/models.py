@@ -3078,3 +3078,16 @@ class CtEvento(Base):
     detalle: Mapped[str | None] = mapped_column(String(500))
     ip: Mapped[str | None] = mapped_column(String(64))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class OrganizacionMateria(Base):
+    """Materias jurídicas que practica el despacho (reestructura por materias, etapa 1). No se cobran: ordenan el menú,
+    el inicio y los catálogos. Quitar una materia la deja inactiva; no se borra."""
+    __tablename__ = "organizacion_materias"
+    __table_args__ = (UniqueConstraint("organizacion_id", "materia", name="uq_organizacion_materia"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    materia: Mapped[str] = mapped_column(String(30))  # clave de services/materias.MATERIAS (= ag_asuntos.materia)
+    activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)

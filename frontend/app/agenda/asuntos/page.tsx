@@ -17,6 +17,9 @@ export default function Asuntos() {
   const [nuevo, setNuevo] = useState(false);
   const desdeCliente = useClienteDeUrl();
   useEffect(() => { if (desdeCliente.nuevo) setNuevo(true); }, [desdeCliente.nuevo]);
+  // Desde «Mis materias»: /agenda/asuntos?nuevo=1&materia=laboral abre el alta con la materia elegida.
+  const [materiaUrl, setMateriaUrl] = useState("");
+  useEffect(() => { const m = new URLSearchParams(window.location.search).get("materia"); if (m) { setMateriaUrl(m); setNuevo(true); } }, []);
   const cargar = useCallback(() => api.get(`/agenda/asuntos?estado=${estado}&q=${encodeURIComponent(q)}`).then(setFilas).catch((e) => setError(e.message)), [estado, q]);
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
   return (
@@ -40,7 +43,7 @@ export default function Asuntos() {
               : <p className="text-slate-400">Sin pendientes</p>}
           </div>
         </Link>))}</div> : <div className="tarjeta p-6 text-center text-sm text-slate-500">Aún no hay asuntos. Registre el primero para llevar sus plazos y audiencias.</div>)}
-      {nuevo && desdeCliente.listo && <FormAsunto inicial={desdeCliente.cliente ? { cr_cliente_id: desdeCliente.cliente.id, cliente: desdeCliente.cliente.nombre, titulo: `${desdeCliente.cliente.nombre} vs. ` } : undefined} onCerrar={() => setNuevo(false)} onGuardado={(a) => router.push(`/agenda/asuntos/${a.id}`)} />}
+      {nuevo && desdeCliente.listo && <FormAsunto inicial={desdeCliente.cliente ? { cr_cliente_id: desdeCliente.cliente.id, cliente: desdeCliente.cliente.nombre, titulo: `${desdeCliente.cliente.nombre} vs. `, ...(materiaUrl ? { materia: materiaUrl } : {}) } : materiaUrl ? { materia: materiaUrl } : undefined} onCerrar={() => setNuevo(false)} onGuardado={(a) => router.push(`/agenda/asuntos/${a.id}`)} />}
     </AgendaShell>
   );
 }

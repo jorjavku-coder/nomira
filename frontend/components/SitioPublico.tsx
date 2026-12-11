@@ -10,7 +10,19 @@ import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
 import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
-const NAV = [["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
+const MATERIAS_SITIO: [string, string, string][] = [
+  ["laboral", "Laboral", "Despidos, finiquitos, juicios y conciliación"],
+  ["seguridad_social", "Seguridad social", "Pensiones IMSS e ISSSTE y AFORE"],
+  ["civil", "Civil", "Contratos, arrendamiento y juicios civiles"],
+  ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y cobranza"],
+  ["familiar", "Familiar", "Divorcios, alimentos y sucesiones"],
+  ["penal", "Penal", "Sistema acusatorio y audiencias"],
+  ["amparo", "Amparo", "Indirecto, directo y suspensión"],
+  ["administrativo", "Administrativo", "Juicio de nulidad y recursos"],
+  ["fiscal", "Fiscal", "Defensa ante el SAT"],
+  ["notarial", "Notarial", "Escrituración y actos notariales"],
+];
+const NAV = [["/materias", "Materias"], ["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -374,6 +386,20 @@ export default function SitioPublico() {
         </section>
 
         {/* Módulos */}
+        <section id="materias" className="scroll-mt-20" aria-labelledby="t-materias">
+          <div className="mx-auto max-w-6xl px-5 py-14">
+            <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Nomira por materia</p>
+            <h2 id="t-materias" className="mt-1 font-marca text-3xl font-extrabold text-marino">Elija las materias que practica</h2>
+            <p className="mt-2 max-w-3xl text-slate-600">Cada materia reúne sus asuntos, sus procedimientos con etapas, sus plazos legales y las herramientas que la sirven. Elegir materias no cuesta extra.</p>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {MATERIAS_SITIO.map(([k, t, d]) => (
+                <Link key={k} href={`/materias/${k}`} className="tarjeta p-4 transition hover:-translate-y-0.5">
+                  <b className="text-marino">{t}</b><span className="mt-1 block text-xs text-slate-600">{d}</span>
+                </Link>))}
+            </div>
+            <Link href="/materias" className="mt-4 inline-block text-sm font-semibold text-turquesa-700 underline">Ver todas las materias →</Link>
+          </div>
+        </section>
         <section id="modulos" className="scroll-mt-20">
           <div className="mx-auto max-w-6xl px-5 pt-20">
             <div className="s-revelar max-w-2xl">
