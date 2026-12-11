@@ -64,7 +64,10 @@ export default function Precios() {
   const precioAdicional = (x: any) => (!independiente && !x.precio_fijo && cat?.especialidad_despacho ? cat.especialidad_despacho : x.precio_adicional);
   const textoEspecialidades = (p: any) => (p.modulos_fijos?.length
     ? `Incluye ${p.modulos_fijos.map((k: string) => cat.modulos.find((m: any) => m.clave === k)?.nombre?.split(/[,(]/)[0].trim()).join(", ")}`
+    : p.segmento !== "independiente" && p.modulos_incluidos >= especialidades.length ? "Todas las especialidades, también Escrituración"
     : `${p.modulos_incluidos} ${p.modulos_incluidos === 1 ? "especialidad" : "especialidades"} a elegir${p.segmento === "independiente" ? " (no escrituración)" : ""}`);
+  // En planes de despacho se muestra cuánto sale cada usuario: debe bajar conforme el plan crece.
+  const porUsuario = (p: any) => Math.round((Number(p.precio_mensual) * factor) / p.usuarios);
   const tarjeta = (p: any) => {
     const recomendado = p.clave === "independiente_pensiones";
     return (
@@ -78,7 +81,8 @@ export default function Precios() {
         <ul className="mt-3 space-y-1 text-sm text-slate-600">
           <li>✓ {textoEspecialidades(p)}</li>
           <li>✓ {p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"} · {p.almacenamiento_gb} GB</li>
-          <li>✓ Núcleo incluido</li></ul>
+          <li>✓ Núcleo incluido y materias sin costo</li></ul>
+        {p.usuarios > 1 && <p className="mt-2 text-xs font-semibold text-turquesa-700">Equivale a ${porUsuario(p).toLocaleString("es-MX")} por usuario al mes</p>}
         {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
       </button>);
   };
