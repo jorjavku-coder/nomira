@@ -14,7 +14,7 @@ ZONA = ZoneInfo("America/Mexico_City")
 MATERIAS = {"laboral": "Laboral", "civil": "Civil", "mercantil": "Mercantil", "familiar": "Familiar", "penal": "Penal",
             "amparo": "Amparo", "administrativo": "Administrativo", "fiscal": "Fiscal", "agrario": "Agrario",
             "seguridad_social": "Seguridad social", "corporativo": "Corporativo y societario", "propiedad_intelectual": "Propiedad intelectual",
-            "electoral": "Electoral", "migratorio": "Migratorio", "competencia": "Competencia económica y regulatorio", "otra": "Otra"}
+            "electoral": "Electoral", "migratorio": "Migratorio", "competencia": "Competencia económica y regulatorio", "notarial": "Notarial", "otra": "Otra"}
 JURISDICCIONES = {"federal": "Federal", "estatal": "Estatal (fuero común)"}
 ENTIDADES = ["Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Chiapas", "Chihuahua", "Ciudad de México",
              "Coahuila", "Colima", "Durango", "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán",

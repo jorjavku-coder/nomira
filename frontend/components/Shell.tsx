@@ -35,6 +35,7 @@ const ICONOS: Record<string, React.ReactNode> = {
   liquidaciones: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4" /></>,
   premios: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.5M17 6h2.5a2.5 2.5 0 0 1-2.6 3.5" /></>,
   connect: <><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h-.5A2.5 2.5 0 0 1 4 13.5z" /><path d="M8 9.5h2.2l1.3 1.6 2-3.1 1.3 1.5H16" /></>,
+  materias: <><path d="M12 3v18M5 21h14" /><path d="M5 7h14" /><path d="M5 7l-3 7a3 3 0 0 0 6 0z" /><path d="M19 7l-3 7a3 3 0 0 0 6 0z" /></>,
   contratos: <><path d="M7 3h8l4 4v8" /><path d="M15 3v4h4M9 9h6M9 13h4" /><path d="M4 20c2-3 3-3 4-1s2 2 3 0 2-2 3 0" /><path d="M7 3v9" /></>,
   escrituracion: <><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h7M9 16h4" /><circle cx="17" cy="18" r="2.2" /></>,
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6" /></>,
@@ -51,6 +52,7 @@ const COLORES: Record<string, [string, string]> = {
   liquidaciones: ["bg-emerald-400/20 text-emerald-300", "bg-emerald-400 text-marino-900"],
   expedientes: ["bg-lime-400/20 text-lime-300", "bg-lime-400 text-marino-900"],
   contratos: ["bg-indigo-400/25 text-indigo-200", "bg-indigo-400 text-marino-900"],
+  materias: ["bg-teal-300/15 text-teal-200", "bg-teal-300 text-marino-900"],
   escrituracion: ["bg-orange-400/20 text-orange-300", "bg-orange-400 text-marino-900"],
   afore: ["bg-cyan-400/20 text-cyan-300", "bg-cyan-400 text-marino-900"],
   leads: ["bg-pink-400/20 text-pink-300", "bg-pink-400 text-marino-900"],
@@ -141,6 +143,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [sinLeer, setSinLeer] = useState(0);
   const [masAbierto, setMasAbierto] = useState(false);
   const [agendaN, setAgendaN] = useState(0);
+  // Materias que practica el despacho (reestructura por materias): ordenan el menú; no abren ni cierran nada.
+  const [misMaterias, setMisMaterias] = useState<{ clave: string; nombre: string }[]>([]);
+  useEffect(() => {
+    if (!sesion) return;
+    const cargar = () => api.get("/materias").then((r) => {
+      const nombres: Record<string, string> = Object.fromEntries(r.catalogo.map((c: any) => [c.clave, c.nombre]));
+      setMisMaterias(r.elegidas.map((k: string) => ({ clave: k, nombre: nombres[k] || k })));
+    }).catch(() => {});
+    cargar();
+    window.addEventListener("nomira:materias", cargar);
+    return () => window.removeEventListener("nomira:materias", cargar);
+  }, [sesion?.usuario.id]);
   const [rhN, setRhN] = useState(0);  // solicitudes de empleados por autorizar
   const conRh = (modulos ?? sesion?.modulos ?? []).includes("rh");
   useEffect(() => {
@@ -188,6 +202,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // Agrupado por cómo trabaja un despacho (mismos nombres que Inicio: lib/modulos.ts)
   const enlaces = [
     { grupo: "", href: "/inicio", texto: "Inicio", icono: "inicio", activo: ruta.startsWith("/inicio") },
+    ...misMaterias.slice(0, 8).map((x) => ({ grupo: "Mis materias", href: `/mis-materias/${x.clave}`, texto: x.nombre, icono: "materias",
+      activo: ruta === `/mis-materias/${x.clave}` })),
+    { grupo: "Mis materias", href: "/mis-materias", texto: misMaterias.length ? "Todas mis materias" : "Elegir mis materias", icono: "materias",
+      activo: ruta === "/mis-materias", sub: !!misMaterias.length },
     ...(activos.includes("agenda") ? [
       { grupo: "Día a día", href: "/agenda", texto: "Asuntos y plazos", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
     { grupo: "Día a día", href: "/clientes", texto: "Clientes y cobranza", icono: "clientes", activo: ruta.startsWith("/clientes") },
