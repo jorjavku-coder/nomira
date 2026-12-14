@@ -123,7 +123,8 @@ def test_correo_por_resend(ag, cliente, buzon, monkeypatch):
     monkeypatch.setattr(ajustes(), "correo_entrante_dominio", "abc123.resend.app")
     monkeypatch.setattr(ajustes(), "correo_entrante_secreto", "")
     monkeypatch.setattr(ajustes(), "resend_webhook_secreto", secreto)
-    monkeypatch.setattr(ajustes(), "resend_api_key", "re_prueba")
+    monkeypatch.setattr(ajustes(), "resend_api_key", "")
+    monkeypatch.setattr(ajustes(), "resend_api_key_recepcion", "re_prueba")
     direccion = ag.c.get(f"{A}/avisos-externos", headers=ag.h).json()["correo"]["direccion"]
     assert direccion.endswith("@abc123.resend.app")
     a = asunto(ag)

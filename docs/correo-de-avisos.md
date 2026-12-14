@@ -14,7 +14,7 @@ fragmentos donde aparece un expediente vigilado.
 3. Render → nomira-demo → Environment:
    - `CORREO_ENTRANTE_DOMINIO` = el dominio del paso 1 (sin @).
    - `RESEND_WEBHOOK_SECRETO` = el signing secret del paso 2. No lo comparta.
-   - `RESEND_API_KEY` ya existe; debe tener **acceso completo** (una llave «solo envío» no puede leer los correos recibidos).
+   - `RESEND_API_KEY_RECEPCION` = una llave nueva de Resend con **acceso completo** (la de envío, «solo envío», no puede leer los correos recibidos y conviene dejarla así).
 4. Guarde: Render vuelve a publicar Nomira y la dirección aparece en Asuntos y plazos → Estrados.
 
 ## Otra opción: proveedor propio con secreto compartido
