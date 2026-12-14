@@ -5,6 +5,7 @@ import FormularioInformes from "@/components/FormularioInformes";
 import { EnlacesLegales } from "@/components/legal";
 import Logo from "@/components/Logo";
 import PromoPrecio from "@/components/PromoPrecio";
+import RedesSociales from "@/components/RedesSociales";
 import { REFORMAS } from "@/lib/reformas";
 import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
@@ -664,6 +665,7 @@ export default function SitioPublico() {
             <Link href="/mi-pension" className="hover:text-white">Pensionados ISSEMYM</Link>
             <Link href="/login" className="hover:text-white">Iniciar sesión</Link>
           </nav>
+          <div className="w-full sm:w-auto"><RedesSociales claro /></div>
           <div className="w-full text-xs sm:w-auto"><EnlacesLegales claro /></div>
           <p className="w-full text-xs text-white/40 sm:w-auto">© {new Date().getFullYear()} Nomira · Desarrollado por IMA</p>
         </div>

@@ -1,4 +1,5 @@
 /** SEO y buscadores con IA: datos estructurados (schema.org) y catálogo público leído en el servidor. */
+import { REDES } from "@/lib/redes";
 import { PREGUNTAS } from "@/lib/sitio";
 
 export const BASE = "https://nomirasoft.com";
@@ -28,7 +29,7 @@ export const precioMaximo = (c: Catalogo | null) => c?.paquetes.length ? Math.ma
 
 export function organizacion() {
   return { "@type": "Organization", "@id": `${BASE}/#organizacion`, name: NOMBRE, url: BASE, logo: `${BASE}/app/icono-512.png`,
-    email: "hola@nomirasoft.com", areaServed: { "@type": "Country", name: "México" } };
+    email: "hola@nomirasoft.com", areaServed: { "@type": "Country", name: "México" }, sameAs: REDES.map(([, url]) => url) };
 }
 
 export function software(c: Catalogo | null) {

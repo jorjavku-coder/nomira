@@ -1,4 +1,5 @@
 "use client";
+import RedesSociales from "@/components/RedesSociales";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import CalculadorasNav from "@/components/CalculadorasNav";
@@ -97,6 +98,7 @@ export default function Aguinaldo() {
             </div>
           </aside>
         </div>
+        <div className="mt-10 flex justify-center print:hidden"><RedesSociales /></div>
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import RedesSociales from "@/components/RedesSociales";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Avisos, Desglose, DIVISOR_SALARIO, Escenarios, Neto, Resumen } from "@/components/liquidaciones";
@@ -163,6 +164,7 @@ export default function Calculadora() {
             </div>
           </aside>
         </div>
+        <div className="mt-10 flex justify-center print:hidden"><RedesSociales /></div>
       </main>
     </div>
   );
