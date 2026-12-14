@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { CabeceraEmpleos, PieEmpleos, TarjetaVacante, pedirPublico } from "@/components/empleos";
 import { Aviso } from "@/components/ui";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 export default function Portal() {
   const [f, setF] = useState({ texto: "", area: "", modalidad: "", estado: "" });

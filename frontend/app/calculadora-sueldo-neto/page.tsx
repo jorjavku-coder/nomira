@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import CalculadorasNav from "@/components/CalculadorasNav";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
-import { CONTRATAR, DEMO, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR } from "@/lib/cta";
 
 const PERIODOS = [["diario", "al día"], ["semanal", "a la semana"], ["quincenal", "a la quincena"], ["mensual", "al mes"]];
 const NOMBRE: Record<string, string> = { diario: "al día", semanal: "a la semana", quincenal: "a la quincena", mensual: "al mes" };
@@ -80,7 +80,7 @@ export default function SueldoNeto() {
             <div className="rounded-2xl bg-turquesa-50 p-4 text-sm text-marino">
               <p className="font-bold">¿Lleva asuntos laborales?</p>
               <p className="mt-1 text-slate-600">En Nomira revisa recibos de nómina quincena por quincena y detecta descuentos de más.</p>
-              <Link href={DEMO} className="mt-2 inline-block font-semibold text-turquesa-700 underline">{TEXTO_DEMO} →</Link>
+              <Link href={CONTRATAR} className="mt-2 inline-block font-semibold text-turquesa-700 underline">Ver planes y precios →</Link>
             </div>
           </section>
           <aside className="lg:sticky lg:top-4 lg:self-start">

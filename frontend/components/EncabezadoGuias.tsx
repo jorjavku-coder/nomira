@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 /** Encabezado de las guías públicas. */
 export default function Encabezado() {

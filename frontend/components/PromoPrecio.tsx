@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const LLAVE = "nomira_promo_precio";
 const DIAS_SIN_REPETIR = 7;
@@ -58,7 +58,6 @@ export default function PromoPrecio() {
       <p className="relative mt-2 text-sm text-white/70">{FUNDADOR}</p>
       <div className="relative mt-4 flex flex-wrap gap-2">
         <Link href={CONTRATAR} onClick={cerrar} className="btn-turquesa px-4 py-2 text-sm">{TEXTO_CONTRATAR}</Link>
-        <Link href={DEMO} onClick={cerrar} className="rounded-xl border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">{TEXTO_DEMO}</Link>
       </div>
     </div>
   );

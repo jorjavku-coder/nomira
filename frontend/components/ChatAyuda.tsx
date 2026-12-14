@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AvisoCorto } from "@/components/legal";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 /** Páginas públicas donde aparece el chat (nunca dentro del sistema de los despachos). */
 const PUBLICAS = ["/precios", "/guias", "/novedades-legales", "/calculadora-finiquito", "/calculadora-jornada", "/mi-pension", "/conector-claude", "/descargar", "/contacto", "/aliados", "/invita"];
@@ -116,7 +116,6 @@ export default function ChatAyuda() {
               </form>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                 <button onClick={() => setContacto(true)} className="font-semibold text-turquesa-700 underline">Que me contacte un asesor</button>
-                <Link href={DEMO} className="font-semibold text-marino underline">{TEXTO_DEMO}</Link>
               </div>
               <p className="mt-2 text-[11px] leading-snug text-slate-400">Respuestas automáticas sobre Nomira; no es asesoría legal. No comparta datos de su caso. La conversación no se guarda.</p>
             </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Encabezado from "@/components/EncabezadoGuias";
-import { CONTRATAR, DEMO, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, TEXTO_CONTRATAR } from "@/lib/cta";
 import { pedirMaterias } from "@/lib/materiasPublicas";
 import { BASE, grafo, migas } from "@/lib/seo";
 
@@ -28,7 +28,7 @@ export default async function Materias() {
         <h1 className="mt-1 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Las materias con más asuntos en México</h1>
         <p className="mt-2 max-w-3xl text-slate-600">En 2024, 4 de cada 10 asuntos que entraron a los juzgados de los estados fueron de familiar, casi 3 de civil y 2 de mercantil; laboral sumó más de 480 mil conciliaciones en 2025, y el amparo se usa en todas. Nomira se enfoca en ellas: cada una reúne sus asuntos, procedimientos con etapas, plazos legales y las herramientas que la sirven.</p>
         <p className="mt-1 text-xs text-slate-500">Fuente: INEGI, Censo Nacional de Impartición de Justicia Estatal 2025 y Estadísticas sobre Relaciones Laborales de Jurisdicción Local 2025.</p>
-        <div className="mt-4 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link><Link href={DEMO} className="btn-sec">{TEXTO_DEMO}</Link></div>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link></div>
         {!d && <p className="mt-8 text-slate-500">Por ahora no pudimos cargar las materias. Intente de nuevo en un momento.</p>}
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {principales.map((x) => (

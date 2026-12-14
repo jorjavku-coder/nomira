@@ -5,7 +5,7 @@ import { DIVISOR_SALARIO } from "@/components/liquidaciones";
 import CalculadorasNav from "@/components/CalculadorasNav";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const PERIODOS = [["diario", "al día"], ["semanal", "a la semana"], ["quincenal", "a la quincena"], ["mensual", "al mes"]];

@@ -6,7 +6,7 @@ import CalculadorasNav from "@/components/CalculadorasNav";
 import Logo from "@/components/Logo";
 import QuieroAbogado from "@/components/QuieroAbogado";
 import { mxn } from "@/lib/api";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const CAUSAS = [["despido_injustificado", "Despido injustificado"], ["renuncia", "Renuncia voluntaria"], ["rescision_trabajador", "Rescisión por causa del patrón"],
   ["despido_justificado", "Despido justificado"], ["mutuo_acuerdo", "Mutuo acuerdo o fin de contrato"]];
@@ -137,7 +137,7 @@ export default function Calculadora() {
             <div className="rounded-2xl bg-turquesa-50 p-4 text-sm text-marino">
               <p className="font-bold">¿Es abogado y lleva casos laborales?</p>
               <p className="mt-1 text-slate-600">En Nomira guarda cada cálculo, lo liga al asunto y al cliente, agrega varios periodos de horas extra con la reforma de 40 horas, registra la propuesta de convenio y la imprime con su logotipo.</p>
-              <Link href={DEMO} className="mt-2 inline-block font-semibold text-turquesa-700 underline">{TEXTO_DEMO} →</Link>
+              <Link href={CONTRATAR} className="mt-2 inline-block font-semibold text-turquesa-700 underline">Ver planes y precios →</Link>
             </div>
           </section>
           <aside className="lg:sticky lg:top-4 lg:self-start">

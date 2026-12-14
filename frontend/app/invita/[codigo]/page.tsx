@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const VENTAJAS = [
   ["📅", "Agenda con días hábiles", "Plazos y audiencias contando días hábiles."],
@@ -37,14 +37,14 @@ export default function Invitacion() {
           {error ? <div className="relative"><h1 className="font-marca text-3xl font-extrabold">Esta invitación ya no está vigente</h1>
             <p className="mt-2 text-white/75">Puede contratar Nomira de todos modos, desde $249 al mes más IVA.</p>
             <div className="mt-6 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa inline-block px-6 py-3">{TEXTO_CONTRATAR}</Link>
-              <Link href={DEMO} className="inline-block rounded-xl border border-white/25 px-6 py-3 font-semibold text-white hover:bg-white/10">{TEXTO_DEMO}</Link></div></div>
+              </div></div>
           : <div className="relative max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Invitación</p>
             <h1 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">{d ? <>{d.despacho} le invita a usar Nomira</> : "Cargando su invitación…"}</h1>
             <p className="mt-3 text-lg text-white/80">El software para despachos jurídicos en México, desde $249 al mes más IVA.</p>
             {d && <p className="mt-4 inline-block rounded-2xl bg-white/10 px-4 py-2 text-sm ring-1 ring-white/20">🎁 Al contratar su primer plan, <b>usted y {d.despacho} reciben {d.meses} {d.meses === 1 ? "mes" : "meses"} gratis</b>.</p>}
             <div className="mt-7 flex flex-wrap gap-3"><button className="btn-turquesa px-6 py-3 text-base" disabled={!d} onClick={() => router.push("/login?registro=1")}>Crear mi cuenta con la invitación</button>
-              <Link href={DEMO} className="inline-block rounded-xl border border-white/25 px-6 py-3 font-semibold text-white hover:bg-white/10">{TEXTO_DEMO}</Link></div>
+              </div>
             <p className="mt-3 text-sm text-white/70">{FUNDADOR}</p>
           </div>}
         </div>

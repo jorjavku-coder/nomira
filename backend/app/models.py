@@ -1383,6 +1383,7 @@ class CmConfig(Base):
     otro_habilitado: Mapped[bool] = mapped_column(Boolean, default=False)
     otro_nombre: Mapped[str | None] = mapped_column(String(80))
     otro_instrucciones: Mapped[str | None] = mapped_column(Text)
+    video_bienvenida_url: Mapped[str | None] = mapped_column(String(500))  # se muestra al registrarse; vacío = no se muestra
     # Costo del almacenamiento del proveedor (Render cobra el disco por GB al mes, en dólares).
     costo_gb_usd: Mapped[Decimal] = mapped_column(Numeric(8, 4), default=Decimal("0.25"), server_default="0.25")
     tipo_cambio: Mapped[Decimal] = mapped_column(Numeric(8, 4), default=Decimal("19"), server_default="19")

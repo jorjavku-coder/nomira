@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
-import { DEMO, FUNDADOR, TEXTO_DEMO } from "@/lib/cta";
+import { FUNDADOR } from "@/lib/cta";
 
 const entero = (v: string) => mxn(v).replace(/\.00$/, "");
 async function pedir(ruta: string, cuerpo?: unknown) {
@@ -93,7 +93,7 @@ export default function Precios() {
   };
 
   if (oculto) return <Marco><div className="tarjeta mx-auto max-w-xl p-10 text-center"><h1 className="font-marca text-3xl font-extrabold text-marino">Cotice su plan</h1>
-    <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href={DEMO} className="btn-turquesa mt-5 inline-block">{TEXTO_DEMO}</Link></div></Marco>;
+    <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href="/#informes" className="btn-turquesa mt-5 inline-block">Pedir información</Link></div></Marco>;
   const indep = cat?.paquetes.filter((p: any) => p.segmento === "independiente") || [];
   const desp = cat?.paquetes.filter((p: any) => p.segmento !== "independiente") || [];
   const casilla = (x: any) => {
@@ -107,7 +107,7 @@ export default function Precios() {
   return (
     <Marco>
       {vienePrueba && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        La prueba gratis ya no está disponible. Elija su plan aquí o <Link href={DEMO} className="font-semibold underline">agende una demo de 15 minutos</Link>.</p>}
+        La prueba gratis ya no está disponible. Elija su plan aquí.</p>}
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos, más IVA</p>
       <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Arme su plan y reciba su cotización al instante</h1>
       <p className="mt-2 max-w-3xl text-slate-600">Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
@@ -176,7 +176,6 @@ export default function Precios() {
             {errorCupon && <p role="alert" className="text-sm text-red-700">{errorCupon}</p>}
             <button className="btn-turquesa w-full py-3 text-base" disabled={!calc} onClick={() => setPagar(calc.total)}>Contratar este plan</button>
             <p className="text-xs text-slate-500">Recibirá una cotización formal con folio, válida {cat.vigencia_dias} días.{cat.formas_pago.length ? ` Formas de pago: ${cat.formas_pago.join(", ")}.` : ""}</p>
-            <p className="text-xs text-slate-500">¿Prefiere verlo antes? <Link href={DEMO} className="font-semibold text-turquesa-700 underline">{TEXTO_DEMO}</Link></p>
           </div>
         </aside>
       </div>}
@@ -192,7 +191,7 @@ function Marco({ children }: { children: React.ReactNode }) {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <div className="flex items-center gap-4 text-sm"><Link href={DEMO} className="font-semibold text-marino hover:underline">{TEXTO_DEMO}</Link>
+          <div className="flex items-center gap-4 text-sm">
             <Link href="/login" className="btn-sec">Iniciar sesión</Link></div>
         </div>
       </header>

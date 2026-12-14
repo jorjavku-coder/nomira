@@ -4,7 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import Encabezado from "@/components/EncabezadoGuias";
 import { REFORMAS, REVISADO } from "@/lib/reformas";
 import { BASE, grafo, migas } from "@/lib/seo";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 export const revalidate = 3600;
 

@@ -8,7 +8,8 @@ import { Avatar } from "@/components/ui";
 import { BotonInstalar } from "@/components/AppInstalable";
 import { Sesion, alCambiarSesion, api, guardarSesion, leerSesion } from "@/lib/api";
 import { SECCIONES } from "@/lib/modulos";
-import { CONTRATAR, FUNDADOR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR } from "@/lib/cta";
+import VideoBienvenida from "@/components/VideoBienvenida";
 
 const ROLES: Record<string, string> = { administrador: "Administrador", analista: "Analista", consulta: "Consulta" };
 
@@ -364,14 +365,15 @@ function PruebaTerminada({ prueba, onSalir }: { prueba: any; onSalir: () => void
       <h1 className="mt-2 text-2xl font-extrabold text-marino">{sinPlan ? "Elija su plan para empezar" : "Renueve su plan para seguir"}</h1>
       <p className="mt-2 text-sm text-slate-600">{sinPlan ? "Desde $249 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes."
         : "Todo lo que capturó está guardado. Contrate un plan y siga exactamente donde se quedó."}</p>
+      {sinPlan && <div className="mt-4"><VideoBienvenida texto="Un recorrido corto antes de elegir su plan." /></div>}
       <p className="mt-3 rounded-xl bg-turquesa-50 px-3 py-2 text-xs font-semibold text-marino">{FUNDADOR}</p>
       <Link href={CONTRATAR} className="btn-turquesa mt-5 block w-full py-2.5">Ver planes y contratar</Link>
       {msg ? <p role="status" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{msg}</p>
         : <button className="btn-sec mt-2 w-full" disabled={ocupado} onClick={async () => {
           setOcupado(true);
-          try { setMsg((await api.post("/auth/prueba/contratar", { mensaje: "Quiere agendar una demo de 15 minutos o que un asesor le ayude a contratar." })).mensaje); }
+          try { setMsg((await api.post("/auth/prueba/contratar", { mensaje: "Quiere que un asesor le ayude a elegir su plan y contratar." })).mensaje); }
           catch (e: any) { setMsg(e.message); } finally { setOcupado(false); }
-        }}>{TEXTO_DEMO} (le llamamos)</button>}
+        }}>Que un asesor me ayude (le llamamos)</button>}
       <div className="mt-4 flex justify-center gap-4 text-sm"><Link href="/soporte" className="font-semibold text-turquesa-700 hover:underline">Escribir a soporte</Link>
         <button className="text-slate-500 hover:underline" onClick={onSalir}>Cerrar sesión</button></div>
     </div>
