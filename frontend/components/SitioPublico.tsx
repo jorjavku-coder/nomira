@@ -337,45 +337,28 @@ export default function SitioPublico() {
           </div>
         </section>
 
-        {/* Jurisprudencia: buscador con filtros + IA que no inventa */}
+        {/* Jurisprudencia: del problema del asunto a la tesis citada en el escrito */}
         <section id="jurisprudencia" className="scroll-mt-20">
           <div className="mx-auto max-w-6xl px-5 pt-20">
-            <div className="s-revelar max-w-3xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Jurisprudencia</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Así busca jurisprudencia hoy. <span className="text-turquesa-700">Así la busca un despacho con Nomira.</span></h2>
-              <p className="mt-3 text-slate-600">Encuentre la tesis exacta con filtros y pida a la IA que le explique cuál aplica, citando solo tesis reales del Semanario Judicial de la Federación.</p>
-            </div>
-            <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.25fr] lg:items-start">
-              <div className="s-revelar-lado rounded-3xl border border-crema-300 bg-white/70 p-6">
-                <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Búsqueda tradicional</p>
-                <ul className="mt-4 space-y-3 text-slate-600">
-                  {["Cientos de resultados que hay que abrir uno por uno.", "Copiar a mano rubro, clave y registro digital.",
-                    "La IA genérica «cita» tesis que no existen."].map((t) => (
-                    <li key={t} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-red-50 text-sm font-bold text-red-600" aria-hidden>✕</span>{t}</li>))}
-                </ul>
+            <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+              <div className="s-revelar-lado">
+                <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Jurisprudencia</span>
+                <h2 className="mt-2 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Del problema de su asunto <span className="text-turquesa-700">a la tesis en su escrito.</span></h2>
+                <p className="mt-3 text-slate-600">Cuente el caso como se lo contaría a un colega. Nomira busca en el Semanario Judicial de la Federación, le explica qué tesis aplican y por qué, y las lleva al escrito del asunto con su registro digital para que usted las verifique.</p>
+                <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">
+                  <span aria-hidden>✓</span> Si una cita no se puede comprobar en el Semanario, Nomira la quita y se lo dice.</p>
+                <div className="mt-6"><Link href={CONTRATAR} className="btn-turquesa inline-flex px-5 py-3">{TEXTO_CONTRATAR} →</Link></div>
               </div>
-              <div style={d(150)} className="s-revelar rounded-3xl bg-marino p-6 text-white shadow-[0_30px_60px_-30px_rgba(11,37,69,.6)]">
-                <p className="text-sm font-bold uppercase tracking-wide text-turquesa-brillante">Con Nomira</p>
-                <div className="mt-4 rounded-2xl bg-white p-4 text-marino" aria-label="Ejemplo de búsqueda de tesis en Nomira">
-                  <div className="flex gap-2"><div className="flex-1 rounded-lg border border-crema-300 px-3 py-2 text-sm text-slate-500">suspensión clausura establecimiento</div>
-                    <span className="rounded-lg bg-turquesa px-3 py-2 text-sm font-bold text-marino-900">Buscar</span></div>
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                    {["Jurisprudencia", "Materia: Común", "Órgano: Segunda Sala", "Desde 2021"].map((t) => <span key={t} className="rounded-full bg-turquesa-50 px-2.5 py-1 text-turquesa-700">{t}</span>)}</div>
-                  <div className="mt-3 rounded-xl border border-crema-300 p-3">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]"><span className="rounded-full bg-marino px-2 py-0.5 font-semibold text-white">Jurisprudencia</span>
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">✓ Verificada</span><span className="text-slate-500">Registro digital · clave · época</span></div>
-                    <p className="mt-1.5 text-sm font-bold">Rubro oficial de la tesis</p>
-                    <p className="text-xs text-slate-500">Texto completo · Ficha PDF · Liga al Semanario · Copiar cita</p>
-                  </div>
-                </div>
-                <ul className="mt-5 space-y-3 text-white/85">
-                  {["Filtros por tipo, materia, órgano, año y época.",
-                    "La IA cita solo tesis verificadas. Si no puede comprobar una, la borra y se lo avisa.",
-                    "Texto, ficha PDF, liga oficial y la cita lista para pegar."].map((t) => (
-                    <li key={t} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-turquesa text-sm font-bold text-white" aria-hidden>✓</span>{t}</li>))}
-                </ul>
-                <Link href={CONTRATAR} className="btn-turquesa mt-6 inline-flex px-5 py-3">{TEXTO_CONTRATAR} →</Link>
-              </div>
+              <ol style={d(150)} className="s-revelar space-y-3">
+                {[["Plantee el problema", "«Clausuraron el local de mi cliente sin audiencia previa. ¿Procede la suspensión?»", "Desde el asunto o desde el asistente."],
+                  ["Nomira encuentra y explica", "Tesis y jurisprudencia del Semanario que aplican, con filtros por materia, órgano, época y año.", "Cada una con rubro, registro digital y liga oficial."],
+                  ["Las usa en su escrito", "El borrador de la demanda o promoción sale fundamentado con esas tesis, ligado al expediente.", "Usted revisa, corrige y firma."]].map(([t, dd, nota], i) => (
+                  <li key={t} className="flex gap-4 rounded-3xl border border-crema-300 bg-white/80 p-5">
+                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-marino font-marca text-lg font-extrabold text-white" aria-hidden>{i + 1}</span>
+                    <div><h3 className="font-bold text-marino">{t}</h3><p className="mt-1 text-sm text-slate-600">{dd}</p>
+                      <p className="mt-1 text-xs font-semibold text-turquesa-700">{nota}</p></div>
+                  </li>))}
+              </ol>
             </div>
           </div>
         </section>
