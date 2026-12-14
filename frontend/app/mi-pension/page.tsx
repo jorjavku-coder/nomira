@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RedesSociales from "@/components/RedesSociales";
 import Logo from "@/components/Logo";
 
 const PASOS = [
@@ -71,6 +72,7 @@ export default function MiPension() {
         </section>
 
         <p className="mt-12 text-sm text-slate-500">Nomira no es un despacho ni da asesoría legal o fiscal; el informe es informativo. Consulte el <Link href="/mi-pension/privacidad" className="underline">aviso de privacidad</Link>.</p>
+        <div className="mt-10 flex justify-center print:hidden"><RedesSociales /></div>
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import RedesSociales from "@/components/RedesSociales";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DIVISOR_SALARIO } from "@/components/liquidaciones";
@@ -191,6 +192,7 @@ export default function CalculadoraJornada() {
             </>}
           </section>
         </div>
+        <div className="mt-10 flex justify-center print:hidden"><RedesSociales /></div>
       </main>
     </div>
   );

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import LogoMarca from "@/components/Logo";
+import RedesSociales from "@/components/RedesSociales";
 import { Modal } from "@/components/ui";
 import { api, fecha, guardarSesion } from "@/lib/api";
 
@@ -236,6 +237,7 @@ export function MarcoLegal({ children }: { children: React.ReactNode }) {
       <main className="mx-auto max-w-4xl px-5 py-10">{children}</main>
       <footer className="space-y-1.5 border-t border-crema-300 px-5 py-6 text-center text-xs text-slate-500 print:hidden">
         <EnlacesLegales />
+        <div className="flex justify-center"><RedesSociales /></div>
         <p>© {new Date().getFullYear()} Nomira</p>
       </footer>
     </div>
