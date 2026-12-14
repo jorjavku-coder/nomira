@@ -8,7 +8,7 @@ import PromoPrecio from "@/components/PromoPrecio";
 import { REFORMAS } from "@/lib/reformas";
 import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
-import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, PRUEBA, TEXTO_CONTRATAR, textoPrueba } from "@/lib/cta";
 
 // Las 5 materias principales (backend: services/materias.py PRINCIPALES). Las demás están en /materias.
 const MATERIAS_SITIO: [string, string, string][] = [
@@ -18,7 +18,7 @@ const MATERIAS_SITIO: [string, string, string][] = [
   ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
   ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
 ];
-const NAV = [["/materias", "Materias"], ["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadoras"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
+const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["/comparativa", "Comparar"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -65,17 +65,18 @@ const BENTO = [
 ];
 const ANCHO: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4" };
 
-const CIFRAS = [["$249", "al mes para el abogado independiente"], ["Núcleo", "incluido en todos los planes"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
+const CIFRAS = [["$279", "al mes para el abogado independiente"], ["5 abogados", "por $1,090 al mes: se paga por despacho"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
 
 const INCLUIDO = [
   ["Clientes y cobranza", "Directorio, saldos, pagos y recibos."],
-  ["Asistente IA", "Borradores y resúmenes; 30 usos al mes."],
+  ["Asistente IA", "Borradores y resúmenes con tesis reales; usos según su plan."],
   ["Buscador de tesis", "Jurisprudencia del SJF con filtros."],
   ["Novedades legales", "El DOF de cada día, ordenado por su materia."],
 ];
 
+const PASOS_PRUEBA = ["Cree su cuenta gratis", "Sin tarjeta. Elija hasta 3 especialidades y úselas con todo lo incluido durante la prueba."];
 const PASOS = [
-  ["Elija su plan", "Desde $249 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos; sume solo las especialidades que use."],
+  ["Elija su plan", "Desde $279 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y cobranza van incluidos; sume solo las especialidades que use."],
   ["Pruébelo con un caso real", "Suba sus documentos y vea el resultado. Si quiere, le acompañamos en el primero."],
   ["Quédese solo con lo que use", "Encienda o apague módulos desde su perfil y pague mes a mes. Su información se conserva."],
 ];
@@ -219,13 +220,14 @@ export default function SitioPublico() {
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
   const [desde, setDesde] = useState<string | null>(null);
   const [conSesion, setConSesion] = useState(false);
+  const [prueba, setPrueba] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const { desplazado, progreso } = useAnimaciones(raiz);
   const { oscuro, cambiar } = useTema();
   useEffect(() => {
     setConSesion(!!leerSesion());
-    api.get("/publico").then((p) => { setWhatsapp(p.whatsapp || null); setDesde(p.precio_desde || null); }).catch(() => {});
+    api.get("/publico").then((p) => { setWhatsapp(p.whatsapp || null); setDesde(p.precio_desde || null); setPrueba(textoPrueba(p)); }).catch(() => {});
   }, []);
   const acceso = conSesion
     ? <Link href="/inicio" className="btn-turquesa">Ir a Nomira</Link>
@@ -245,7 +247,7 @@ export default function SitioPublico() {
           </nav>
           <div className="flex items-center gap-2">
             <BotonTema oscuro={oscuro} onCambiar={cambiar} />
-            {!conSesion && <Link href={CONTRATAR} className="btn-primario hidden sm:inline-flex">{TEXTO_CONTRATAR}</Link>}
+            {!conSesion && <Link href={prueba ? PRUEBA : CONTRATAR} className="btn-primario hidden sm:inline-flex">{prueba ? "Probar gratis" : TEXTO_CONTRATAR}</Link>}
             {acceso}
             <button className="rounded-lg p-2 text-marino md:hidden" aria-label="Abrir menú" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d={menu ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
@@ -269,19 +271,22 @@ export default function SitioPublico() {
           <div className="relative mx-auto max-w-6xl px-5 pb-10 pt-14 text-center lg:pt-20">
             <span className="s-entrada inline-flex items-center gap-2 rounded-full border border-turquesa/25 bg-white/70 py-1 pl-1 pr-3 text-xs font-semibold text-marino shadow-sm backdrop-blur">
               <span className="rounded-full bg-marino px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Nuevo</span>
-              Active módulos desde su perfil y pague mes a mes</span>
+              Se paga por despacho, no por abogado</span>
             <h1 style={d(100)} className="s-entrada mx-auto mt-6 max-w-4xl font-marca text-[2.6rem] font-extrabold leading-[1.02] tracking-tight text-marino sm:text-6xl lg:text-7xl">
               Todo su despacho,<br className="hidden sm:block" /> <span className="s-degradado">en claro.</span></h1>
             <p style={d(200)} className="s-entrada mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">
-              Asuntos y plazos, clientes y cobranza, jurisprudencia y novedades del DOF en un solo lugar, para despachos y notarías
-              de los 32 estados. Nomira hace el trabajo repetitivo; <b className="text-marino">usted decide</b>.</p>
+              Asuntos y plazos, clientes y cobranza, horas de trabajo, tesis reales y calculadoras laborales en un solo lugar,
+              para despachos y notarías de los 32 estados. Nomira hace el trabajo repetitivo; <b className="text-marino">usted decide</b>.</p>
             <p style={d(250)} className="s-entrada mx-auto mt-3 max-w-3xl text-sm font-semibold text-turquesa-700">
               Laboral · Familiar · Civil · Mercantil · Amparo</p>
             <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
-              <Link href={CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{TEXTO_CONTRATAR} →</Link>
+              {prueba ? <>
+                <Link href={PRUEBA} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{prueba} →</Link>
+                <Link href={CONTRATAR} className="btn-sec px-6 py-3.5 text-base">Ver precios</Link></>
+                : <Link href={CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{TEXTO_CONTRATAR} →</Link>}
             </div>
             <ul style={d(420)} className="s-entrada mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
-              {["Desde $249 al mes + IVA", "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
+              {[...(prueba ? ["Prueba sin tarjeta"] : []), "Desde $279 al mes + IVA", "Sin instalar nada", "Sus expedientes, privados"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><span className="text-turquesa-700"><Palomita /></span>{t}</li>))}
             </ul>
             <p style={d(470)} className="s-entrada mx-auto mt-4 w-fit rounded-full bg-turquesa-50 px-4 py-1.5 text-sm font-semibold text-marino">🚀 {FUNDADOR}</p>
@@ -497,6 +502,8 @@ export default function SitioPublico() {
                   ["Liquidación LFT con operación y artículo", false, true],
                   ["IA que cita solo tesis verificadas", false, true],
                   ["Contrata solo lo que usa", false, true],
+                  ["Se paga por despacho, no por cada abogado", false, true],
+                  ["Calculadoras laborales y AFORE con leyes 2026", false, true],
                 ] as [string, boolean, boolean][]).map(([t, a, b]) => (
                   <tr key={t} className="border-b border-crema-200 last:border-0">
                     <td className="p-4 font-medium text-slate-700">{t}</td>
@@ -505,7 +512,8 @@ export default function SitioPublico() {
                   </tr>))}</tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Comparación general con sistemas que solo llevan expedientes, agenda y cobranza.</p>
+            <p className="mt-2 text-xs text-slate-500">Comparación general con sistemas que solo llevan expedientes, agenda y cobranza.{" "}
+              <Link href="/comparativa" className="font-semibold text-turquesa-700 underline">Vea la comparación con MiDespacho y LemonTech →</Link></p>
 
             <div className="s-revelar mt-10 grid items-center gap-6 overflow-hidden rounded-3xl bg-marino p-8 text-white md:grid-cols-[1.4fr_1fr]">
               <div>
@@ -527,7 +535,7 @@ export default function SitioPublico() {
             </div>
             <ol className="s-revelar relative mt-10 grid gap-5 md:grid-cols-3">
               <span className="s-trazo absolute left-6 right-6 top-11 hidden h-0.5 rounded-full bg-gradient-to-r from-turquesa via-turquesa-brillante to-marino md:block" aria-hidden />
-              {PASOS.map(([t, dd], i) => (
+              {(prueba ? [PASOS_PRUEBA, ...PASOS.slice(1)] : PASOS).map(([t, dd], i) => (
                 <li key={t} style={d(i * 130)} className="s-revelar s-tarjeta tarjeta relative p-6">
                   <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-marino font-marca text-lg font-extrabold text-white">{i + 1}</span>
                   <h3 className="mt-4 text-lg font-bold text-marino">{t}</h3>
@@ -536,7 +544,7 @@ export default function SitioPublico() {
               ))}
             </ol>
             <div className="s-revelar mt-8 flex flex-wrap items-center gap-4">
-              <Link href={CONTRATAR} className="btn-turquesa s-brillo px-5 py-3 text-base">{TEXTO_CONTRATAR} →</Link>
+              <Link href={prueba ? PRUEBA : CONTRATAR} className="btn-turquesa s-brillo px-5 py-3 text-base">{prueba || TEXTO_CONTRATAR} →</Link>
               {desde && <span className="text-sm text-slate-600">Planes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
               <Link href="/precios" className="text-sm font-semibold text-turquesa-700 underline">Ver precios y comprar →</Link>
             </div>
@@ -577,7 +585,8 @@ export default function SitioPublico() {
             <div className="s-revelar max-w-2xl">
               <span className="text-xs font-bold uppercase tracking-wider text-turquesa-brillante">Seguridad y privacidad</span>
               <h2 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">Sus expedientes son solo suyos</h2>
-              <p className="mt-3 text-white/70">Datos personales y secreto profesional, tratados con ese cuidado.</p>
+              <p className="mt-3 text-white/70">Datos personales y secreto profesional, tratados con ese cuidado.{" "}
+                <Link href="/seguridad" className="font-semibold text-turquesa-brillante underline">Todo sobre seguridad →</Link></p>
             </div>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[["Separado por organización", "Cada despacho ve únicamente sus propios expedientes, casos, documentos y clientes."],
@@ -639,7 +648,8 @@ export default function SitioPublico() {
           <nav className="flex flex-wrap gap-5" aria-label="Pie de página">
             <a href="#modulos" className="hover:text-white">Módulos</a>
             <a href="#empezar" className="hover:text-white">Cómo empezar</a>
-            <a href="#seguridad" className="hover:text-white">Seguridad</a>
+            <Link href="/seguridad" className="hover:text-white">Seguridad</Link>
+            <Link href="/comparativa" className="hover:text-white">Comparar con otros</Link>
             <a href="#informes" className="hover:text-white">Informes</a>
             <Link href="/precios" className="hover:text-white">Precios</Link>
             <Link href="/descargar" className="hover:text-white">App para celular</Link>

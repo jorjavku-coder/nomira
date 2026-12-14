@@ -10,7 +10,7 @@ import { Aviso } from "@/components/ui";
 import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const PUNTOS = [
-  ["Desde $249 al mes", "Asuntos y plazos, prospectos, portal del cliente y Academia incluidos en todos los planes."],
+  ["Desde $279 al mes", "Se paga por despacho, no por abogado. Asuntos y plazos, portal del cliente y cobranza incluidos."],
   ["Sus datos, solo suyos", "Cada despacho ve únicamente su información; ni Nomira la ve."],
   ["Todo en un lugar", "Liquidaciones, agenda, clientes, cobranza, evidencia y más."],
 ];
@@ -44,7 +44,7 @@ function Separador() {
 function ElegirModulos({ lista, max, valor, onCambio }: { lista: any[]; max: number; valor: string[]; onCambio: (v: string[]) => void }) {
   return (
     <fieldset>
-      <legend className="etiqueta">¿Qué especialidades le interesan? Hasta {max} ({valor.length}/{max})</legend>
+      <legend className="etiqueta">¿Qué especialidades quiere usar? Hasta {max} ({valor.length}/{max})</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {lista.map((m) => {
           const sel = valor.includes(m.clave);
@@ -86,6 +86,7 @@ export default function Login() {
   const [nueva, setNueva] = useState("");
   const [tokenGoogle, setTokenGoogle] = useState<{ token: string; email: string; nombre: string } | null>(null);
   const registro = !!pub?.permitir_registro;
+  const dias: number = registro ? pub?.dias_prueba || 0 : 0;  // prueba gratis configurada en Comercial
   const [invitacion, setInvitacion] = useState<{ codigo: string; despacho: string; meses: number } | null>(null);
 
   useEffect(() => {
@@ -162,9 +163,9 @@ export default function Login() {
     catch (err: any) { if (/caduc/i.test(err.message)) { setReto(null); setModo("entrar"); } throw err; }
   });
 
-  const pestañas = registro && modo === "registro" && (
+  const pestañas = registro && (modo === "registro" || modo === "entrar") && (
     <div className="flex rounded-xl bg-crema p-1" role="tablist">
-      {([["entrar", "Iniciar sesión"], ["registro", "Crear cuenta"]] as [Modo, string][]).map(([m, t]) => (
+      {([["entrar", "Iniciar sesión"], ["registro", dias ? `Crear cuenta · ${dias} ${dias === 1 ? "día" : "días"} gratis` : "Crear cuenta"]] as [Modo, string][]).map(([m, t]) => (
         <button key={m} type="button" role="tab" aria-selected={modo === m} onClick={() => ir(m)}
           className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${modo === m ? "bg-white text-marino shadow-sm" : "text-slate-500 hover:text-marino"}`}>{t}</button>))}
     </div>);
@@ -220,8 +221,9 @@ export default function Login() {
           </form>}
 
           {modo === "registro" && <form onSubmit={registrar} className="space-y-4">
-            <div><h2 className="text-2xl font-bold text-marino">Cree la cuenta de su despacho</h2>
-              <p className="mt-1 text-sm text-slate-500">Usted será el administrador. Para empezar a usar Nomira elija su plan en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link> (desde $249 al mes más IVA).</p></div>
+            <div><h2 className="text-2xl font-bold text-marino">{dias ? `Pruebe Nomira ${dias} ${dias === 1 ? "día" : "días"} gratis` : "Cree la cuenta de su despacho"}</h2>
+              <p className="mt-1 text-sm text-slate-500">{dias ? <>Sin tarjeta. Usted será el administrador; elija hasta 3 especialidades para probarlas. Al terminar, su información se guarda y contrata en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link>.</>
+                : <>Usted será el administrador. Para empezar a usar Nomira elija su plan en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link> (desde $279 al mes más IVA).</>}</p></div>
             {invitacion && <p className="rounded-xl bg-turquesa-50 p-3 text-sm text-marino" data-prueba="invitacion">🤝 Le invitó <b>{invitacion.despacho}</b>. Cuando contrate su primer plan, los dos reciben {invitacion.meses} {invitacion.meses === 1 ? "mes" : "meses"} gratis.</p>}
             {pub?.google && <><BotonGoogle modo="registro" texto="Registrarse con Google" /><Separador /></>}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -236,7 +238,7 @@ export default function Login() {
               <span>Además, acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>
             <Acepto valor={acepto} onCambio={setAcepto} />
             {avisos}
-            <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Un momento…" : "Crear mi cuenta"}</button>
+            <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Un momento…" : dias ? "Empezar mi prueba gratis" : "Crear mi cuenta"}</button>
             <p className="text-center text-xs text-slate-500">{pub?.codigo_whatsapp ? "Le enviaremos un código por WhatsApp para confirmar su cuenta." : "Le enviaremos un código a su correo para confirmar su cuenta."}</p>
           </form>}
 
@@ -252,7 +254,7 @@ export default function Login() {
 
           {modo === "google" && tokenGoogle && <form onSubmit={registrarGoogle} className="space-y-4">
             <div><h2 className="text-2xl font-bold text-marino">Un paso más</h2>
-              <p className="mt-1 text-sm text-slate-500">Entrará con su cuenta de Google <b>{tokenGoogle.email}</b>. Díganos de su despacho para crear su cuenta.</p></div>
+              <p className="mt-1 text-sm text-slate-500">Entrará con su cuenta de Google <b>{tokenGoogle.email}</b>. Díganos de su despacho para crear su cuenta{dias ? " con prueba gratis" : ""}.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2"><span className="etiqueta">Despacho o notaría</span><input className="campo" required minLength={2} autoFocus value={f.organizacion} onChange={cambiar("organizacion")} /></label>
               <label className="block"><span className="etiqueta">Su nombre</span><input className="campo" required minLength={2} value={f.nombre} onChange={cambiar("nombre")} /></label>
@@ -263,7 +265,7 @@ export default function Login() {
               <span>Además, acepto recibir por WhatsApp avisos de mi cuenta (bienvenida y vencimiento). Puedo darme de baja escribiendo «BAJA».</span></label>
             <Acepto valor={acepto} onCambio={setAcepto} />
             {avisos}
-            <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Creando su cuenta…" : "Crear mi cuenta"}</button>
+            <button className="btn-turquesa w-full py-2.5" disabled={cargando || !mods.length || !acepto}>{cargando ? "Creando su cuenta…" : dias ? "Empezar mi prueba gratis" : "Crear mi cuenta"}</button>
             <button type="button" className="w-full text-center text-sm text-slate-500 hover:underline" onClick={() => { setTokenGoogle(null); ir("entrar"); }}>Cancelar</button>
           </form>}
 

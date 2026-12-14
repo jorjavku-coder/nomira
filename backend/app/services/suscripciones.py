@@ -1,5 +1,5 @@
-"""Periodos de venta de cada cliente: mensual, semestral y anual. La prueba de 3 días ya no se ofrece al público
-(dic 2026); Soporte Nomira puede asignarla a mano a un prospecto especial.
+"""Periodos de venta de cada cliente: prueba gratis, mensual, semestral y anual. Los días de prueba se configuran en
+Panel → Comercial → Configuración (cm_config.dias_prueba; 0 = sin prueba). Soporte puede asignar una prueba a mano.
 
 Fechas inclusivas: un plan mensual que inicia el 17 de noviembre cubre hasta el 16 de diciembre.
 El estado se calcula siempre a partir del historial; no se guarda (no puede desincronizarse).
@@ -14,13 +14,13 @@ from .. import models as m
 from ..config import ajustes
 
 PLANES = {  # clave: (nombre, meses; None = días fijos)
-    "prueba": ("Prueba asignada por Nomira (3 días)", None),
+    "prueba": ("Prueba gratis", None),
     "mensual": ("Mensual", 1),
     "semestral": ("Semestral", 6),
     "anual": ("Anual", 12),
     "cortesia": ("Meses de regalo", None),  # premios y referidos (services/crecimiento); nunca se captura a mano
 }
-DIAS_PRUEBA = 3
+DIAS_PRUEBA = 2  # valor por omisión; manda cm_config.dias_prueba
 AVISO_DIAS = 7  # «por vencer» cuando faltan 7 días o menos
 
 
@@ -35,10 +35,17 @@ def sumar_meses(d: date, meses: int) -> date:
     return date(anio, mes, min(d.day, calendar.monthrange(anio, mes)[1]))
 
 
-def calcular_fin(plan: str, inicio: date) -> date:
+def dias_prueba(db) -> int:
+    """Días de prueba gratis configurados (0 = sin prueba)."""
+    from sqlalchemy import select
+    c = db.scalar(select(m.CmConfig))
+    return max(0, int(c.dias_prueba)) if c and c.dias_prueba is not None else DIAS_PRUEBA
+
+
+def calcular_fin(plan: str, inicio: date, dias: int | None = None) -> date:
     _, meses = PLANES[plan]
     if meses is None:
-        return inicio + timedelta(days=DIAS_PRUEBA - 1)
+        return inicio + timedelta(days=max(1, dias if dias is not None else DIAS_PRUEBA) - 1)
     return sumar_meses(inicio, meses) - timedelta(days=1)
 
 

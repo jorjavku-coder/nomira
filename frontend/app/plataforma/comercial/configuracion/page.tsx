@@ -75,7 +75,11 @@ export default function ConfiguracionComercial() {
         </section>
         <section className="tarjeta p-5"><h2 className="font-semibold text-marino">Registro en línea</h2>
           <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-turquesa" checked={!!f.registro_prueba} onChange={set("registro_prueba")} />
-            <span>Permitir que los despachos creen su cuenta solos (sin prueba gratis desde dic 2026). <span className="block text-xs text-slate-500">Dicen qué especialidades les interesan, confirman su celular por WhatsApp (o su correo) y llegan a Ventas como lead. La cuenta queda sin plan, con una pantalla para contratar en Precios (con el video de bienvenida, si lo configuró) o pedir que un asesor les ayude. Hoy el registro solo se anuncia en las invitaciones de otros despachos.</span></span></label>
+            <span>Permitir que los despachos creen su cuenta solos. <span className="block text-xs text-slate-500">Eligen hasta 3 especialidades, confirman su celular por WhatsApp (o su correo) y llegan a Ventas como lead. Con prueba gratis usan el núcleo y lo que eligieron hasta que termina; después (o sin prueba) la cuenta queda sin plan, con una pantalla para contratar en Precios o pedir que un asesor les ayude. Su información se conserva.</span></span></label>
+          <label className="mt-3 block max-w-xs text-sm"><span className="etiqueta">Días de prueba gratis al registrarse</span>
+            <input type="number" min={0} max={30} className="campo" value={f.dias_prueba ?? 2}
+              onChange={(e) => setF({ ...f, dias_prueba: Math.max(0, Math.min(30, Number(e.target.value) || 0)) })} />
+            <span className="mt-1 block text-xs text-slate-500">0 = sin prueba. El sitio, el registro y el chat de ventas se ajustan solos.</span></label>
         </section>
         <section className="tarjeta p-5"><h2 className="font-semibold text-marino">Video de bienvenida</h2>
           <p className="mt-1 text-xs text-slate-500">Se muestra a los despachos al registrarse y en su Inicio mientras empiezan. Pegue el enlace de YouTube (puede ser «no listado»), Vimeo, Loom o un archivo .mp4. Vacío: no se muestra nada.</p>

@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
-import { FUNDADOR } from "@/lib/cta";
+import { FUNDADOR, PRUEBA, textoPrueba } from "@/lib/cta";
+
+/** Usos del asistente IA incluidos al mes según los usuarios del plan (backend: services/asistente/base.py). */
+const usosIA = (usuarios: number) => (usuarios <= 1 ? 30 : usuarios <= 5 ? 100 : usuarios <= 12 ? 250 : 600);
 
 const entero = (v: string) => mxn(v).replace(/\.00$/, "");
 async function pedir(ruta: string, cuerpo?: unknown) {
@@ -27,9 +30,9 @@ export default function Precios() {
   const [error, setError] = useState("");
   const [errorCupon, setErrorCupon] = useState("");
   const [pagar, setPagar] = useState<string | null>(null);
-  const [vienePrueba, setVienePrueba] = useState(false);
+  const [prueba, setPrueba] = useState<string | null>(null);
   useEffect(() => {
-    setVienePrueba(new URLSearchParams(window.location.search).get("desde") === "prueba");
+    fetch("/api/publico").then((r) => r.json()).then((p) => setPrueba(textoPrueba(p))).catch(() => {});
     pedir("").then((c) => {
       c.paquetes.sort((a: any, b: any) => (a.segmento === b.segmento ? 0 : a.segmento === "independiente" ? -1 : 1));  // primero los independientes, en el orden del catálogo
       setCat(c);
@@ -86,7 +89,8 @@ export default function Precios() {
         <ul className="mt-3 space-y-1 text-sm text-slate-600">
           <li>✓ {textoEspecialidades(p)}</li>
           <li>✓ {p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"} · {p.almacenamiento_gb} GB</li>
-          <li>✓ Agenda de plazos, portal del cliente e IA incluidos</li></ul>
+          <li>✓ Agenda de plazos, portal del cliente y cobranza</li>
+          <li>✓ {usosIA(p.usuarios)} usos de IA al mes incluidos</li></ul>
         {p.usuarios > 1 && <p className="mt-2 text-xs font-semibold text-turquesa-700">Equivale a ${porUsuario(p).toLocaleString("es-MX")} por usuario al mes</p>}
         {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
       </button>);
@@ -106,14 +110,15 @@ export default function Precios() {
   };
   return (
     <Marco>
-      {vienePrueba && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        La prueba gratis ya no está disponible. Elija su plan aquí.</p>}
+      {prueba && <p role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-turquesa/30 bg-turquesa-50 px-4 py-3 text-sm text-marino">
+        <span>¿Quiere probar antes de pagar? Cree su cuenta, sin tarjeta.</span>
+        <Link href={PRUEBA} className="btn-turquesa px-4 py-1.5 text-sm">{prueba}</Link></p>}
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos, más IVA</p>
       <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Arme su plan y reciba su cotización al instante</h1>
       <p className="mt-2 max-w-3xl text-slate-600">Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
         {cat?.fundador?.vigente !== false && <p className="rounded-xl bg-turquesa-50 px-4 py-2 font-semibold text-marino">🚀 {FUNDADOR}</p>}
-        <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">Menos que MiDespacho ($399 por usuario)</p>
+        <Link href="/comparativa" className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300 hover:ring-turquesa">Se paga por despacho, no por abogado · Comparar →</Link>
       </div>
       {!cat && !error && <p className="mt-8 text-sm text-slate-500">Cargando precios…</p>}
       {cat && <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -134,7 +139,11 @@ export default function Precios() {
             <h2 id="t-nucleo" className="font-bold text-marino">Incluido en todos los planes</h2>
             <ul className="mt-2 grid gap-1.5 text-sm text-slate-700 sm:grid-cols-2">
               {nucleo.map((x: any) => <li key={x.clave}>✓ {x.nombre}</li>)}
-              <li>✓ Expedientes, clientes y cobranza</li><li>✓ Tesis, asistente IA y Club Nomira</li></ul></section>}
+              <li>✓ Expedientes, clientes y cobranza</li><li>✓ Registro de horas y reportes del despacho</li>
+              <li>✓ Tesis, asistente IA y Club Nomira</li></ul>
+            <p className="mt-3 rounded-xl bg-crema px-3 py-2 text-xs text-slate-600"><b className="text-marino">¿Ya paga ChatGPT o Claude?</b> La IA de Nomira no se cobra aparte
+              y no los sustituye: conoce sus asuntos y cita solo tesis reales. Si usa Claude, conéctelo gratis a Nomira con el{" "}
+              <Link href="/conector-claude" className="font-semibold text-turquesa-700 underline">conector para Claude</Link>.</p></section>}
 
           <section aria-labelledby="t-mods"><h2 id="t-mods" className="text-lg font-bold text-marino">2. Sus especialidades</h2>
             {paquete && <p className="text-sm text-slate-500">{fijos.length ? `Su plan ya trae ${fijos.length === 1 ? "esta especialidad" : "estas especialidades"}; puede sumar otras.`

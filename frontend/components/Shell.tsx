@@ -40,6 +40,8 @@ const ICONOS: Record<string, React.ReactNode> = {
   contratos: <><path d="M7 3h8l4 4v8" /><path d="M15 3v4h4M9 9h6M9 13h4" /><path d="M4 20c2-3 3-3 4-1s2 2 3 0 2-2 3 0" /><path d="M7 3v9" /></>,
   escrituracion: <><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h7M9 16h4" /><circle cx="17" cy="18" r="2.2" /></>,
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6" /></>,
+  tiempo: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9.5 2.5h5" /></>,
+  reportes: <><path d="M4 20V4M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></>,
 };
 /** Color propio de cada módulo en la barra lateral: [cuadro normal, cuadro de la opción abierta]. Los de «Mi despacho» y «Más» van neutros. */
 const COLORES: Record<string, [string, string]> = {
@@ -58,6 +60,7 @@ const COLORES: Record<string, [string, string]> = {
   afore: ["bg-cyan-400/20 text-cyan-300", "bg-cyan-400 text-marino-900"],
   leads: ["bg-pink-400/20 text-pink-300", "bg-pink-400 text-marino-900"],
   rh: ["bg-yellow-400/20 text-yellow-300", "bg-yellow-400 text-marino-900"],
+  tiempo: ["bg-orange-300/20 text-orange-200", "bg-orange-300 text-marino-900"],
 };
 const NEUTRO: [string, string] = ["bg-white/[0.07] text-white/70", "bg-marino-700 text-white"];
 
@@ -210,6 +213,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     ...(activos.includes("agenda") ? [
       { grupo: "Día a día", href: "/agenda", texto: "Asuntos y plazos", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
     { grupo: "Día a día", href: "/clientes", texto: "Clientes y cobranza", icono: "clientes", activo: ruta.startsWith("/clientes") },
+    { grupo: "Día a día", href: "/tiempo", texto: "Registro de horas", icono: "tiempo", activo: ruta.startsWith("/tiempo") },
     { grupo: "Día a día", href: "/asistente", texto: "Asistente IA", icono: "asistente", activo: deAsistente },
     { grupo: "Día a día", href: "/novedades", texto: "Novedades legales (DOF)", icono: "novedades", activo: ruta.startsWith("/novedades") },
     ...(activos.includes("connect") ? [
@@ -230,6 +234,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       { grupo: "Crecer el despacho", href: "/leads", texto: "Prospectos y consultas", icono: "leads", activo: deLeads }] : []),
     ...(activos.includes("rh") ? [
       { grupo: "Crecer el despacho", href: "/rh", texto: "Recursos humanos", icono: "rh", activo: ruta.startsWith("/rh"), n: rhN }] : []),
+    ...(sesion.usuario.rol === "administrador" ? [
+      { grupo: "Mi despacho", href: "/reportes", texto: "Reportes del despacho", icono: "reportes", activo: ruta.startsWith("/reportes") }] : []),
     { grupo: "Mi despacho", href: "/premios", texto: "Premios y referidos", icono: "premios", activo: ruta.startsWith("/premios") },
     { grupo: "Mi despacho", href: "/club", texto: "Club Nomira: beneficios", icono: "club", activo: ruta.startsWith("/club") },
     { grupo: "Mi despacho", href: "/soporte", texto: "Soporte", icono: "soporte", activo: ruta.startsWith("/soporte"), n: sinLeer },
@@ -341,7 +347,7 @@ function Bienvenida({ ruta }: { ruta: string }) {
 }
 
 
-/** Franja con los días que le quedan a una prueba en curso (ya no se ofrecen; las que había terminan en su fecha). */
+/** Franja con los días que le quedan a la prueba gratis. */
 function AvisoPrueba({ prueba }: { prueba: any }) {
   const [pedido, setPedido] = useState("");
   return (
@@ -349,7 +355,8 @@ function AvisoPrueba({ prueba }: { prueba: any }) {
       <p className="text-marino"><b>Prueba gratuita:</b> {prueba.dias_restantes === 1 ? "hoy es su último día" : `le quedan ${prueba.dias_restantes} días`}.
         <span className="text-slate-600"> Al terminar, su información se conserva.</span></p>
       {pedido ? <span className="font-semibold text-turquesa-700">{pedido}</span>
-        : <button className="btn-turquesa" onClick={async () => { try { setPedido((await api.post("/auth/prueba/contratar", {})).mensaje); } catch (e: any) { setPedido(e.message); } }}>Quiero contratar</button>}
+        : <span className="flex flex-wrap gap-2"><Link href={CONTRATAR} className="btn-turquesa">Ver planes y contratar</Link>
+          <button className="btn-sec" onClick={async () => { try { setPedido((await api.post("/auth/prueba/contratar", {})).mensaje); } catch (e: any) { setPedido(e.message); } }}>Que me llame un asesor</button></span>}
     </div>
   );
 }
@@ -363,7 +370,7 @@ function PruebaTerminada({ prueba, onSalir }: { prueba: any; onSalir: () => void
     <div className="tarjeta mx-auto mt-10 max-w-xl p-8 text-center">
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{sinPlan ? "Su cuenta está lista" : prueba?.plan === "prueba" ? "Su prueba terminó" : "Su plan venció"}</p>
       <h1 className="mt-2 text-2xl font-extrabold text-marino">{sinPlan ? "Elija su plan para empezar" : "Renueve su plan para seguir"}</h1>
-      <p className="mt-2 text-sm text-slate-600">{sinPlan ? "Desde $249 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes."
+      <p className="mt-2 text-sm text-slate-600">{sinPlan ? "Desde $279 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes."
         : "Todo lo que capturó está guardado. Contrate un plan y siga exactamente donde se quedó."}</p>
       {sinPlan && <div className="mt-4"><VideoBienvenida texto="Un recorrido corto antes de elegir su plan." /></div>}
       <p className="mt-3 rounded-xl bg-turquesa-50 px-3 py-2 text-xs font-semibold text-marino">{FUNDADOR}</p>

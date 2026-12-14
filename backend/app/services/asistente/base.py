@@ -112,10 +112,32 @@ def usados_mes(db: Session, org: int) -> int:
                                                                  m.AsSolicitud.de_paquete.is_(False), m.AsSolicitud.estado != "error")) or 0
 
 
+# Usos de IA incluidos al mes según el tamaño del plan (usuarios internos contratados). La IA es una herramienta
+# incluida, no un negocio aparte: el tope solo evita perder dinero con el uso extremo (cada uso cuesta ~$1.30).
+USOS_POR_TAMANO = ((1, 30), (5, 100), (12, 250))  # (hasta N usuarios, usos); más usuarios → USOS_MAXIMOS
+USOS_MAXIMOS = 600
+
+
+def usos_por_usuarios(usuarios: int | None) -> int:
+    n = usuarios or 1
+    for tope, usos in USOS_POR_TAMANO:
+        if n <= tope:
+            return usos
+    return USOS_MAXIMOS
+
+
+def incluidos_del_plan(db: Session, org: int) -> int:
+    """Según la última asignación de plan del despacho; sin asignación (alta manual), lo de un plan individual."""
+    usuarios = db.scalar(select(m.CmAsignacion.usuarios).where(m.CmAsignacion.organizacion_id == org)
+                         .order_by(m.CmAsignacion.id.desc()).limit(1))
+    base = ajustes().ia_usos_incluidos
+    return base if usuarios is None else max(base, usos_por_usuarios(usuarios))
+
+
 def cuota(db: Session, org: int) -> dict:
-    """Usos incluidos del mes (30 con plan, 10 en la prueba gratis) más los de paquetes extra, que no caducan."""
+    """Usos incluidos del mes (según el tamaño del plan; 10 en la prueba gratis) más los de paquetes extra, que no caducan."""
     prueba = _en_prueba(db, org)
-    incluidos = ajustes().ia_usos_prueba if prueba else ajustes().ia_usos_incluidos
+    incluidos = ajustes().ia_usos_prueba if prueba else incluidos_del_plan(db, org)
     usados = usados_mes(db, org)
     comprados = db.scalar(select(func.coalesce(func.sum(m.AsPaquete.usos), 0)).where(
         m.AsPaquete.organizacion_id == org, m.AsPaquete.estado.in_(("pagada", "regalo")))) or 0

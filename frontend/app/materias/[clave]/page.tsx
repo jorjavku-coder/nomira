@@ -61,7 +61,7 @@ export default async function MateriaPublica({ params }: { params: Promise<{ cla
 
         <section className="mt-12 rounded-2xl bg-marino-900 p-8 text-white">
           <h2 className="font-marca text-2xl font-extrabold">Organice su práctica de {d.nombre.toLowerCase()} en Nomira</h2>
-          <p className="mt-2 text-white/75">Desde $249 al mes más IVA. Elija sus materias sin costo extra.</p>
+          <p className="mt-2 text-white/75">Desde $279 al mes más IVA. Elija sus materias sin costo extra.</p>
           <div className="mt-5 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link></div>
         </section>
       </main>

@@ -1373,6 +1373,7 @@ class CmConfig(Base):
     mensaje_presentacion: Mapped[str | None] = mapped_column(Text)
     aceptacion_en_linea: Mapped[bool] = mapped_column(Boolean, default=True)
     registro_prueba: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # registro en línea con prueba gratis
+    dias_prueba: Mapped[int] = mapped_column(Integer, default=2, server_default="2")  # prueba gratis al registrarse (0 = sin prueba)
     precios_publicos: Mapped[str] = mapped_column(String(10), default="ocultos")  # ocultos | desde | completos (página /precios con carrito)
     pago_tarjeta: Mapped[bool] = mapped_column(Boolean, default=False)  # solo funciona si Stripe está conectado
     spei_habilitado: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -1860,6 +1861,25 @@ class CrCargo(Base):
     cancelado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     motivo_cancelacion: Mapped[str | None] = mapped_column(String(300))
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class TmRegistro(Base):
+    """Tiempo trabajado (registro de horas). Sin ``fin`` = cronómetro corriendo (vive en el servidor: sigue aunque se
+    cierre la pestaña). Al cobrarse queda ligado al cargo y ya no se edita."""
+    __tablename__ = "tm_registros"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    asunto_id: Mapped[int | None] = mapped_column(ForeignKey("ag_asuntos.id", ondelete="SET NULL"), index=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("cr_clientes.id", ondelete="SET NULL"), index=True)
+    descripcion: Mapped[str] = mapped_column(String(300))
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    minutos: Mapped[int] = mapped_column(Integer, default=0)  # se fija al detener o al capturar a mano
+    tarifa_hora: Mapped[Decimal | None] = mapped_column(DINERO)
+    facturable: Mapped[bool] = mapped_column(Boolean, default=True)
+    cargo_id: Mapped[int | None] = mapped_column(ForeignKey("cr_cargos.id", ondelete="SET NULL"), index=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
