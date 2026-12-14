@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, video_publico, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -231,6 +231,7 @@ app.include_router(plataforma_tesis.router)
 app.include_router(materias_r.router)  # materias jurídicas del despacho (no se cobran: ordenan)
 app.include_router(materias_r.publico)
 app.include_router(plataforma_materias.router)
+app.include_router(video_publico.router)  # video de bienvenida (público)
 app.include_router(rh.router, dependencies=[Depends(requiere_modulo("rh"))])  # Recursos humanos (módulo de pago)
 app.include_router(inicio.router)  # Inicio: resumen de lo de hoy (solo módulos activos)
 app.include_router(rh_portal.router)  # portal del empleado: enlace + NIP

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { BotonInstalar } from "@/components/AppInstalable";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const PUNTOS = [
   ["📅", "Su agenda a la mano", "Plazos y audiencias del día con un toque."],

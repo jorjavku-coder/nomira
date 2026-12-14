@@ -7,7 +7,7 @@ import Logo from "@/components/Logo";
 import { PasoCodigo } from "@/components/DosPasos";
 import { api, guardarSesion } from "@/lib/api";
 import { Aviso } from "@/components/ui";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 const PUNTOS = [
   ["Desde $249 al mes", "Asuntos y plazos, prospectos, portal del cliente y Academia incluidos en todos los planes."],
@@ -216,8 +216,7 @@ export default function Login() {
               <input id="contrasena" className="campo" type="password" required autoComplete="current-password" value={f.contrasena} onChange={cambiar("contrasena")} /></div>
             {avisos}
             <button className="btn-primario w-full py-2.5" disabled={cargando}>{cargando ? "Un momento…" : "Entrar"}</button>
-            <p className="text-center text-sm text-slate-500">¿Aún no es cliente? <Link href={CONTRATAR} className="font-semibold text-turquesa-700 hover:underline">{TEXTO_CONTRATAR}</Link>
-              {" · "}<Link href={DEMO} className="font-semibold text-turquesa-700 hover:underline">{TEXTO_DEMO}</Link></p>
+            <p className="text-center text-sm text-slate-500">¿Aún no es cliente? <Link href={CONTRATAR} className="font-semibold text-turquesa-700 hover:underline">{TEXTO_CONTRATAR}</Link></p>
           </form>}
 
           {modo === "registro" && <form onSubmit={registrar} className="space-y-4">

@@ -217,7 +217,7 @@ def codigo_cuenta(nombre: str, codigo: str, minutos: int, para: str) -> tuple[st
 
 
 def bienvenida_registro(nombre: str, organizacion: str, modulos: list[str]) -> tuple[str, str, str]:
-    """Cuenta creada sin prueba gratuita: invita a contratar o a agendar una demo."""
+    """Cuenta creada sin prueba gratuita: invita a contratar (al entrar puede ver el video de bienvenida, si Nomira lo configuró)."""
     asunto = "Bienvenido a Nomira: su cuenta está lista"
     interes = f"<p style=\"margin:0 0 8px\">Nos dijo que le interesa:</p>{_lista(modulos)}" if modulos else ""
     contenido = f"""
@@ -226,11 +226,11 @@ def bienvenida_registro(nombre: str, organizacion: str, modulos: list[str]) -> t
 {interes}
 <p style="margin:16px 0 0"><b>Precio de lanzamiento:</b> contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.</p>
 {_boton("Ver planes y contratar", _url("/precios"))}
-<p style="margin:0;font-size:14px;color:#64748b">¿Prefiere verlo antes? <a href="{_url('/?demo=1#informes')}">Agende una demo de 15 minutos</a> o responda este correo.</p>"""
+<p style="margin:0;font-size:14px;color:#64748b">¿Tiene dudas? Responda este correo.</p>"""
     texto = (f"¡Bienvenido a Nomira, {nombre}! La cuenta de {organizacion} está creada.\n"
              f"Para empezar, elija su plan (desde $249 al mes más IVA): {_url('/precios')}\n"
              "Precio de lanzamiento: contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.\n"
-             f"¿Prefiere verlo antes? Agende una demo de 15 minutos: {_url('/?demo=1#informes')}\n")
+             "¿Tiene dudas? Responda este correo.\n")
     return asunto, _base("Su cuenta de Nomira está lista", contenido), texto
 
 

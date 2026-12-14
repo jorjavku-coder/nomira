@@ -1,4 +1,5 @@
 "use client";
+import VideoBienvenida from "@/components/VideoBienvenida";
 import Link from "next/link";
 import { BotonInstalar } from "@/components/AppInstalable";
 import { useEffect, useState } from "react";
@@ -74,6 +75,7 @@ export default function Inicio() {
         <Link href={siguiente.href} className="font-semibold text-turquesa-700 underline">Siguiente: {siguiente.texto}</Link>
         <button className="ml-auto text-xs text-slate-500 underline" onClick={ocultarPasos}>Ya no mostrar</button>
       </div>}
+      {r && !pasosOcultos && hechos < 2 && <div className="mt-3 max-w-2xl"><VideoBienvenida texto="Un recorrido corto para empezar con su despacho." /></div>}
 
       <div className="mt-4 flex items-center gap-3 rounded-2xl border border-crema-300 bg-white px-4 py-3 lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}

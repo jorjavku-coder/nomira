@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import Encabezado from "@/components/EncabezadoGuias";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 import { DIAS, pedirMaterias } from "@/lib/materiasPublicas";
 import { BASE, grafo, migas } from "@/lib/seo";
 
@@ -33,7 +33,7 @@ export default async function MateriaPublica({ params }: { params: Promise<{ cla
         <Link href="/materias" className="text-sm font-semibold text-turquesa-700">← Todas las materias</Link>
         <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Nomira para {d.nombre.toLowerCase()}</h1>
         <p className="mt-2 max-w-3xl text-lg text-slate-600">{d.descripcion}</p>
-        <div className="mt-4 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link><Link href={DEMO} className="btn-sec">{TEXTO_DEMO}</Link></div>
+        <div className="mt-4 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link></div>
         <p className="mt-3 text-sm font-semibold text-marino">{FUNDADOR}</p>
 
         <section className="mt-10" aria-labelledby="t-her">
@@ -62,7 +62,7 @@ export default async function MateriaPublica({ params }: { params: Promise<{ cla
         <section className="mt-12 rounded-2xl bg-marino-900 p-8 text-white">
           <h2 className="font-marca text-2xl font-extrabold">Organice su práctica de {d.nombre.toLowerCase()} en Nomira</h2>
           <p className="mt-2 text-white/75">Desde $249 al mes más IVA. Elija sus materias sin costo extra.</p>
-          <div className="mt-5 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link><Link href={DEMO} className="rounded-xl border border-white/25 px-5 py-2.5 font-semibold text-white hover:bg-white/10">{TEXTO_DEMO}</Link></div>
+          <div className="mt-5 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link></div>
         </section>
       </main>
     </div>

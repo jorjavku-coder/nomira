@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .. import models as m
 from ..config import ajustes
 from ..db import get_db
-from ..services import almacenamiento as almacen, correo, envios, modulos, suscripciones as sus
+from ..services import almacenamiento as almacen, correo, envios, modulos, suscripciones as sus, video_bienvenida
 from ..services.comercial import base as cm
 from ..services.comercial import correo as cm_correo
 from ..services.comercial import cupones
@@ -69,7 +69,7 @@ def precio_dict(p: m.CmPrecio) -> dict:
 
 CAMPOS_CONFIG = ("nombre_comercial", "razon_social", "rfc", "domicilio", "correo_ventas", "telefono", "sitio_web", "condiciones",
                  "instrucciones_contratar", "notas_pie", "asunto_correo", "mensaje_presentacion", "spei_banco", "spei_titular",
-                 "spei_clabe", "spei_instrucciones", "otro_nombre", "otro_instrucciones")
+                 "spei_clabe", "spei_instrucciones", "otro_nombre", "otro_instrucciones", "video_bienvenida_url")
 
 
 def config_dict(c: m.CmConfig) -> dict:
@@ -143,6 +143,7 @@ class ConfigIn(BaseModel):
     otro_habilitado: bool = False
     otro_nombre: str | None = Field(None, max_length=80)
     otro_instrucciones: str | None = Field(None, max_length=2000)
+    video_bienvenida_url: str | None = Field(None, max_length=500)
 
 
 @router.put("/config")
@@ -158,6 +159,10 @@ def guardar_config(d: ConfigIn, request: Request, a: m.AdminPlataforma = Depends
         raise HTTPException(422, "RFC inválido.")
     if datos["spei_clabe"] and not re.fullmatch(r"\d{18}", datos["spei_clabe"]):
         raise HTTPException(422, "La CLABE debe tener 18 dígitos.")
+    try:
+        video_bienvenida.embed(datos["video_bienvenida_url"])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
     if datos["precios_publicos"] not in ("ocultos", "desde", "completos"):
         raise HTTPException(422, "Opción de precios públicos inválida.")
     pers = [p for p in dict.fromkeys(datos["periodicidades"]) if p in cm.PERIODICIDADES]

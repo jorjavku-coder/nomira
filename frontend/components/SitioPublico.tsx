@@ -8,7 +8,7 @@ import PromoPrecio from "@/components/PromoPrecio";
 import { REFORMAS } from "@/lib/reformas";
 import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
-import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
+import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
 
 // Las 5 materias principales (backend: services/materias.py PRINCIPALES). Las demás están en /materias.
 const MATERIAS_SITIO: [string, string, string][] = [
@@ -276,10 +276,9 @@ export default function SitioPublico() {
               Asuntos y plazos, clientes y cobranza, jurisprudencia y novedades del DOF en un solo lugar, para despachos y notarías
               de los 32 estados. Nomira hace el trabajo repetitivo; <b className="text-marino">usted decide</b>.</p>
             <p style={d(250)} className="s-entrada mx-auto mt-3 max-w-3xl text-sm font-semibold text-turquesa-700">
-              Laboral · Civil · Familiar · Mercantil · Penal · Amparo · Administrativo · Fiscal · Agrario · Notarial</p>
+              Laboral · Familiar · Civil · Mercantil · Amparo</p>
             <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
               <Link href={CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{TEXTO_CONTRATAR} →</Link>
-              <a href={DEMO} className="btn-sec px-6 py-3.5 text-base hover:-translate-y-0.5">{TEXTO_DEMO}</a>
             </div>
             <ul style={d(420)} className="s-entrada mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
               {["Desde $249 al mes + IVA", "Sin instalar nada", "Portal seguro para sus clientes", "Sus expedientes, privados"].map((t) => (
@@ -478,7 +477,6 @@ export default function SitioPublico() {
               </div>
               <p className="mt-4 text-xs text-white/50">Sin porcentajes ni fechas inventadas: el abogado decide qué se comparte y cuándo.</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href={DEMO} className="btn-turquesa s-brillo px-5 py-3 text-base">{TEXTO_DEMO} →</a>
                 <a href="#informes" className="rounded-xl border border-white/25 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/10">Pedir información</a></div>
             </div>
             <div className="relative mx-auto flex w-full max-w-md justify-center">
@@ -556,7 +554,6 @@ export default function SitioPublico() {
             </ol>
             <div className="s-revelar mt-8 flex flex-wrap items-center gap-4">
               <Link href={CONTRATAR} className="btn-turquesa s-brillo px-5 py-3 text-base">{TEXTO_CONTRATAR} →</Link>
-              <a href={DEMO} className="text-sm font-semibold text-marino underline">{TEXTO_DEMO}</a>
               {desde && <span className="text-sm text-slate-600">Planes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
               <Link href="/precios" className="text-sm font-semibold text-turquesa-700 underline">Ver precios y comprar →</Link>
             </div>
@@ -639,7 +636,7 @@ export default function SitioPublico() {
             <div className="s-revelar-lado">
               <span className="rounded-full bg-turquesa-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-turquesa-700">Informes y suscripción</span>
               <h2 className="mt-4 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Hablemos de su operación</h2>
-              <p className="mt-3 text-slate-600">Cuéntenos qué especialidades le interesan, cuántos asuntos lleva y cómo trabaja hoy. Le respondemos para agendar una demo de 15 minutos.</p>
+              <p className="mt-3 text-slate-600">Cuéntenos qué especialidades le interesan, cuántos asuntos lleva y cómo trabaja hoy. Le respondemos con lo que necesita saber para empezar.</p>
               <p className="mt-3 rounded-xl bg-turquesa-50 px-4 py-3 text-sm font-semibold text-marino">{FUNDADOR} <Link href={CONTRATAR} className="text-turquesa-700 underline">Ver planes</Link></p>
               {whatsapp && (
                 <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, me interesa conocer Nomira.")}`} target="_blank" rel="noopener noreferrer"
