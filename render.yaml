@@ -79,6 +79,9 @@ services:
         sync: false
       - key: RESEND_WEBHOOK_SECRETO
         sync: false
+      # Llave de Resend con acceso completo, solo para leer los correos recibidos (RESEND_API_KEY sigue «solo envío»).
+      - key: RESEND_API_KEY_RECEPCION
+        sync: false
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: WHATSAPP_APP_SECRET

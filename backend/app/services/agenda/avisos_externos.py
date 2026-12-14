@@ -74,7 +74,12 @@ def dominio() -> str:
 
 def disponible() -> bool:
     a = ajustes()
-    return bool(dominio() and (a.correo_entrante_secreto or (a.resend_webhook_secreto and a.resend_api_key)))
+    return bool(dominio() and (a.correo_entrante_secreto or (a.resend_webhook_secreto and llave_recepcion())))
+
+
+def llave_recepcion() -> str:
+    a = ajustes()
+    return a.resend_api_key_recepcion or a.resend_api_key
 
 
 def _nueva_clave() -> str:

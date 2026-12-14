@@ -200,7 +200,7 @@ def firma_resend_valida(cuerpo: bytes, msg_id: str, marca: str, firmas: str, sec
 
 def _resend_get(ruta: str) -> dict:
     import httpx
-    r = httpx.get(f"{RESEND_API}{ruta}", headers={"Authorization": f"Bearer {ajustes().resend_api_key}"}, timeout=20)
+    r = httpx.get(f"{RESEND_API}{ruta}", headers={"Authorization": f"Bearer {ax.llave_recepcion()}"}, timeout=20)
     r.raise_for_status()
     return r.json()
 
@@ -226,7 +226,7 @@ def _resend_correo(email_id: str) -> tuple[dict, list[bytes]]:
 async def correo_entrante_resend(request: Request, db: Session = Depends(get_db)):
     """Webhook «email.received» de Resend: verifica la firma, lee el correo con la API de Resend y lo coteja."""
     a = ajustes()
-    if not (ax.dominio() and a.resend_webhook_secreto and a.resend_api_key):
+    if not (ax.dominio() and a.resend_webhook_secreto and ax.llave_recepcion()):
         raise HTTPException(503, "El correo de avisos no está configurado.")
     cuerpo = await request.body()
     if len(cuerpo) > 1024 * 1024:

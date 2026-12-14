@@ -102,6 +102,9 @@ class Ajustes(BaseSettings):
     # Recepción con Resend (Receiving): secreto de firma del webhook «email.received» (empieza con whsec_). El contenido
     # se lee con RESEND_API_KEY (la llave debe tener acceso completo, no solo de envío).
     resend_webhook_secreto: str = ""
+    # Llave de Resend con acceso completo SOLO para leer los correos recibidos. Así RESEND_API_KEY puede seguir siendo
+    # «solo envío». Vacía: se usa RESEND_API_KEY.
+    resend_api_key_recepcion: str = ""
     ocr_dpi: int = 300
     # Catálogos (tablas de claves): a 200 se leyó MEJOR que a 300 en el catálogo de referencia
     # (124/124 claves y 114 descripciones exactas contra 123 y 109), en ~25 % menos tiempo y ~1/3 menos memoria.
