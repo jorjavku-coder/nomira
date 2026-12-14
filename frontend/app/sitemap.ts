@@ -14,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/novedades-legales`, lastModified: ahora, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE}/guias`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/materias`, changeFrequency: "monthly", priority: 0.8 },
-    ...["laboral", "seguridad_social", "civil", "mercantil", "familiar", "penal", "amparo", "administrativo", "fiscal", "notarial"]
+    ...["laboral", "familiar", "civil", "mercantil", "amparo"]
       .map((k) => ({ url: `${BASE}/materias/${k}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...GUIAS.map((g) => ({ url: `${BASE}/guias/${g.slug}`, lastModified: new Date(g.actualizado), changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${BASE}/conector-claude`, changeFrequency: "monthly", priority: 0.7 },

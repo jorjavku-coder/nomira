@@ -71,3 +71,13 @@ def test_publico_y_panel(cliente, org, plataforma):
     p = plataforma.c.get("/api/plataforma/materias", headers=plataforma.h).json()
     assert next(x for x in p["materias"] if x["clave"] == "laboral")["despachos"] >= 1 and p["despachos_que_eligieron"] >= 1
     assert cliente.get("/api/plataforma/materias").status_code == 401
+
+
+def test_enfoque_cinco_principales():
+    """Menos es más: 5 materias principales (las de más asuntos en México) al frente; ninguna otra se borra."""
+    cat = mt.catalogo()
+    assert [c["clave"] for c in cat if c["destacada"]] == ["laboral", "familiar", "civil", "mercantil", "amparo"]
+    assert [c["clave"] for c in cat[:5]] == list(mt.PRINCIPALES)  # van primero en el catálogo
+    from app.services.agenda import base as ag
+    assert len(cat) == 17 and set(ag.MATERIAS) == set(mt.MATERIAS)
+    assert "afore" in mt.MATERIAS["laboral"]["modulos"]  # laboral incluye pensiones

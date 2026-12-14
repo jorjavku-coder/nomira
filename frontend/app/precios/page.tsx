@@ -60,11 +60,16 @@ export default function Precios() {
   const elegibles = mods.filter((x) => !fijos.includes(x) && !(independiente && cat?.modulos.find((m: any) => m.clave === x)?.no_incluible_independiente));
   const incluidos = [...fijos, ...elegibles.slice(0, aElegir)];
   const especialidades = (cat?.modulos || []).filter((x: any) => !x.nucleo && x.precio_adicional);
+  // Enfoque: las especialidades de las 5 materias principales van al frente; RH (empresas cliente) y Escrituración
+  // (notarías) siguen a la venta, en «Más módulos».
+  const SECUNDARIAS = ["rh", "escrituracion"];
+  const principales = especialidades.filter((x: any) => !SECUNDARIAS.includes(x.clave));
+  const secundarias = especialidades.filter((x: any) => SECUNDARIAS.includes(x.clave));
   const nucleo = (cat?.modulos || []).filter((x: any) => x.nucleo);
   const precioAdicional = (x: any) => (!independiente && !x.precio_fijo && cat?.especialidad_despacho ? cat.especialidad_despacho : x.precio_adicional);
   const textoEspecialidades = (p: any) => (p.modulos_fijos?.length
     ? `Incluye ${p.modulos_fijos.map((k: string) => cat.modulos.find((m: any) => m.clave === k)?.nombre?.split(/[,(]/)[0].trim()).join(", ")}`
-    : p.segmento !== "independiente" && p.modulos_incluidos >= especialidades.length ? "Todas las especialidades, también Escrituración"
+    : p.segmento !== "independiente" && p.modulos_incluidos >= especialidades.length ? "Todas las especialidades"
     : `${p.modulos_incluidos} ${p.modulos_incluidos === 1 ? "especialidad" : "especialidades"} a elegir${p.segmento === "independiente" ? " (no escrituración)" : ""}`);
   // En planes de despacho se muestra cuánto sale cada usuario: debe bajar conforme el plan crece.
   const porUsuario = (p: any) => Math.round((Number(p.precio_mensual) * factor) / p.usuarios);
@@ -81,7 +86,7 @@ export default function Precios() {
         <ul className="mt-3 space-y-1 text-sm text-slate-600">
           <li>✓ {textoEspecialidades(p)}</li>
           <li>✓ {p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"} · {p.almacenamiento_gb} GB</li>
-          <li>✓ Núcleo incluido y materias sin costo</li></ul>
+          <li>✓ Agenda de plazos, portal del cliente e IA incluidos</li></ul>
         {p.usuarios > 1 && <p className="mt-2 text-xs font-semibold text-turquesa-700">Equivale a ${porUsuario(p).toLocaleString("es-MX")} por usuario al mes</p>}
         {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
       </button>);
@@ -91,13 +96,21 @@ export default function Precios() {
     <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href={DEMO} className="btn-turquesa mt-5 inline-block">{TEXTO_DEMO}</Link></div></Marco>;
   const indep = cat?.paquetes.filter((p: any) => p.segmento === "independiente") || [];
   const desp = cat?.paquetes.filter((p: any) => p.segmento !== "independiente") || [];
+  const casilla = (x: any) => {
+    const sel = mods.includes(x.clave), inc = incluidos.includes(x.clave), fija = fijos.includes(x.clave);
+    return <label key={x.clave} className={`tarjeta flex items-start gap-3 p-4 transition ${fija ? "cursor-default" : "cursor-pointer"} ${sel ? "ring-2 ring-turquesa" : ""}`}>
+      <input type="checkbox" className="mt-1 h-4 w-4 accent-turquesa" checked={sel} disabled={fija} onChange={() => alternar(x.clave)} aria-label={x.nombre} />
+      <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><b className="text-marino">{x.nombre}</b>
+        <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{fija ? "En su plan" : inc ? "Incluida" : `+${mxn((Number(precioAdicional(x)) * factor).toFixed(2)).replace(/\.00$/, "")}/mes`}</span></span>
+        {x.descripcion && <span className="mt-0.5 block text-xs text-slate-500">{x.descripcion}</span>}</span></label>;
+  };
   return (
     <Marco>
       {vienePrueba && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         La prueba gratis ya no está disponible. Elija su plan aquí o <Link href={DEMO} className="font-semibold underline">agende una demo de 15 minutos</Link>.</p>}
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos, más IVA</p>
       <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Arme su plan y reciba su cotización al instante</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">Todos los planes traen el núcleo incluido. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
+      <p className="mt-2 max-w-3xl text-slate-600">Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
         {cat?.fundador?.vigente !== false && <p className="rounded-xl bg-turquesa-50 px-4 py-2 font-semibold text-marino">🚀 {FUNDADOR}</p>}
         <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">Menos que MiDespacho ($399 por usuario)</p>
@@ -126,14 +139,11 @@ export default function Precios() {
           <section aria-labelledby="t-mods"><h2 id="t-mods" className="text-lg font-bold text-marino">2. Sus especialidades</h2>
             {paquete && <p className="text-sm text-slate-500">{fijos.length ? `Su plan ya trae ${fijos.length === 1 ? "esta especialidad" : "estas especialidades"}; puede sumar otras.`
               : `Las primeras ${aElegir} que marque van incluidas${independiente ? " (escrituración se cobra aparte)" : ""}; las demás se suman a su mensualidad.`}</p>}
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">{especialidades.map((x: any) => {
-              const sel = mods.includes(x.clave), inc = incluidos.includes(x.clave), fija = fijos.includes(x.clave);
-              return <label key={x.clave} className={`tarjeta flex items-start gap-3 p-4 transition ${fija ? "cursor-default" : "cursor-pointer"} ${sel ? "ring-2 ring-turquesa" : ""}`}>
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-turquesa" checked={sel} disabled={fija} onChange={() => alternar(x.clave)} aria-label={x.nombre} />
-                <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><b className="text-marino">{x.nombre}</b>
-                  <span className={`shrink-0 text-xs font-bold ${inc ? "text-emerald-700" : "text-slate-500"}`}>{fija ? "En su plan" : inc ? "Incluida" : `+${mxn((Number(precioAdicional(x)) * factor).toFixed(2)).replace(/\.00$/, "")}/mes`}</span></span>
-                  {x.descripcion && <span className="mt-0.5 block text-xs text-slate-500">{x.descripcion}</span>}</span></label>;
-            })}</div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">{principales.map((x: any) => casilla(x))}</div>
+            {secundarias.length > 0 && <details className="mt-3" open={secundarias.some((x: any) => mods.includes(x.clave))}>
+              <summary className="cursor-pointer text-sm font-semibold text-turquesa-700">Más módulos: Recursos humanos y Escrituración</summary>
+              <p className="mt-1 text-xs text-slate-500">Recursos humanos es para despachos que asesoran empresas; Escrituración, para notarías.</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">{secundarias.map((x: any) => casilla(x))}</div></details>}
             {!independiente && cat.especialidad_despacho && <p className="mt-2 text-xs text-slate-500">En los planes de despacho, cada especialidad adicional cuesta {entero(cat.especialidad_despacho)} al mes (escrituración, {entero(especialidades.find((x: any) => x.precio_fijo)?.precio_adicional || "490")}).</p>}</section>
 
           {cat.usuario_extra && <section aria-labelledby="t-us" className="tarjeta flex flex-wrap items-center justify-between gap-3 p-5">
@@ -151,7 +161,7 @@ export default function Precios() {
             {calc ? <>
               <ul className="space-y-1.5 text-sm">{calc.lineas.map((l: any, k: number) => (
                 <li key={k} className={`flex justify-between gap-3 ${Number(l.importe) < 0 ? "font-semibold text-emerald-700" : "text-slate-700"}`}><span>{l.concepto}{l.cantidad > 1 ? ` × ${l.cantidad}` : ""}</span><span className="tabular-nums">{Number(l.importe) < 0 ? `−${mxn((-Number(l.importe)).toFixed(2))}` : mxn(l.importe)}</span></li>))}
-                <li className="flex justify-between gap-3 text-emerald-700"><span>Núcleo y especialidades incluidas</span><span>Incluido</span></li></ul>
+                <li className="flex justify-between gap-3 text-emerald-700"><span>Lo incluido en su plan</span><span>Incluido</span></li></ul>
               <dl className="space-y-1 border-t border-crema-300 pt-3 text-sm">
                 {calc.cupon && <div className="flex justify-between text-emerald-700"><dt>Cupón {calc.cupon.codigo}</dt><dd className="tabular-nums">−{mxn(calc.cupon.importe)}</dd></div>}
                 <div className="flex justify-between"><dt className="text-slate-500">Subtotal</dt><dd className="tabular-nums">{mxn(calc.base_iva)}</dd></div>

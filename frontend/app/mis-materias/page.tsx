@@ -33,7 +33,7 @@ export default function MisMaterias() {
         <span className="flex items-start justify-between gap-2"><b className="text-marino">{c.nombre}</b>
           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${on ? "border-turquesa bg-turquesa text-white" : "border-crema-300"}`}>{on ? "✓" : ""}</span></span>
         <span className="mt-1 text-xs text-slate-600">{c.descripcion}</span>
-        <span className="mt-auto pt-2 text-[11px] text-slate-500">{[c.procedimientos && `${c.procedimientos} procedimientos`, c.plazos && `${c.plazos} plazos legales`, c.asuntos_activos && `${c.asuntos_activos} asuntos activos`].filter(Boolean).join(" · ") || "Asuntos y plazos del despacho"}</span>
+        <span className="mt-auto pt-2 text-[11px] text-slate-500">{[c.procedimientos && `${c.procedimientos} ${c.procedimientos === 1 ? "procedimiento" : "procedimientos"}`, c.plazos && `${c.plazos} ${c.plazos === 1 ? "plazo legal" : "plazos legales"}`, c.asuntos_activos && `${c.asuntos_activos} asuntos activos`].filter(Boolean).join(" · ") || "Asuntos y plazos del despacho"}</span>
       </button>);
   };
   return (
@@ -49,9 +49,11 @@ export default function MisMaterias() {
       {d && !d.puede_editar && <p className="mb-3 text-sm text-slate-500">Solo un administrador del despacho puede cambiar las materias.</p>}
       {!d && !error && <p className="text-sm text-slate-500">Cargando…</p>}
       {d && <>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{principales.map(tarjeta)}</div>
-        <h2 className="mb-2 mt-6 text-sm font-bold uppercase tracking-wider text-slate-500">Otras materias</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{otras.map(tarjeta)}</div>
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">Las materias con más asuntos en México</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{principales.map(tarjeta)}</div>
+        <details className="mt-6" open={otras.some((c: any) => sel.includes(c.clave))}>
+          <summary className="cursor-pointer text-sm font-bold uppercase tracking-wider text-slate-500">Más materias ({otras.length})</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{otras.map(tarjeta)}</div></details>
         {d.puede_editar && <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-3 rounded-t-xl border-t border-crema-300 bg-white/95 px-3 py-3 backdrop-blur">
           <button className="btn-primario" disabled={guardando || !cambio} onClick={guardar}>{guardando ? "Guardando…" : cambio ? `Guardar ${sel.length} ${sel.length === 1 ? "materia" : "materias"}` : "Guardado ✓"}</button>
           {sel.length > 0 && <span className="text-sm text-slate-600">El orden en el menú es el orden en que las marca.</span>}
