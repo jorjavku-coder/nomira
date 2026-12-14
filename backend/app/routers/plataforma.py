@@ -556,7 +556,7 @@ def _crear_periodo(db: Session, a: m.AdminPlataforma, o: m.Organizacion, d: Peri
         raise HTTPException(409, "Este cliente ya tuvo su prueba gratuita.")
     if d.inicio < sus.hoy() - timedelta(days=366):
         raise HTTPException(422, "La fecha de inicio es de hace más de un año; revise la fecha.")
-    fin = sus.calcular_fin(d.plan, d.inicio)
+    fin = sus.calcular_fin(d.plan, d.inicio, sus.dias_prueba(db) or sus.DIAS_PRUEBA)
     for p in existentes:
         if d.inicio <= p.fin and p.inicio <= fin:
             raise HTTPException(409, f"Se encima con el periodo {sus.PLANES[p.plan][0].lower()} del "
@@ -591,7 +591,7 @@ def _suscripcion(db: Session, cid: int) -> dict:
     return {**sus.estado(ps, ref), "periodos": [sus.p_dict(p, ref) for p in sorted(ps, key=lambda p: (p.inicio, p.id), reverse=True)],
             "recordatorios": [{"periodo_id": c.periodo_id, "estado": c.estado, "fecha": c.creado_en.isoformat(),
                                "destinatarios": c.destinatarios, "error": c.error} for c in avisos],
-            "planes": [{"clave": k, "nombre": v[0], "fin_si_inicia_hoy": sus.calcular_fin(k, ref).isoformat()}
+            "planes": [{"clave": k, "nombre": v[0], "fin_si_inicia_hoy": sus.calcular_fin(k, ref, sus.dias_prueba(db) or sus.DIAS_PRUEBA).isoformat()}
                        for k, v in sus.PLANES.items() if k != "cortesia"]}
 
 

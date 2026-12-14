@@ -76,9 +76,11 @@ def test_mensaje_entrante_crea_lead_y_respuesta_en_24h(plataforma, cliente, monk
 def test_avisos_solo_con_autorizacion_y_baja(plataforma, cliente, monkeypatch, db):
     enviados = []
     _conectar(monkeypatch, enviados)
-    # registro con teléfono y casilla de WhatsApp: la plantilla «nomira_bienvenida» habla del fin de la prueba, así que
-    # ya no se manda (dic 2026) hasta que Meta apruebe una nueva sin prueba
+    # sin prueba gratis (0 días) la plantilla «nomira_bienvenida», que habla del fin de la prueba, no se manda
     from app.services import registro as rg
+    from app.services.comercial import base as cm
+    cm.config(db).dias_prueba = 0
+    db.commit()
     u = rg.crear_cuenta(db, organizacion="Despacho Ficticio WA", nombre="Lic. Pablo Prueba", email="pablo@ficticio.test", hash_contrasena="x",
                         elegidos=rg.validar_modulos(["nomina"]), telefono="55 4444 3333", via="correo", acepta_whatsapp=True)
     db.commit()
@@ -103,3 +105,16 @@ def test_avisos_solo_con_autorizacion_y_baja(plataforma, cliente, monkeypatch, d
     ct = wn.contacto_por_telefono(db, "5544443333")
     assert ct.acepta_whatsapp is False
     assert wn.aviso(db, "vencimiento", oid, ["pablo@ficticio.test"], ["a", "b", "c"], "otra-llave").startswith("omitido")
+
+
+def test_bienvenida_con_prueba_solo_con_autorizacion(plataforma, monkeypatch, db):
+    enviados = []
+    _conectar(monkeypatch, enviados)
+    from app.services import registro as rg
+    rg.crear_cuenta(db, organizacion="Despacho Con Prueba", nombre="Lic. Pablo Prueba", email="pablo2@ficticio.test", hash_contrasena="x",
+                    elegidos=rg.validar_modulos(["nomina"]), telefono="55 4444 3333", via="correo", acepta_whatsapp=True)
+    rg.crear_cuenta(db, organizacion="Otro Con Prueba", nombre="Lic. Sin Permiso", email="sin2@ficticio.test", hash_contrasena="x",
+                    elegidos=rg.validar_modulos(["nomina"]), telefono="5533332222", via="correo")
+    db.commit()
+    bienvenidas = [x for x in enviados if x.get("template", {}).get("name") == "nomira_bienvenida"]
+    assert len(bienvenidas) == 1 and bienvenidas[0]["to"] == "525544443333"

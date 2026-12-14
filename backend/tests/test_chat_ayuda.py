@@ -27,7 +27,7 @@ def test_responde_con_catalogo_vigente(cliente, monkeypatch):
     assert r.status_code == 200 and r.json()["en_linea"] is True
     assert visto["mensajes"] == [{"role": "user", "content": "¿Cuánto cuesta?"}]
     assert "Plan Independiente Pensiones" in visto["sistema"] and "No des asesoría legal" in visto["sistema"]
-    assert "NO hay prueba gratis" in visto["sistema"] and "31 de marzo de 2027" in visto["sistema"]
+    assert "prueba gratis de 2 días" in visto["sistema"] and "31 de marzo de 2027" in visto["sistema"]
     assert "Núcleo incluido en TODOS los planes" in visto["sistema"]
 
 

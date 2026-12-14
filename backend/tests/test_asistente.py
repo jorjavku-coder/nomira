@@ -44,7 +44,7 @@ def ia(org, plataforma, monkeypatch):
 def test_apagado_e_incluido(org, plataforma, monkeypatch):
     c = org.c.get(f"{S}/config", headers=org.h).json()  # incluido: no hay que contratar módulo
     assert c["disponible"] is False and "activado" in c["motivo"]
-    assert c["cuota"]["incluidos"] == 30 and c["cuota"]["disponibles"] == 30 and c["paquete"] == {"usos": 100, "subtotal": "149.00", "iva": "23.84", "total": "172.84"}
+    assert c["cuota"]["incluidos"] == 30 and c["cuota"]["disponibles"] == 30 and c["paquete"] == {"usos": 300, "subtotal": "249.00", "iva": "39.84", "total": "288.84"}
     r = org.c.post(f"{S}/solicitudes", headers=org.h, data={"tipo": "borrador", "plantilla": "promocion", "instrucciones": "x"})
     assert r.status_code == 503
 
@@ -110,7 +110,7 @@ def test_usos_del_mes_y_paquete_extra(ia, cliente, db, monkeypatch):
     for _ in range(2):
         assert ia.c.post(f"{S}/solicitudes", headers=ia.h, data=datos).status_code == 201
     r = ia.c.post(f"{S}/solicitudes", headers=ia.h, data=datos)
-    assert r.status_code == 429 and "172.84" in r.json()["detail"]
+    assert r.status_code == 429 and "288.84" in r.json()["detail"]
     # comprar: sin Stripe de Nomira no se puede; solo administradores
     assert ia.c.post(f"{S}/paquetes", headers=ia.h).status_code == 409
     monkeypatch.setattr(ajustes(), "stripe_secret_key", "sk_test_x")
@@ -120,17 +120,17 @@ def test_usos_del_mes_y_paquete_extra(ia, cliente, db, monkeypatch):
     analista = ia.usuario("analista", "analista-ia@org1.test")
     assert ia.c.post(f"{S}/paquetes", headers=analista).status_code == 403
     r = ia.c.post(f"{S}/paquetes", headers=ia.h)
-    assert r.json()["url"].startswith("https://checkout.stripe.com/") and str(llamadas[0]["total"]) == "172.84"
+    assert r.json()["url"].startswith("https://checkout.stripe.com/") and str(llamadas[0]["total"]) == "288.84"
     assert llamadas[0]["metadata"]["tipo"] == "ia_paquete"
     assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["extra"] == 0  # sin pago confirmado no se suman
     obj = {"id": "cs_test_ia", "payment_status": "paid", "amount_total": 100, "currency": "mxn", "metadata": {"tipo": "ia_paquete"}}
     _webhook(cliente, {"id": "evt_ia0", "type": "checkout.session.completed", "livemode": False, "data": {"object": obj}})
     assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["extra"] == 0  # importe distinto
-    _webhook(cliente, {"id": "evt_ia1", "type": "checkout.session.completed", "livemode": False, "data": {"object": {**obj, "amount_total": 17284}}})
+    _webhook(cliente, {"id": "evt_ia1", "type": "checkout.session.completed", "livemode": False, "data": {"object": {**obj, "amount_total": 28884}}})
     q = ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]
-    assert q["extra"] == 100 and q["disponibles"] == 100
+    assert q["extra"] == 300 and q["disponibles"] == 300
     assert ia.c.post(f"{S}/solicitudes", headers=ia.h, data=datos).status_code == 201
-    assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["extra"] == 99
+    assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["extra"] == 299
     assert db.query(m.AsSolicitud).filter_by(de_paquete=True).count() == 1
 
 
@@ -206,3 +206,13 @@ def test_borrador_sin_tesis_no_deja_citas_inventadas(ia, db, monkeypatch):
     r = ia.c.post(f"{S}/solicitudes", headers=ia.h, data={"tipo": "borrador", "plantilla": "promocion", "instrucciones": "Promoción", "texto": doc})
     s = ia.c.get(f"{S}/solicitudes/{r.json()['id']}", headers=ia.h).json()
     assert "2025762" in s["resultado"] and s["citas_eliminadas"] == 0  # viene en el documento del abogado: se respeta
+
+
+def test_usos_incluidos_segun_tamano_del_plan(ia, db):
+    from app.services.asistente import base as ab
+    assert [ab.usos_por_usuarios(n) for n in (1, 5, 12, 40)] == [30, 100, 250, 600]
+    assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["incluidos"] == 30  # alta manual, sin plan asignado
+    db.add(m.CmAsignacion(organizacion_id=ia.org_id, paquete="Medio", modulos=[], usuarios=12, almacenamiento_gb=30, periodicidad="mensual",
+                          monto=2390, inicio=date.today(), renovacion=date.today() + timedelta(days=30), origen="pago"))
+    db.commit()
+    assert ia.c.get(f"{S}/config", headers=ia.h).json()["cuota"]["incluidos"] == 250

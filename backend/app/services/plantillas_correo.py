@@ -72,8 +72,8 @@ def bienvenida(nombre: str, organizacion: str, email: str, contrasena_temporal: 
     if fin_prueba:
         prueba_html = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px">
 <tr><td style="background:#E0F2FE;border-radius:12px;padding:14px 18px;font-size:15px;color:#075985">
-🎁 <b>Su prueba gratuita de 3 días está activa</b> hasta el <b>{fecha_larga(fin_prueba)}</b>.</td></tr></table>"""
-        prueba_txt = f"Su prueba gratuita de 3 días está activa hasta el {fecha_larga(fin_prueba)}.\n\n"
+🎁 <b>Su prueba gratuita está activa</b> hasta el <b>{fecha_larga(fin_prueba)}</b>.</td></tr></table>"""
+        prueba_txt = f"Su prueba gratuita está activa hasta el {fecha_larga(fin_prueba)}.\n\n"
     pasos = [("Cambie su contraseña", "En «Mi perfil», en cuanto entre por primera vez."),
              ("Cargue su catálogo", "En «Catálogos», desde el PDF de su catálogo de prestaciones."),
              ("Cree su primer expediente", "Suba los comprobantes en PDF y revise el desglose por quincena.")]
@@ -222,13 +222,13 @@ def bienvenida_registro(nombre: str, organizacion: str, modulos: list[str]) -> t
     interes = f"<p style=\"margin:0 0 8px\">Nos dijo que le interesa:</p>{_lista(modulos)}" if modulos else ""
     contenido = f"""
 <h1 style="margin:0 0 8px;font-family:{TITULAR};font-size:24px;line-height:1.25;color:{MARINO}">¡Bienvenido a Nomira, {escape(nombre)}!</h1>
-<p style="margin:0 0 16px">La cuenta de <b>{escape(organizacion)}</b> está creada. Para empezar a usarla, elija su plan: desde $249 al mes más IVA para el abogado independiente.</p>
+<p style="margin:0 0 16px">La cuenta de <b>{escape(organizacion)}</b> está creada. Para empezar a usarla, elija su plan: desde $279 al mes más IVA para el abogado independiente.</p>
 {interes}
 <p style="margin:16px 0 0"><b>Precio de lanzamiento:</b> contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.</p>
 {_boton("Ver planes y contratar", _url("/precios"))}
 <p style="margin:0;font-size:14px;color:#64748b">¿Tiene dudas? Responda este correo.</p>"""
     texto = (f"¡Bienvenido a Nomira, {nombre}! La cuenta de {organizacion} está creada.\n"
-             f"Para empezar, elija su plan (desde $249 al mes más IVA): {_url('/precios')}\n"
+             f"Para empezar, elija su plan (desde $279 al mes más IVA): {_url('/precios')}\n"
              "Precio de lanzamiento: contrate antes del 31 de marzo de 2027 y conserve su precio 12 meses.\n"
              "¿Tiene dudas? Responda este correo.\n")
     return asunto, _base("Su cuenta de Nomira está lista", contenido), texto

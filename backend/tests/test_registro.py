@@ -1,5 +1,6 @@
-"""Registro en línea SIN prueba gratuita (dic 2026): la cuenta queda sin plan y bloqueada hasta contratar; las
-especialidades elegidas solo son interés comercial. Confirmación por código, entrar con Google, recuperar contraseña."""
+"""Registro en línea con prueba gratis configurable (dic 2026: 2 días; con 0 días la cuenta nace sin plan y bloqueada).
+Las especialidades elegidas se usan durante la prueba sin quedar contratadas. Confirmación por código, entrar con
+Google, recuperar contraseña."""
 import re
 from datetime import timedelta
 from urllib.parse import parse_qs, unquote, urlparse
@@ -55,17 +56,25 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     assert s.status_code == 201, s.text
     s = s.json()
     from app.services import modulos
-    assert sorted(s["modulos"]) == sorted(modulos.NUCLEO)  # nada de especialidades hasta pagar
-    assert s["prueba"]["estado"] == "sin_plan" and s["prueba"]["bloqueada"]
-    assert "Bienvenido a Nomira" in buzon[-1]["asunto"] and "/precios" in buzon[-1]["texto"] and "prueba gratu" not in buzon[-1]["texto"].lower()
+    assert sorted(s["modulos"]) == sorted([*modulos.NUCLEO, "nomina", "afore", "evidencia"])  # la prueba incluye lo elegido
+    assert s["prueba"]["estado"] == "prueba" and not s["prueba"]["bloqueada"] and s["prueba"]["dias_restantes"] == 2
+    assert "prueba gratuita" in buzon[-1]["asunto"].lower()
     h = {"Authorization": f"Bearer {s['token']}"}
-    r = cliente.get("/api/agenda/asuntos", headers=h)
-    assert r.status_code == 402 and "plan vigente" in r.json()["detail"]["mensaje"]
-    assert db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=s["usuario"]["organizacion_id"]).count() == 0
+    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
+    assert cliente.get("/api/afore/casos", headers=h).status_code == 200
+    p = db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=s["usuario"]["organizacion_id"]).one()
+    assert p.plan == "prueba" and (p.fin - p.inicio).days == 1 and not p.pagado
     org = db.get(m.Organizacion, s["usuario"]["organizacion_id"])
     assert org.origen == "registro" and org.modulos_prueba == ["nomina", "afore", "evidencia"]
+    # nada queda contratado: al terminar la prueba un plan pagado no «regala» lo elegido
+    assert not any(f.contratado for f in db.query(m.OrganizacionModulo).filter_by(organizacion_id=org.id) if f.modulo not in modulos.NUCLEO)
+    p.inicio, p.fin = sus.hoy() - timedelta(days=5), sus.hoy() - timedelta(days=4)
+    db.add(m.PeriodoSuscripcion(organizacion_id=org.id, plan="mensual", inicio=sus.hoy(), fin=sus.calcular_fin("mensual", sus.hoy()), pagado=True))
+    db.commit()
+    assert cliente.get("/api/agenda/asuntos", headers=h).status_code == 200
+    assert cliente.get("/api/afore/casos", headers=h).status_code == 403
     sol = db.query(m.Solicitud).filter_by(email=DATOS["email"]).one()
-    assert sol.tipo == "registro" and "AFORE y pensiones" in sol.mensaje and "prueba" not in sol.mensaje
+    assert sol.tipo == "prueba" and "AFORE y pensiones" in sol.mensaje and "prueba gratis" in sol.mensaje
     ct = db.query(m.VtContacto).filter_by(email=DATOS["email"]).one()
     assert ct.fase == "mql" and ct.origen == "prueba"
     # el mismo correo no se registra dos veces
@@ -74,7 +83,26 @@ def test_registro_con_correo_y_prueba(cliente, buzon, db):
     assert cliente.post(f"{A}/login", json={"email": DATOS["email"], "contrasena": DATOS["contrasena"]}).status_code == 200
 
 
-def test_sin_plan_bloquea_y_al_contratar_funciona(cliente, buzon, db, org):
+@pytest.fixture
+def sin_prueba(db):
+    from app.services.comercial import base as cm
+    cm.config(db).dias_prueba = 0
+    db.commit()
+
+
+def test_sin_prueba_nace_sin_plan(cliente, buzon, db, sin_prueba):
+    s = registrar(cliente, buzon)
+    from app.services import modulos
+    assert sorted(s["modulos"]) == sorted(modulos.NUCLEO)
+    assert s["prueba"]["estado"] == "sin_plan" and s["prueba"]["bloqueada"]
+    assert "/precios" in buzon[-1]["texto"] and "prueba gratu" not in buzon[-1]["texto"].lower()
+    assert db.query(m.PeriodoSuscripcion).filter_by(organizacion_id=s["usuario"]["organizacion_id"]).count() == 0
+    assert db.query(m.Solicitud).filter_by(email=DATOS["email"]).one().tipo == "registro"
+    r = cliente.get("/api/agenda/asuntos", headers={"Authorization": f"Bearer {s['token']}"})
+    assert r.status_code == 402 and "plan vigente" in r.json()["detail"]["mensaje"]
+
+
+def test_sin_plan_bloquea_y_al_contratar_funciona(cliente, buzon, db, org, sin_prueba):
     s = registrar(cliente, buzon)
     h = {"Authorization": f"Bearer {s['token']}"}
     yo = cliente.get(f"{A}/yo", headers=h).json()
@@ -92,8 +120,8 @@ def test_sin_plan_bloquea_y_al_contratar_funciona(cliente, buzon, db, org):
     assert cliente.get("/api/expedientes", headers=org.h).status_code == 200
 
 
-def test_prueba_en_curso_termina_en_su_fecha(cliente, buzon, db):
-    """Las pruebas que ya existían siguen hasta su fecha y luego bloquean, como antes."""
+def test_prueba_en_curso_termina_en_su_fecha(cliente, buzon, db, sin_prueba):
+    """Una prueba asignada sigue hasta su fecha y luego bloquea."""
     s = registrar(cliente, buzon)
     oid = s["usuario"]["organizacion_id"]
     db.add(m.PeriodoSuscripcion(organizacion_id=oid, plan="prueba", inicio=sus.hoy() - timedelta(days=1),
@@ -162,7 +190,7 @@ def test_google_registro_y_entrada(cliente, google, db, org):
     s = cliente.post(f"{A}/registro/google", json={"token": token, "organizacion": "Bufete Google", "telefono": "55 3333 4444", "modulos": ["escrituracion"], "acepto": True})
     assert s.status_code == 201, s.text
     from app.services import modulos
-    assert sorted(s.json()["modulos"]) == sorted(modulos.NUCLEO) and s.json()["usuario"]["email"] == "pedro@gmail.test"
+    assert sorted(s.json()["modulos"]) == sorted([*modulos.NUCLEO, "escrituracion"]) and s.json()["usuario"]["email"] == "pedro@gmail.test"
     # la cuenta de Google no tiene contraseña: con contraseña no entra
     assert cliente.post(f"{A}/login", json={"email": "pedro@gmail.test", "contrasena": "!google"}).status_code == 401
     clave, pase = _por_google(cliente)

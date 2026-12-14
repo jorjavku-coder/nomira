@@ -132,10 +132,10 @@ class Ajustes(BaseSettings):
     umas_nuevas: str = ""
     tesis_epoca_minima: int = 10  # Décima Época en adelante
     ia_modelo_asistente: str = "claude-sonnet-5-5"  # Asistente IA: más económico para poder incluirlo en todos los planes
-    ia_usos_incluidos: int = 30  # Asistente IA: usos al mes incluidos en cualquier plan
-    ia_usos_prueba: int = 10  # durante la prueba gratis de 3 días
-    ia_paquete_usos: int = 100  # paquete extra (no caduca)
-    ia_paquete_precio: str = "149"  # MXN antes de IVA  # Asistente IA: solicitudes por organización al mes (control de costo)
+    ia_usos_incluidos: int = 30  # Asistente IA: mínimo de usos al mes en cualquier plan (crece con el tamaño del plan)
+    ia_usos_prueba: int = 10  # durante la prueba gratis
+    ia_paquete_usos: int = 300  # usos extra para quien usa mucho (no caducan)
+    ia_paquete_precio: str = "249"  # MXN antes de IVA  # Asistente IA: solicitudes por organización al mes (control de costo)
 
 
 @lru_cache

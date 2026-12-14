@@ -1,12 +1,12 @@
-"""Registro en línea (sin prueba gratuita desde dic 2026), inicio de sesión con Google y recuperación de contraseña.
+"""Registro en línea con prueba gratis (días en Panel → Comercial → Configuración; 0 = sin prueba), inicio de sesión con Google y recuperación de contraseña.
 
 - Registro con correo: se confirma con un código de 6 dígitos que llega al correo. Nada se guarda en la base
   hasta confirmar: los datos viajan en un «reto» firmado (con «aud», así nunca sirve como sesión) y el código
   se compara con un HMAC que solo el servidor puede calcular.
 - Con Google: el correo ya viene verificado por Google (flujo de código de autorización en el servidor).
 - La organización elige hasta 3 especialidades de interés (dato comercial: entra a Ventas como lead).
-- Desde dic 2026 las cuentas nuevas no reciben prueba gratis: quedan sin plan (bloqueadas, con sus datos) hasta
-  contratar en /precios. Las pruebas que ya estaban en curso terminan en su fecha.
+- Con prueba (dic 2026: 2 días) la cuenta usa el núcleo y las especialidades elegidas hasta su fin; después queda
+  sin plan (bloqueada, con sus datos) hasta contratar en /precios. Con 0 días la cuenta nace sin plan.
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ def enviar_codigo_registro(db: Session, email: str, nombre: str, tel: str | None
 def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, hash_contrasena: str, elegidos: list[str],
                  telefono: str | None, via: str, google_sub: str | None = None, ip: str | None = None,
                  acepta_whatsapp: bool = False, invitacion: str | None = None) -> m.Usuario:
-    """Organización + primer administrador + módulos elegidos + prueba de 3 días + lead en Ventas. No hace commit."""
+    """Organización + primer administrador + especialidades elegidas + prueba gratis (si está configurada) + lead en Ventas. No hace commit."""
     if db.scalar(select(m.Usuario.id).where(m.Usuario.email == email)):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión o recupere su contraseña.")
     org = m.Organizacion(nombre=organizacion, origen="registro", modulos_prueba=elegidos)
@@ -139,24 +139,42 @@ def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, has
     for clave in modulos.MODULOS:  # nada contratado hasta que pague (el núcleo se activa solo con su plan)
         if clave not in modulos.NUCLEO:
             modulos.fijar(db, org.id, clave, contratado=False)
+    dias = sus.dias_prueba(db)
+    fin = None
+    if dias > 0:  # las especialidades elegidas se usan mientras dure (modulos.en_prueba); nada queda contratado
+        inicio = sus.hoy()
+        fin = sus.calcular_fin("prueba", inicio, dias)
+        db.add(m.PeriodoSuscripcion(organizacion_id=org.id, plan="prueba", inicio=inicio, fin=fin, pagado=False,
+                                    nota=f"Prueba en línea de {dias} {'día' if dias == 1 else 'días'} ({'Google' if via == 'google' else 'correo'})"))
     from .crecimiento import base as crecimiento
     invitado = crecimiento.registrar_referido(db, org.id, invitacion)
     nombres = [modulos.MODULOS[x]["nombre"] for x in elegidos]
-    sol = m.Solicitud(tipo="registro", nombre=nombre, empresa=organizacion, email=email, telefono=telefono, acepta_whatsapp=bool(telefono and acepta_whatsapp), ip=(ip or "")[:60] or None,
-                      mensaje=f"Creó su cuenta en línea ({'con Google' if via == 'google' else 'con su correo'}); aún no contrata. "
+    estado_txt = f"con prueba gratis hasta el {fin.isoformat()}" if fin else "aún no contrata"
+    sol = m.Solicitud(tipo="prueba" if fin else "registro", nombre=nombre, empresa=organizacion, email=email, telefono=telefono,
+                      acepta_whatsapp=bool(telefono and acepta_whatsapp), ip=(ip or "")[:60] or None,
+                      mensaje=f"Creó su cuenta en línea ({'con Google' if via == 'google' else 'con su correo'}); {estado_txt}. "
                               f"Le interesan: {', '.join(nombres) or '—'}."
                               + (" Llegó con la invitación de otro despacho." if invitado else ""))
     db.add(sol)
     db.flush()
     ventas.desde_solicitud(db, sol)
     if correo.configurado():
-        asunto, html, texto = plantillas_correo.bienvenida_registro(nombre, organizacion, nombres)
+        if fin:
+            asunto, html, texto = plantillas_correo.bienvenida_prueba(nombre, organizacion, fin, nombres)
+            tipo = "bienvenida_prueba"
+        else:
+            asunto, html, texto = plantillas_correo.bienvenida_registro(nombre, organizacion, nombres)
+            tipo = "bienvenida_registro"
         try:
-            envios.registrar_y_enviar(db, "bienvenida_registro", [email], asunto, html, texto, organizacion_id=org.id, llave=f"bienvenida_registro:{org.id}")
+            envios.registrar_y_enviar(db, tipo, [email], asunto, html, texto, organizacion_id=org.id, llave=f"{tipo}:{org.id}")
         except Exception:  # el correo de bienvenida no impide crear la cuenta
             pass
-    # El aviso de bienvenida por WhatsApp (plantilla «nomira_bienvenida» de Meta) habla del fin de la prueba: ya no se envía
-    # hasta que Meta apruebe una plantilla nueva sin prueba.
+    if fin:  # la plantilla de WhatsApp «bienvenida» habla del fin de la prueba: solo aplica con prueba
+        try:  # solo si lo autorizó y si el WhatsApp de Nomira está conectado
+            from . import whatsapp_nomira
+            whatsapp_nomira.aviso(db, "bienvenida", org.id, [email], [nombre, organizacion, fin.strftime("%d/%m/%Y")], f"bienvenida:{org.id}")
+        except Exception:
+            pass
     return u
 
 

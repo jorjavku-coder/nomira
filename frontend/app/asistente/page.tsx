@@ -26,6 +26,8 @@ function SinUsos({ cfg, onError }: { cfg: any; onError: (m: string) => void }) {
           ? <button className="btn-turquesa mt-3" onClick={comprar} disabled={yendo}>{yendo ? "Abriendo pago…" : `Comprar ${cfg.paquete.usos} usos`}</button>
           : <p className="mt-2 text-xs">El pago en línea no está disponible por ahora; escribe a soporte para comprar más usos.</p>
         : <p className="mt-2 text-xs">Pide a un administrador de tu despacho que compre el paquete.</p>}
+      <p className="mt-3 text-xs">¿Ya pagas Claude? Conéctalo gratis a Nomira y busca tesis, calcula finiquitos y plazos desde tu propia cuenta:{" "}
+        <a href="/conector-claude" className="font-semibold underline">conector para Claude</a>. Los planes más grandes también traen más usos al mes.</p>
     </div>
   );
 }

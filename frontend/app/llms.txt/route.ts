@@ -14,7 +14,7 @@ export async function GET() {
     "",
     `> ${DESCRIPCION}`,
     "",
-    "Nomira es un software en la nube hecho en México para abogados, despachos jurídicos y notarías. Funciona en el navegador y se instala como app en Android y iPhone. Precios en pesos mexicanos más IVA, desde $249 al mes para el abogado independiente; el núcleo (asuntos y plazos, prospectos, portal del cliente y Academia) va incluido en todos los planes y se suman solo las especialidades que se usan. No hay prueba gratis: se contrata en línea en nomirasoft.com/precios. Se enfoca en las materias con más asuntos en México: laboral (con pensiones), familiar, civil, mercantil y amparo. Cada despacho ve solo su información.",
+    "Nomira es un software en la nube hecho en México para abogados, despachos jurídicos y notarías. Funciona en el navegador y se instala como app en Android y iPhone. Precios en pesos mexicanos más IVA, desde $279 al mes para el abogado independiente; el núcleo (asuntos y plazos, prospectos, portal del cliente y Academia) va incluido en todos los planes y se suman solo las especialidades que se usan. Se paga por despacho, no por abogado (Despacho incluye 5 usuarios, Medio 12 y Premium 40). Hay prueba gratis sin tarjeta en nomirasoft.com/login?registro=1 y se contrata en línea en nomirasoft.com/precios. Se enfoca en las materias con más asuntos en México: laboral (con pensiones), familiar, civil, mercantil y amparo. Cada despacho ve solo su información.",
     "",
     "## Páginas principales",
     `- [Inicio](${BASE}/): qué es Nomira y sus módulos`,

@@ -28,7 +28,7 @@ def mensual(c) -> Decimal:
 
 def test_independiente_con_afore_incluye_nucleo_sin_costo(db, cat):
     c = calc(db, cat["independiente"], ["afore", "agenda"])
-    assert mensual(c) == Decimal("249.00")
+    assert mensual(c) == Decimal("279.00")
     mods = {x["clave"]: x for x in c["modulos"]}
     assert mods["afore"]["incluido"] and mods["agenda"]["incluido"] and mods["agenda"].get("nucleo")
     assert mods["connect"]["incluido"] and mods["connect"]["unitario"] is None
@@ -36,19 +36,19 @@ def test_independiente_con_afore_incluye_nucleo_sin_costo(db, cat):
 
 
 def test_independiente_afore_y_evidencia(db, cat):
-    assert mensual(calc(db, cat["independiente"], ["afore", "evidencia"])) == Decimal("448.00")
+    assert mensual(calc(db, cat["independiente"], ["afore", "evidencia"])) == Decimal("478.00")
 
 
 def test_independiente_no_incluye_escrituracion(db, cat):
     c = calc(db, cat["independiente"], ["escrituracion"])
-    assert mensual(c) == Decimal("739.00")  # 249 del plan + 490: escrituración no puede ser la especialidad incluida
+    assert mensual(c) == Decimal("769.00")  # 279 del plan + 490: escrituración no puede ser la especialidad incluida
     with pytest.raises(HTTPException):
         calc(db, cat["independiente"], ["escrituracion"], incluidos=["escrituracion"])
 
 
 def test_independiente_pensiones_fijas(db, cat):
     c = calc(db, cat["independiente_pensiones"], ["afore", "nomina"])
-    assert mensual(c) == Decimal("349.00")
+    assert mensual(c) == Decimal("379.00")
     assert {x["clave"] for x in c["modulos"] if x.get("fijo")} == {"afore", "nomina"}
     with pytest.raises(HTTPException) as e:
         calc(db, cat["independiente_pensiones"], ["afore"])
@@ -56,10 +56,10 @@ def test_independiente_pensiones_fijas(db, cat):
 
 
 def test_despacho_tres_especialidades(db, cat):
-    assert mensual(calc(db, cat["despacho"], ["nomina", "afore", "evidencia"])) == Decimal("1289.00")
+    assert mensual(calc(db, cat["despacho"], ["nomina", "afore", "evidencia"])) == Decimal("1389.00")
 
 
-@pytest.mark.parametrize("plan,base", [("independiente", "249"), ("despacho", "990"), ("medio", "2190")])
+@pytest.mark.parametrize("plan,base", [("independiente", "279"), ("despacho", "1090"), ("medio", "2390")])
 def test_escrituracion_adicional_490(db, cat, plan, base):
     p = cat[plan]
     llenas = ["nomina", "afore", "evidencia", "contratos", "rh"][: p.modulos_incluidos]
@@ -81,12 +81,12 @@ def test_premium_incluye_todo_y_conviene(db, cat):
 
 
 def test_usuario_adicional_99(db, cat):
-    assert mensual(calc(db, cat["despacho"], ["nomina"], usuarios_extra=2)) == Decimal("990") + 2 * Decimal("99")
+    assert mensual(calc(db, cat["despacho"], ["nomina"], usuarios_extra=2)) == Decimal("1090") + 2 * Decimal("99")
 
 
 def test_completo_y_laboral(db, cat):
-    assert mensual(calc(db, cat["independiente_completo"], ["nomina", "afore", "evidencia", "contratos", "rh"])) == Decimal("499.00")
-    assert mensual(calc(db, cat["independiente_laboral"], ["nomina", "evidencia", "afore"])) == Decimal("548.00")  # 349 + afore 199
+    assert mensual(calc(db, cat["independiente_completo"], ["nomina", "afore", "evidencia", "contratos", "rh"])) == Decimal("549.00")
+    assert mensual(calc(db, cat["independiente_laboral"], ["nomina", "evidencia", "afore"])) == Decimal("578.00")  # 379 + afore 199
 
 
 def test_nucleo_siempre_contratado(db, org):

@@ -46,7 +46,7 @@ def test_alta_vigencia_y_suspension(plataforma):
     assert r.status_code == 422 and "no está disponible" in r.text
     plataforma.c.post(f"{CU}/{x['id']}/estado", headers=plataforma.h, json={"estado": "activo"})
     calc = plataforma.c.post(f"{C}/calcular", headers=plataforma.h, json={"entrada": e}).json()
-    assert calc["cupon"]["importe"] == "198.00" and calc["base_iva"] == "792.00" and calc["total"] == "918.72"
+    assert calc["cupon"]["importe"] == "218.00" and calc["base_iva"] == "872.00" and calc["total"] == "1011.52"
     assert plataforma.c.post(f"{C}/calcular", headers=plataforma.h, json={"entrada": {**e, "cupon": "VIEJO"}}).status_code == 422
     # monto fijo, con mínimo
     cupon(plataforma, codigo="MIL", tipo="monto", valor="1000", minimo="5000")
@@ -66,12 +66,12 @@ def test_cupon_en_cotizacion_y_en_la_propuesta(plataforma, buzon, cliente, db): 
     det = plataforma.c.get(f"{C}/cotizaciones/{c['id']}", headers=plataforma.h).json()
     h = {"X-Enlace": token_de(det)}
     v = cliente.post("/api/propuesta", headers=h).json()
-    assert v["calculo"]["total"] == "1148.40" and v["version"] == 1
+    assert v["calculo"]["total"] == "1264.40" and v["version"] == 1
     assert cliente.post("/api/propuesta/cupon", headers=h, json={"codigo": "NOEXISTE"}).status_code == 422
     r = cliente.post("/api/propuesta/cupon", headers=h, json={"codigo": " blackday2026 "})
     assert r.status_code == 200, r.text
     v2 = r.json()
-    assert v2["version"] == 2 and v2["calculo"]["cupon"]["codigo"] == "BLACKDAY2026" and v2["calculo"]["total"] == "918.72"
+    assert v2["version"] == 2 and v2["calculo"]["cupon"]["codigo"] == "BLACKDAY2026" and v2["calculo"]["total"] == "1011.52"
     assert "descripcion" not in json.dumps(v2["calculo"]["cupon"]) and "Black Friday" not in json.dumps(v2)
     assert cliente.post("/api/propuesta/cupon", headers=h, json={"codigo": "BLACKDAY2026"}).status_code == 409  # ya tiene uno
     assert cliente.post("/api/propuesta", headers=h).json()["version"] == 2

@@ -45,13 +45,14 @@ export default function Inicio() {
   }, []);
   const nombre = sesion?.usuario.nombre.split(" ")[0] ?? "";
   const activos = r?.modulos ?? sesion?.modulos ?? [];
-  const mios = SECCIONES.filter((s) => !s.requiere || activos.includes(s.requiere));
+  const mios = SECCIONES.filter((s) => (!s.requiere || activos.includes(s.requiere)) && (s.clave !== "reportes" || sesion?.usuario.rol === "administrador"));
   const hechos = r ? PASOS.filter((p) => r.pasos[p.clave]).length : 0;
   const siguiente = r ? PASOS.find((p) => !r.pasos[p.clave]) : undefined;
   const ocultarPasos = () => { setPasosOcultos(true); try { localStorage.setItem("nomira:pasos-ocultos", "1"); } catch { /* nada */ } };
   const accesos: [string, string, string][] = [
     ...(activos.includes("agenda") ? [["Plazo o audiencia", "/agenda", "agenda"] as [string, string, string]] : []),
     ["Nuevo cliente", "/clientes", "clientes"],
+    ["Prender el cronómetro", "/tiempo", "tiempo"],
     ["Preguntar a la IA", "/asistente", "asistente"],
     ["Buscar una tesis", "/tesis", "tesis"],
   ];

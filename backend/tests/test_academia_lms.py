@@ -164,8 +164,8 @@ def test_cotizacion_con_cursos_de_academia(editora, org2, plataforma):
     assert r.status_code == 422 and "precio activo" in r.json()["detail"]  # sin precio activo no se cotiza
     plataforma.c.patch(f"{R}/precios/{pc['id']}", headers=plataforma.h, json={"precio_mensual": "150", "activo": True})
     calc = plataforma.c.post(f"{R}/calcular", headers=plataforma.h, json={"entrada": e}).json()
-    # 990 + 2×150 al mes + curso 500 único = 1790 → IVA 286.40 → 2076.40 (Academia es núcleo: sin costo)
-    assert calc["subtotal"] == "1790.00" and calc["total"] == "2076.40" and calc["cursos"][0]["id"] == g["id"]
+    # 1090 + 2×150 al mes + curso 500 único = 1890 → IVA 302.40 → 2192.40 (Academia es núcleo: sin costo)
+    assert calc["subtotal"] == "1890.00" and calc["total"] == "2192.40" and calc["cursos"][0]["id"] == g["id"]
     cot = plataforma.c.post(f"{R}/cotizaciones", headers=plataforma.h, json={"contacto": "Ana", "despacho": "Org 2", "email": "a@org2.test", "entrada": e}).json()
     plataforma.c.post(f"{R}/cotizaciones/{cot['id']}/enviar", headers=plataforma.h, json={"confirmacion": "Enviar cotización", "manual": True})
     r = plataforma.c.post(f"{R}/cotizaciones/{cot['id']}/convertir", headers=plataforma.h,

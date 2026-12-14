@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, video_publico, avisos_externos, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, tiempo as tiempo_r, reportes as reportes_r, video_publico, avisos_externos, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -237,6 +237,8 @@ app.include_router(inicio.router)  # Inicio: resumen de lo de hoy (solo módulos
 app.include_router(rh_portal.router)  # portal del empleado: enlace + NIP
 app.include_router(cobro.router)  # Cobro en línea y CFDI con las cuentas del propio despacho
 app.include_router(clientes.router)  # Clientes del despacho: incluido en todos los planes
+app.include_router(tiempo_r.router)  # Registro de horas: incluido en todos los planes
+app.include_router(reportes_r.router)  # Reportes del despacho (administrador): incluido en todos los planes
 app.include_router(escrituracion.router, dependencies=[Depends(requiere_modulo("escrituracion"))])
 app.include_router(escrituracion_publico.router)  # seguimiento por enlace (X-Enlace)
 app.include_router(contratos_r.router, dependencies=[Depends(requiere_modulo("contratos"))])  # Contratos con firma electrónica

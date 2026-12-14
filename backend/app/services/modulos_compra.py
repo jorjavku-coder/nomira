@@ -1,7 +1,7 @@
 """Compra directa de módulos desde «Datos y módulos».
 
-- Durante una prueba en curso (ya no se ofrecen desde dic 2026; las que había terminan en su fecha), encender un módulo
-  no cuesta. El núcleo (agenda, leads, connect, academia) ya va incluido en todos los planes y no se vende aquí.
+- Durante la prueba gratis, encender un módulo no cuesta: se suma a los de la prueba (Organizacion.modulos_prueba) y
+  queda disponible hasta que termina, sin quedar contratado. El núcleo (agenda, leads, connect, academia) ya va incluido en todos los planes y no se vende aquí.
 - Fuera de la prueba, el administrador contrata con tarjeta en Stripe (suscripción mensual con cargo automático).
   El módulo se enciende SOLO cuando Stripe confirma el pago por webhook, por el importe exacto.
 - Si la suscripción se cancela (por el cliente o porque Stripe agotó los reintentos de cobro), el módulo se apaga.
@@ -62,8 +62,9 @@ def catalogo(db: Session, org: m.Organizacion) -> dict:
 
 
 def activar_en_prueba(db: Session, org: m.Organizacion, clave: str) -> None:
-    modulos.fijar(db, org.id, clave, contratado=True, activo=True)
+    """No se contrata: modulos.estado lo da por disponible mientras la prueba siga vigente."""
     org.modulos_prueba = list(dict.fromkeys([*(org.modulos_prueba or []), clave]))
+    db.flush()
 
 
 def confirmar_pago(db: Session, obj: dict, real: bool) -> None:

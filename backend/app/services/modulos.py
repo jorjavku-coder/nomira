@@ -53,15 +53,32 @@ def en_venta() -> dict[str, dict]:
     return {k: v for k, v in MODULOS.items() if v.get("en_venta", True)}
 
 
+def en_prueba(db: Session, organizacion_id: int) -> list[str]:
+    """Especialidades que el despacho eligió al registrarse, mientras su prueba gratis está vigente. No se guardan
+    como contratadas: al terminar la prueba dejan de estar disponibles solas (un plan pagado no las «regala»)."""
+    org = db.get(m.Organizacion, organizacion_id)
+    if not org or org.origen != "registro" or not org.modulos_prueba:
+        return []
+    from . import suscripciones as sus
+    hoy = sus.hoy()
+    vigente = db.scalar(select(m.PeriodoSuscripcion.id).where(
+        m.PeriodoSuscripcion.organizacion_id == organizacion_id, m.PeriodoSuscripcion.plan == "prueba",
+        m.PeriodoSuscripcion.inicio <= hoy, m.PeriodoSuscripcion.fin >= hoy).limit(1))
+    return [x for x in org.modulos_prueba if x in MODULOS] if vigente else []
+
+
 def estado(db: Session, organizacion_id: int) -> dict[str, dict]:
     filas = {f.modulo: f for f in db.scalars(select(m.OrganizacionModulo)
                                              .where(m.OrganizacionModulo.organizacion_id == organizacion_id))}
+    prueba = set(en_prueba(db, organizacion_id))
     res = {}
     for clave, info in MODULOS.items():
         f = filas.get(clave)
         nucleo = bool(info.get("nucleo"))
         contratado = True if nucleo else (f.contratado if f else info["por_defecto"])
         activo = (f.activo if f else (nucleo or info["por_defecto"])) and contratado
+        if clave in prueba and not contratado:  # prueba gratis: disponible mientras dure
+            contratado = activo = True
         res[clave] = {"clave": clave, "nombre": info["nombre"], "descripcion": info["descripcion"],
                       "contratado": contratado, "activo": activo, "nucleo": nucleo}
     return res

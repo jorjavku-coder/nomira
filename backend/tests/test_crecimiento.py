@@ -134,10 +134,11 @@ def test_invitacion_premia_a_ambos_cuando_el_invitado_paga(org, plataforma, clie
     nueva = v.json()["usuario"]["organizacion_id"]
     refs = org.c.get(P, headers=org.h).json()["invitacion"]["referidos"]
     assert refs == [{"despacho": "Despacho Invitado Ficticio", "estado": "registrado", "desde": date.today().isoformat()}]
+    tras_prueba = date.today() + timedelta(days=2)  # la prueba gratis de 2 días ya está registrada
     s = plataforma.c.post(f"/api/plataforma/clientes/{nueva}/periodos", headers=plataforma.h,
-                          json={"plan": "mensual", "inicio": date.today().isoformat(), "monto": "1000", "pagado": True})
+                          json={"plan": "mensual", "inicio": tras_prueba.isoformat(), "monto": "1000", "pagado": True})
     assert s.status_code in (200, 201), s.text
-    assert [p[0] for p in periodos(nueva)] == ["mensual", "cortesia"]  # sin prueba gratis: el premio llega al pagar
+    assert [p[0] for p in periodos(nueva)] == ["prueba", "mensual", "cortesia"]  # la prueba no premia: el premio llega al pagar
     assert [p[0] for p in periodos(org.org_id)] == ["mensual", "cortesia"]
     assert org.c.get(P, headers=org.h).json()["invitacion"]["referidos"][0]["estado"] == "premiado"
 
