@@ -32,7 +32,7 @@ export default function MateriasPanel() {
             <thead><tr><th>Materia</th><th>Herramientas</th><th className="text-right">Procedimientos</th><th className="text-right">Plazos</th><th className="text-right">Despachos</th><th className="text-right">Asuntos</th><th /></tr></thead>
             <tbody>{d.materias.map((c: any) => (<Fragment key={c.clave}>
               <tr>
-                <td><b className="text-marino">{c.nombre}</b>{c.destacada && <span className="mt-0.5 block w-fit whitespace-nowrap rounded-full bg-turquesa-50 px-2 py-0.5 text-[10px] font-semibold text-turquesa-700">En el sitio</span>}</td>
+                <td><b className="text-marino">{c.nombre}</b>{c.destacada && <span className="mt-0.5 block w-fit whitespace-nowrap rounded-full bg-turquesa-50 px-2 py-0.5 text-[10px] font-semibold text-turquesa-700">Principal</span>}</td>
                 <td className="text-sm text-slate-600">{c.detalle.modulos.map((x: any) => x.nombre).join(", ") || "Solo las incluidas"}</td>
                 <td className="text-right">{c.procedimientos}</td><td className="text-right">{c.plazos}</td>
                 <td className="text-right font-semibold">{c.despachos}</td><td className="text-right">{c.asuntos}</td>

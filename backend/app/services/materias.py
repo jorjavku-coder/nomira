@@ -20,55 +20,62 @@ from .. import models as m
 from . import modulos
 from .agenda import catalogo as plazos_legales
 
-REVISADO = "2026-12-11"
+REVISADO = "2026-12-14"
 
-# clave → nombre, descripción corta, especialidades (módulos con costo) que la sirven y si se destaca en el sitio.
+# clave → nombre, descripción corta y especialidades (módulos con costo) que la sirven. «destacada» = principal.
+# Enfoque (dic 2026): 5 materias PRINCIPALES, las de más asuntos en México (INEGI, CNIJE 2025 y ERLAJUL 2025):
+# familiar 41%, civil 29% y mercantil 19% de lo que ingresa a los juzgados estatales; laboral, 481 mil conciliaciones;
+# amparo, transversal a todas. Las demás siguen disponibles («Más materias»): no se borra ni se renombra ninguna.
+PRINCIPALES = ("laboral", "familiar", "civil", "mercantil", "amparo")
+
 MATERIAS: dict[str, dict] = {
-    "laboral": {"nombre": "Laboral", "destacada": True,
-                "descripcion": "Despidos, finiquitos y liquidaciones, juicio ordinario laboral y conciliación prejudicial.",
-                "modulos": ["nomina", "evidencia", "contratos", "rh"]},
-    "seguridad_social": {"nombre": "Seguridad social", "destacada": True,
+    "laboral": {"nombre": "Laboral",
+                "descripcion": "Despidos, finiquitos y liquidaciones, conciliación, juicio laboral y pensiones del IMSS.",
+                "modulos": ["nomina", "evidencia", "contratos", "afore", "rh"]},
+    "familiar": {"nombre": "Familiar",
+                 "descripcion": "Divorcios, pensión alimenticia, guarda y custodia, convivencias y sucesiones.",
+                 "modulos": ["evidencia", "contratos"]},
+    "civil": {"nombre": "Civil",
+              "descripcion": "Arrendamiento, cobro, responsabilidad civil, propiedad y contratos entre particulares.",
+              "modulos": ["evidencia", "contratos"]},
+    "mercantil": {"nombre": "Mercantil",
+                  "descripcion": "Pagarés y juicios ejecutivos, juicios ordinarios mercantiles y contratos comerciales.",
+                  "modulos": ["evidencia", "contratos"]},
+    "amparo": {"nombre": "Amparo",
+               "descripcion": "Amparo indirecto y directo, suspensión y recursos, en cualquier materia.",
+               "modulos": ["evidencia"]},
+    "seguridad_social": {"nombre": "Seguridad social",
                          "descripcion": "Pensiones del IMSS, ISSSTE e ISSEMYM, retiros de AFORE y revisión de recibos.",
                          "modulos": ["afore", "nomina"]},
-    "civil": {"nombre": "Civil", "destacada": True,
-              "descripcion": "Arrendamiento, cobro, responsabilidad civil y contratos entre particulares.",
-              "modulos": ["evidencia", "contratos"]},
-    "mercantil": {"nombre": "Mercantil", "destacada": True,
-                  "descripcion": "Juicios ejecutivos y ordinarios mercantiles, títulos de crédito y contratos comerciales.",
-                  "modulos": ["evidencia", "contratos"]},
-    "familiar": {"nombre": "Familiar", "destacada": True,
-                 "descripcion": "Divorcios, pensión alimenticia, guarda y custodia, sucesiones.",
-                 "modulos": ["evidencia"]},
-    "penal": {"nombre": "Penal", "destacada": True,
+    "penal": {"nombre": "Penal",
               "descripcion": "Sistema acusatorio: audiencias, términos constitucionales y apelaciones.",
               "modulos": ["evidencia"]},
-    "amparo": {"nombre": "Amparo", "destacada": True,
-               "descripcion": "Amparo indirecto y directo, suspensión y recursos.",
-               "modulos": ["evidencia"]},
-    "administrativo": {"nombre": "Administrativo", "destacada": True,
+    "administrativo": {"nombre": "Administrativo",
                        "descripcion": "Juicio de nulidad ante el TFJA y procedimientos ante autoridades.",
                        "modulos": ["evidencia"]},
-    "fiscal": {"nombre": "Fiscal", "destacada": True,
+    "fiscal": {"nombre": "Fiscal",
                "descripcion": "Recurso de revocación, juicio de nulidad fiscal y defensa ante el SAT.",
                "modulos": ["evidencia"]},
-    "notarial": {"nombre": "Notarial", "destacada": True,
+    "notarial": {"nombre": "Notarial",
                  "descripcion": "Escrituración: compraventas, testamentos, poderes y actos ante notario.",
                  "modulos": ["escrituracion", "contratos"]},
-    "corporativo": {"nombre": "Corporativo y societario", "destacada": False,
+    "corporativo": {"nombre": "Corporativo y societario",
                     "descripcion": "Constitución de sociedades, asambleas, contratos y cumplimiento.",
                     "modulos": ["contratos"]},
-    "agrario": {"nombre": "Agrario", "destacada": False,
+    "agrario": {"nombre": "Agrario",
                 "descripcion": "Juicios agrarios, ejidos y comunidades.", "modulos": ["evidencia"]},
-    "propiedad_intelectual": {"nombre": "Propiedad intelectual", "destacada": False,
+    "propiedad_intelectual": {"nombre": "Propiedad intelectual",
                               "descripcion": "Marcas, derechos de autor y licencias.", "modulos": ["contratos"]},
-    "electoral": {"nombre": "Electoral", "destacada": False,
+    "electoral": {"nombre": "Electoral",
                   "descripcion": "Juicios y recursos en materia electoral.", "modulos": ["evidencia"]},
-    "migratorio": {"nombre": "Migratorio", "destacada": False,
+    "migratorio": {"nombre": "Migratorio",
                    "descripcion": "Trámites y procedimientos migratorios.", "modulos": []},
-    "competencia": {"nombre": "Competencia económica y regulatorio", "destacada": False,
+    "competencia": {"nombre": "Competencia económica y regulatorio",
                     "descripcion": "Procedimientos regulatorios y de competencia económica.", "modulos": ["evidencia", "contratos"]},
-    "otra": {"nombre": "Otra", "destacada": False, "descripcion": "Asuntos que no encajan en las anteriores.", "modulos": []},
+    "otra": {"nombre": "Otra", "descripcion": "Asuntos que no encajan en las anteriores.", "modulos": []},
 }
+for _k, _v in MATERIAS.items():
+    _v["destacada"] = _k in PRINCIPALES
 
 # Módulos del núcleo que toda materia usa (no se repiten en cada materia).
 CORE = ["agenda", "leads", "connect", "academia"]

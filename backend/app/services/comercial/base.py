@@ -47,7 +47,7 @@ EVENTOS = {
 }
 
 # Valores INICIALES (editables desde el panel); se crean solo si el catálogo está vacío.
-# Precios de lanzamiento (dic 2026). Una base existente se actualiza con la migración 0053.
+# Precios de lanzamiento (dic 2026). Una base existente se actualiza con las migraciones 0053 y 0055 (Premium).
 PAQUETES_INICIALES = [
     {"clave": "independiente", "nombre": "Independiente", "precio_mensual": "249", "modulos_incluidos": 1, "usuarios": 1,
      "almacenamiento_gb": 5, "orden": 1, "segmento": "independiente", "modulos_fijos": None},
@@ -62,7 +62,7 @@ PAQUETES_INICIALES = [
      "orden": 5, "segmento": "despacho", "modulos_fijos": None},
     {"clave": "medio", "nombre": "Medio", "precio_mensual": "2190", "modulos_incluidos": 3, "usuarios": 12, "almacenamiento_gb": 30,
      "orden": 6, "segmento": "despacho", "modulos_fijos": None},
-    {"clave": "premium", "nombre": "Premium", "precio_mensual": "5000", "modulos_incluidos": 5, "usuarios": 20, "almacenamiento_gb": 50,
+    {"clave": "premium", "nombre": "Premium", "precio_mensual": "5000", "modulos_incluidos": 6, "usuarios": 40, "almacenamiento_gb": 100,
      "orden": 7, "segmento": "despacho", "modulos_fijos": None},
 ]
 ESPECIALIDAD_DESPACHO = "especialidad_despacho"

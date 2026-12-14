@@ -10,17 +10,13 @@ import { PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
 import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
 
+// Las 5 materias principales (backend: services/materias.py PRINCIPALES). Las demás están en /materias.
 const MATERIAS_SITIO: [string, string, string][] = [
-  ["laboral", "Laboral", "Despidos, finiquitos, juicios y conciliación"],
-  ["seguridad_social", "Seguridad social", "Pensiones IMSS e ISSSTE y AFORE"],
-  ["civil", "Civil", "Contratos, arrendamiento y juicios civiles"],
-  ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y cobranza"],
-  ["familiar", "Familiar", "Divorcios, alimentos y sucesiones"],
-  ["penal", "Penal", "Sistema acusatorio y audiencias"],
-  ["amparo", "Amparo", "Indirecto, directo y suspensión"],
-  ["administrativo", "Administrativo", "Juicio de nulidad y recursos"],
-  ["fiscal", "Fiscal", "Defensa ante el SAT"],
-  ["notarial", "Notarial", "Escrituración y actos notariales"],
+  ["laboral", "Laboral", "Despidos, finiquitos, juicios, conciliación y pensiones"],
+  ["familiar", "Familiar", "Divorcios, pensión alimenticia, custodia y sucesiones"],
+  ["civil", "Civil", "Arrendamiento, cobro, propiedad y contratos"],
+  ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
+  ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
 ];
 const NAV = [["/materias", "Materias"], ["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
@@ -389,15 +385,15 @@ export default function SitioPublico() {
         <section id="materias" className="scroll-mt-20" aria-labelledby="t-materias">
           <div className="mx-auto max-w-6xl px-5 py-14">
             <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Nomira por materia</p>
-            <h2 id="t-materias" className="mt-1 font-marca text-3xl font-extrabold text-marino">Elija las materias que practica</h2>
-            <p className="mt-2 max-w-3xl text-slate-600">Cada materia reúne sus asuntos, sus procedimientos con etapas, sus plazos legales y las herramientas que la sirven. Elegir materias no cuesta extra.</p>
+            <h2 id="t-materias" className="mt-1 font-marca text-3xl font-extrabold text-marino">Enfocado en las materias con más asuntos en México</h2>
+            <p className="mt-2 max-w-3xl text-slate-600">Laboral, familiar, civil, mercantil y amparo concentran la mayor parte del trabajo de los despachos. Cada una reúne sus asuntos, procedimientos con etapas, plazos legales y las herramientas que la sirven.</p>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {MATERIAS_SITIO.map(([k, t, d]) => (
                 <Link key={k} href={`/materias/${k}`} className="tarjeta p-4 transition hover:-translate-y-0.5">
                   <b className="text-marino">{t}</b><span className="mt-1 block text-xs text-slate-600">{d}</span>
                 </Link>))}
             </div>
-            <Link href="/materias" className="mt-4 inline-block text-sm font-semibold text-turquesa-700 underline">Ver todas las materias →</Link>
+            <Link href="/materias" className="mt-4 inline-block text-sm font-semibold text-turquesa-700 underline">Ver detalle y más materias →</Link>
           </div>
         </section>
         <section id="modulos" className="scroll-mt-20">

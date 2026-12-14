@@ -73,7 +73,9 @@ def _catalogo(db: Session) -> str:
                       + ", además de expedientes y clientes, cobranza, tesis, asistente IA, Club Nomira y las calculadoras públicas.")
         for p in sorted(paquetes, key=lambda x: x.orden):
             fijas = [modulos.MODULOS[x]["nombre"] for x in (p.modulos_fijos or []) if x in modulos.MODULOS]
-            esp = f"incluye {', '.join(fijas)}" if fijas else f"{p.modulos_incluidos} especialidad(es) a elegir"
+            todas = sum(1 for x in precios.values() if x.activo and x.clave.startswith("modulo:"))
+            esp = (f"incluye {', '.join(fijas)}" if fijas else "incluye todas las especialidades, también Escrituración"
+                   if p.modulos_incluidos >= todas else f"{p.modulos_incluidos} especialidad(es) a elegir")
             lineas.append(f"- Plan {p.nombre}: ${cm.txt(p.precio_mensual)} al mes; {esp}; {p.usuarios} usuario(s), {p.almacenamiento_gb} GB.")
         if cm.ESPECIALIDAD_DESPACHO in precios:
             lineas.append(f"- En los planes Despacho, Medio y Premium cada especialidad adicional cuesta ${cm.txt(precios[cm.ESPECIALIDAD_DESPACHO].precio_mensual)} al mes, salvo Escrituración.")
