@@ -63,8 +63,8 @@ def test_tablas_por_fecha():
     r = calcular(Datos(fecha_ingreso=date(2017, 7, 1), fecha_baja=date(2022, 6, 30), causa="renuncia", salario_diario=D("300")), HOY)
     assert r["salarios"]["vacaciones_dias_anio"] == 14 and conceptos(r)["vacaciones"] == "4200.00"  # tabla anterior a 2023
     # salario mínimo de un año que aún no está en la tabla: usa el último y avisa
-    r = calcular(Datos(fecha_ingreso=date(2020, 1, 1), fecha_baja=date(2027, 3, 1), causa="despido_justificado", salario_diario=D("300")), HOY)
-    assert r["salarios"]["minimo_anio"] == 2026 and any("2027" in a for a in r["avisos"])
+    r = calcular(Datos(fecha_ingreso=date(2020, 1, 1), fecha_baja=date(2028, 3, 1), causa="despido_justificado", salario_diario=D("400")), HOY)
+    assert r["salarios"]["minimo_anio"] == 2027 and any("2028" in a for a in r["avisos"])
 
 
 def test_horas_extra_reforma_40_horas():

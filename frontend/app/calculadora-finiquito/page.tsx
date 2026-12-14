@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Avisos, Desglose, DIVISOR_SALARIO, Escenarios, Neto, Resumen } from "@/components/liquidaciones";
+import CalculadorasNav from "@/components/CalculadorasNav";
 import Logo from "@/components/Logo";
 import QuieroAbogado from "@/components/QuieroAbogado";
 import { mxn } from "@/lib/api";
@@ -85,8 +86,9 @@ export default function Calculadora() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 print:py-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Herramienta gratuita · Ley Federal del Trabajo · actualizada 2026</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Herramienta gratuita · Ley Federal del Trabajo · actualizada 2026 y 2027</p>
         <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Calculadora de finiquito y liquidación</h1>
+        <CalculadorasNav />
         <p className="mt-2 max-w-3xl text-slate-600 print:hidden">Capture las fechas y el sueldo. Verá cada concepto con su operación y su artículo, cuánto recibiría después de ISR y cuánto daría el caso según cómo terminó la relación. No guardamos lo que capture, salvo que usted pida que un abogado revise su caso.</p>
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_440px] print:block">
           <section className="tarjeta h-fit space-y-4 p-6 print:hidden">

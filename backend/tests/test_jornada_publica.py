@@ -41,9 +41,9 @@ def test_diagnostico_datos_invalidos():
 def test_agregar_tablas_no_pisa_y_valida(monkeypatch):
     monkeypatch.setattr(motor, "SALARIOS_MINIMOS", dict(motor.SALARIOS_MINIMOS))
     monkeypatch.setattr(motor, "UMAS", list(motor.UMAS))
-    errores = motor.agregar_tablas("2027=352.84/493.78, 2026=1/2, basura", "2027-02-01=122.50, x=1")
-    assert motor.salario_minimo(2027, "general") == (D("352.84"), 2027)
-    assert motor.salario_minimo(2026, "general")[0] == D("315.04")
+    errores = motor.agregar_tablas("2028=352.84/493.78, 2027=1/2, basura", "2027-02-01=122.50, x=1")
+    assert motor.salario_minimo(2028, "general") == (D("352.84"), 2028)
+    assert motor.salario_minimo(2027, "general")[0] == D("348.12")  # no pisa lo publicado
     assert motor.uma(date(2027, 3, 1)) == D("122.50")
     assert motor.uma(date(2027, 1, 15)) == D("117.31")
     assert len(errores) == 3
