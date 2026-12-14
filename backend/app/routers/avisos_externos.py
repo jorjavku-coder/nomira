@@ -173,3 +173,81 @@ async def correo_entrante(request: Request, db: Session = Depends(get_db)):
                            str(j.get("TextBody") or j.get("text") or ""), str(j.get("HtmlBody") or j.get("html") or ""),
                            _pdfs(j.get("Attachments") or j.get("attachments")))
     return r
+
+
+# ------------------------------------------------------------------ correo entrante por Resend (Receiving)
+
+RESEND_API = "https://api.resend.com"
+TOLERANCIA_SEG = 5 * 60
+
+
+def firma_resend_valida(cuerpo: bytes, msg_id: str, marca: str, firmas: str, secreto: str, ahora: float | None = None) -> bool:
+    """Firma Svix: HMAC-SHA256 (llave = base64 del secreto sin «whsec_») sobre «id.timestamp.cuerpo»; se acepta
+    cualquiera de las firmas «v1,…» del encabezado. Se rechazan mensajes de hace más de 5 minutos."""
+    import hashlib
+    import time
+    if not (msg_id and marca and firmas and secreto.startswith("whsec_")):
+        return False
+    try:
+        if abs((ahora or time.time()) - int(marca)) > TOLERANCIA_SEG:
+            return False
+        llave = base64.b64decode(secreto.removeprefix("whsec_"))
+    except (ValueError, binascii.Error):
+        return False
+    esperada = base64.b64encode(hmac.new(llave, f"{msg_id}.{marca}.".encode() + cuerpo, hashlib.sha256).digest()).decode()
+    return any(hmac.compare_digest(esperada, f.split(",", 1)[1]) for f in firmas.split() if f.startswith("v1,"))
+
+
+def _resend_get(ruta: str) -> dict:
+    import httpx
+    r = httpx.get(f"{RESEND_API}{ruta}", headers={"Authorization": f"Bearer {ajustes().resend_api_key}"}, timeout=20)
+    r.raise_for_status()
+    return r.json()
+
+
+def _resend_correo(email_id: str) -> tuple[dict, list[bytes]]:
+    """Contenido del correo y sus PDF (máximo 5, de 15 MB cada uno)."""
+    import httpx
+    correo = _resend_get(f"/emails/receiving/{email_id}")
+    pdfs = []
+    for a in (correo.get("attachments") or [])[:10]:
+        nombre, tipo = (a.get("filename") or "").lower(), (a.get("content_type") or "").lower()
+        if ("pdf" not in tipo and not nombre.endswith(".pdf")) or (a.get("size") or 0) > ax.MAX_PDF or len(pdfs) >= 5:
+            continue
+        url = _resend_get(f"/emails/receiving/{email_id}/attachments/{a['id']}").get("download_url")
+        if url and url.startswith("https://"):
+            r = httpx.get(url, timeout=60)
+            if r.status_code == 200 and len(r.content) <= ax.MAX_PDF:
+                pdfs.append(r.content)
+    return correo, pdfs
+
+
+@publico.post("/correo-entrante/resend")
+async def correo_entrante_resend(request: Request, db: Session = Depends(get_db)):
+    """Webhook «email.received» de Resend: verifica la firma, lee el correo con la API de Resend y lo coteja."""
+    a = ajustes()
+    if not (ax.dominio() and a.resend_webhook_secreto and a.resend_api_key):
+        raise HTTPException(503, "El correo de avisos no está configurado.")
+    cuerpo = await request.body()
+    if len(cuerpo) > 1024 * 1024:
+        raise HTTPException(413, "Evento demasiado grande.")
+    h = request.headers
+    if not firma_resend_valida(cuerpo, h.get("svix-id", ""), h.get("svix-timestamp", ""), h.get("svix-signature", ""), a.resend_webhook_secreto):
+        raise HTTPException(401, "Firma inválida.")
+    import json
+    try:
+        evento = json.loads(cuerpo)
+    except ValueError:
+        raise HTTPException(422, "Se esperaba JSON.")
+    datos = evento.get("data") or {}
+    if evento.get("type") != "email.received" or not datos.get("email_id"):
+        return {"estado": "ignorado"}
+    try:
+        correo, pdfs = await asyncio.to_thread(_resend_correo, str(datos["email_id"]))
+    except Exception:
+        import logging
+        logging.getLogger("nomira.avisos_externos").warning("Correo de avisos: no se pudo leer el correo en Resend")
+        raise HTTPException(502, "No se pudo leer el correo en Resend.")  # Resend reintenta
+    para = _lista(datos.get("to")) + _lista(correo.get("to")) + _lista(datos.get("received_for"))
+    return await asyncio.to_thread(ax.procesar_correo, db, para, str(correo.get("from") or datos.get("from") or ""),
+                                   str(correo.get("subject") or ""), str(correo.get("text") or ""), str(correo.get("html") or ""), pdfs)

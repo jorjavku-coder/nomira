@@ -73,6 +73,12 @@ services:
       # Nomira AFORE. La clave de cifrado se genera una vez y NO debe cambiarse (CURP/NSS/tokens cifrados).
       - key: AFORE_CLAVE_CIFRADO
         generateValue: true
+      # Correo de avisos (notificaciones que reenvían los despachos). Con Resend Receiving: dominio xxxx.resend.app y el
+      # signing secret del webhook email.received (whsec_…). Vea docs/correo-de-avisos.md. Vacíos: apagado.
+      - key: CORREO_ENTRANTE_DOMINIO
+        sync: false
+      - key: RESEND_WEBHOOK_SECRETO
+        sync: false
       - key: WHATSAPP_VERIFY_TOKEN
         sync: false
       - key: WHATSAPP_APP_SECRET
