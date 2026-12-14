@@ -112,3 +112,101 @@ def aguinaldo(d: AguinaldoIn, request: Request):
         return nomina_neto.aguinaldo(d.salario, d.periodo, d.anio, d.dias_aguinaldo, d.fecha_ingreso, d.dias_trabajados, d.zona)
     except motor.ErrorDatos as e:
         raise HTTPException(422, str(e))
+
+
+# ---------------------------------------------------------------- reporte de jornada por correo (y abogado, si lo pide)
+import re as _re  # noqa: E402
+from datetime import datetime as _dt, timedelta as _td, timezone as _tz  # noqa: E402
+
+from fastapi import Depends  # noqa: E402
+from sqlalchemy import func as _func, select as _select  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+from .. import models as m  # noqa: E402
+from ..db import get_db  # noqa: E402
+from ..deps import auditar  # noqa: E402
+from ..services import correo as _correo, envios  # noqa: E402
+from ..services.liquidacion import reporte_jornada  # noqa: E402
+
+_reportes_ip = Ventana(10, 3600)
+REPORTES_POR_DIA = 3  # por correo, para evitar abusos (la gente corrige y vuelve a calcular)
+_HORA = _re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class TurnoIn(BaseModel):
+    trabaja: bool = False
+    entrada: str = Field("09:00", max_length=5)
+    salida: str = Field("18:00", max_length=5)
+    comida: int = Field(0, ge=0, le=600)
+
+
+class ReporteJornadaIn(JornadaIn):
+    perfil: Literal["empresa", "trabajador"]
+    nombre: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=254)
+    telefono: str | None = Field(None, max_length=30)
+    acepta: bool = False  # aviso de privacidad: usar sus datos para mandarle el reporte
+    turnos: list[TurnoIn] | None = Field(None, min_length=7, max_length=7)
+    sale_a_comer: bool = True
+    quiere_abogado: bool = False
+    estado: str | None = Field(None, max_length=4)
+    acepta_contacto: bool = False  # autoriza que un despacho de la red le contacte
+    sitio_web: str | None = Field(None, max_length=200)  # campo trampa
+
+
+@router.post("/jornada/reporte")
+def reporte_por_correo(d: ReporteJornadaIn, request: Request, db: Session = Depends(get_db)):
+    """Manda el reporte explicado (empresa o trabajador) al correo de la persona y lo devuelve para verlo en pantalla.
+    El diagnóstico se recalcula aquí. Si lo pide y lo autoriza, un despacho de la red de Nomira de su estado le contacta."""
+    ip = ip_cliente(request) or "?"
+    if _reportes_ip.excedida(ip):
+        raise HTTPException(429, "Demasiadas solicitudes seguidas. Intente más tarde.")
+    _reportes_ip.registrar(ip)
+    if d.sitio_web:  # robot: misma forma de respuesta, sin hacer nada
+        return {"enviado": False, "reporte": None, "abogado": None}
+    if not d.acepta:
+        raise HTTPException(422, "Acepte el aviso de privacidad para recibir su reporte.")
+    email = d.email.strip().lower()
+    if not _re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(422, "El correo no parece válido.")
+    nombre = " ".join(d.nombre.split())
+    if d.turnos and any(t.trabaja and not (_HORA.match(t.entrada) and _HORA.match(t.salida)) for t in d.turnos):
+        raise HTTPException(422, "Revise las horas de entrada y salida.")
+    try:
+        diag = motor.diagnostico_jornada(d.horas_dia, d.tipo_jornada, d.salario_diario, d.trabajadores)
+    except motor.ErrorDatos as e:
+        raise HTTPException(422, str(e))
+    if not _correo.configurado():
+        raise HTTPException(503, "Por ahora no podemos enviar correos. Puede imprimir el resultado desde esta página.")
+    desde = _dt.now(_tz.utc) - _td(days=1)
+    enviados = db.scalar(_select(_func.count(m.CorreoEnviado.id)).where(
+        m.CorreoEnviado.tipo == "reporte_jornada", m.CorreoEnviado.destinatarios == email, m.CorreoEnviado.creado_en >= desde)) or 0
+    if enviados >= REPORTES_POR_DIA:
+        raise HTTPException(429, f"Ya enviamos {REPORTES_POR_DIA} reportes a este correo hoy. Intente mañana.")
+    turnos = [t.model_dump() for t in d.turnos] if d.turnos else None
+    rep = reporte_jornada.armar(diag, d.perfil, d.horas_dia, turnos, d.sale_a_comer)
+    asunto, html, texto = reporte_jornada.correo(rep, nombre)
+    r = envios.registrar_y_enviar(db, "reporte_jornada", [email], asunto, html, texto)
+    abogado = None
+    if d.quiere_abogado:
+        from ..services.crecimiento import base as cb, red
+        from ..services.leads import base as leads
+        if not d.acepta_contacto:
+            raise HTTPException(422, "Autorice que un despacho le contacte para pedir que un abogado revise su caso.")
+        if d.estado not in red.ESTADOS_MX:
+            raise HTTPException(422, "Elija su estado para buscar un abogado.")
+        tel = leads.telefono(d.telefono) if d.telefono else None
+        quien = "Empresa (patrón)" if d.perfil == "empresa" else "Persona trabajadora"
+        resumen = (f"{quien}. Calculadora de jornada: {rep['total']:g} h a la semana, jornada {diag['tipo_jornada']}. "
+                   + rep["veredicto"]["texto"] + (f" Personas con este horario: {d.trabajadores}." if d.trabajadores > 1 else ""))
+        caso = red.entregar(db, estado=d.estado, nombre=nombre[:200], tel=tel, email=email,
+                            mensaje="Quiere asesoría sobre jornada laboral y horas extra" + (" para su empresa." if d.perfil == "empresa" else "."),
+                            resumen=resumen, origen="la calculadora de jornada de Nomira") if cb.config(db).casos_activos else None
+        if caso:
+            org = db.get(m.Organizacion, caso.organizacion_id)
+            auditar(db, None, "caso_nomira_asignado", "cx_caso", caso.id, {"estado": d.estado, "origen": "jornada"}, request, organizacion_id=org.id)
+            abogado = {"asignado": True, "despacho": org.nombre}
+        else:
+            abogado = {"asignado": False, "despacho": None}
+        db.commit()
+    return {"enviado": bool(r and r.estado == "enviado"), "reporte": rep, "abogado": abogado}

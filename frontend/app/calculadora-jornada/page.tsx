@@ -150,7 +150,7 @@ export default function CalculadoraJornada() {
                 {JORNADAS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
               <Campo e="Personas con este horario" ayuda="Para ver el costo de toda la plantilla."><input inputMode="numeric" className="campo" value={personas} onChange={(e) => setPersonas(e.target.value)} /></Campo>
             </div>
-            <p className="rounded-xl bg-crema p-3 text-xs text-slate-600">No guardamos nada de lo que capture. Es una estimación orientativa: el pago de horas extra sigue la regla de la calculadora de Nomira (dentro del límite semanal al doble y el excedente al triple, arts. 66 a 68 LFT). Confírmelo con su abogado.</p>
+            <p className="rounded-xl bg-crema p-3 text-xs text-slate-600">No guardamos su horario ni su sueldo; si pide el reporte, usamos su correo solo para enviárselo. Es una estimación orientativa: el pago de horas extra sigue la regla de la calculadora de Nomira (dentro del límite semanal al doble y el excedente al triple, arts. 66 a 68 LFT). Confírmelo con su abogado.</p>
           </section>
 
           <section className="space-y-4" aria-live="polite" aria-label="Resultado">
@@ -173,8 +173,15 @@ export default function CalculadoraJornada() {
                     </tr>))}</tbody>
                 </table>
               </div>
-              <ReporteJornada res={res} total={total} horas={horas} turnos={modo === "horario" ? turnos : null} salePorComida={salePorComida}
-                tipo={tipo} personas={datos.trabajadores} />
+              {(() => {
+                const falla = res.anios.find((x: any) => !x.cumple);
+                const ultimo = res.anios[res.anios.length - 1];
+                const t = !falla ? "Cumple con la jornada máxima en todos los años, hasta 2030."
+                  : falla.anio === res.anios[0].anio ? `Ya pasa del máximo legal de ${falla.jornada_maxima} horas: las horas de más son horas extra.`
+                  : `Hoy cumple, pero desde ${falla.anio} pasa del máximo. Para 2030 ${Number(ultimo.horas_extra) === 1 ? "sobra 1 hora" : `sobran ${Number(ultimo.horas_extra)} horas`} cada semana.`;
+                return <p className={`rounded-xl p-3 text-sm font-semibold ${!falla ? "bg-emerald-50 text-emerald-900" : falla.anio === res.anios[0].anio ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900"}`}>{t}</p>;
+              })()}
+              <ReporteJornada datos={datos} turnos={modo === "horario" ? turnos : null} salePorComida={salePorComida} />
               <div className="tarjeta bg-marino p-5 text-sm text-white print:hidden">
                 <p className="font-semibold">¿Es abogado o despacho?</p>
                 <p className="mt-1 text-white/80">Con Nomira calcula liquidaciones con la jornada de cada año, lleva los plazos de sus juicios y recibe cada mañana lo que publica el DOF en sus materias.</p>
