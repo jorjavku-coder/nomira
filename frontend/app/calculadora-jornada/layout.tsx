@@ -4,7 +4,7 @@ import { BASE, grafo, migas } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "¿Cumple mi empresa con las 46 horas? Calculadora de jornada 2027 (LFT) gratis — Nomira",
-  description: "Capture el horario de la semana y vea si cumple con la jornada máxima de 46 horas en 2027, 44 en 2028, 42 en 2029 y 40 en 2030, cuántas horas extra dobles y triples genera y cuánto cuestan.",
+  description: "Capture la hora de entrada, de salida y el tiempo de comida de cada día y vea si cumple con la jornada máxima de 46 horas en 2027, 44 en 2028, 42 en 2029 y 40 en 2030, cuántas horas extra dobles y triples genera y cuánto cuestan.",
   alternates: { canonical: "/calculadora-jornada" },
   openGraph: { title: "¿Cumple mi empresa con las 46 horas? — Nomira", type: "website", locale: "es_MX", siteName: "Nomira" },
 };
