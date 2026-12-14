@@ -1,0 +1,11 @@
+Enviar a Nomira — extensión para Google Chrome
+
+Instalación (mientras se publica en la Chrome Web Store):
+1. Descomprima este archivo en una carpeta.
+2. En Chrome abra chrome://extensions y active «Modo de desarrollador» (arriba a la derecha).
+3. Pulse «Cargar descomprimida» y elija la carpeta.
+4. En Nomira → Asuntos y plazos → Estrados → «Enviar a Nomira», genere una llave y péguela en la extensión.
+
+Uso: entre a su portal judicial como siempre, abra la lista de acuerdos o la notificación y pulse el ícono de Nomira →
+«Enviar esta página a Nomira». Nomira coteja el texto con sus expedientes vigilados y le avisa.
+La extensión no guarda ni envía contraseñas; solo envía el texto de la pestaña cuando usted pulsa el botón.

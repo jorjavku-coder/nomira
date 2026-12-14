@@ -11,9 +11,12 @@ const ESTADO: Record<string, [string, string]> = {
   error: ["El tribunal no respondió", "bg-amber-100 text-amber-800"], sin_conexion: ["Solo cotejo manual", "bg-slate-100 text-slate-600"],
 };
 
+const ORIGEN: Record<string, string> = { automatica: "encontrada por Nomira", correo: "llegó por su correo de avisos", extension: "enviada desde «Enviar a Nomira»", manual: "registrada por el despacho" };
+
 export function EstadoVigilancia({ v, automatica }: { v: any; automatica: boolean }) {
   if (!v.activa) return <Etq clase="bg-slate-100 text-slate-500">En pausa</Etq>;
   if (v.fuente === "pjf") return <Etq clase="bg-sky-100 text-sky-800">Revisión diaria del PJF</Etq>;
+  if (v.fuente === "estatal") return <Etq clase="bg-violet-100 text-violet-800">Por correo de avisos o «Enviar a Nomira»</Etq>;
   if (automatica && !v.id_sala) return <Etq clase="bg-amber-100 text-amber-800">Falta la sala: solo cotejo manual</Etq>;
   const [t, c] = automatica ? ESTADO[v.ultimo_estado] || ESTADO.pendiente : ESTADO.sin_conexion;
   return <Etq clase={c}>{t}</Etq>;
@@ -41,6 +44,7 @@ export function VigilanciaAsunto({ asunto, puedeEditar, onCambio }: { asunto: an
     setError(""); setGuardando(true);
     const cuerpo = datos || (f.fuente === "pjf"
       ? { fuente: "pjf", expediente: f.expediente, circuito: f.circuito, id_sala: f.id_sala || null, sala: f.sala, promociones: [] }
+      : f.fuente === "estatal" ? { fuente: "estatal", expediente: f.expediente, sala: f.sala, promociones: [] }
       : { fuente: "trijaem", expediente: f.expediente, id_sala: f.id_sala || null, promociones: f.promociones.split(/[,\s]+/).filter(Boolean) });
     try { await api.put(`/agenda/asuntos/${asunto.id}/vigilancia`, { ...cuerpo, activa }); setAbierto(false); onCambio(); }
     catch (e: any) { setError(e.message); } finally { setGuardando(false); }
@@ -53,7 +57,7 @@ export function VigilanciaAsunto({ asunto, puedeEditar, onCambio }: { asunto: an
     <section className="tarjeta p-4">
       <div className="flex items-start justify-between gap-2">
         <div><h2 className="font-semibold text-marino">Estrados digitales</h2>
-          <p className="text-xs text-slate-500">{v?.fuente === "pjf" ? `PJF · Lista de acuerdos${v.circuito_texto ? ` · ${v.circuito_texto}` : ""}` : v ? "TRIJAEM · Tribunal de Justicia Administrativa del Estado de México" : "TRIJAEM (Edomex) o Poder Judicial de la Federación"}</p></div>
+          <p className="text-xs text-slate-500">{v?.fuente === "pjf" ? `PJF · Lista de acuerdos${v.circuito_texto ? ` · ${v.circuito_texto}` : ""}` : v?.fuente === "estatal" ? "Boletín judicial estatal" : v ? "TRIJAEM · Tribunal de Justicia Administrativa del Estado de México" : "TRIJAEM, juzgados de cualquier estado o Poder Judicial de la Federación"}</p></div>
         {v && <Etq clase={v.activa ? "bg-turquesa-100 text-turquesa-700" : "bg-slate-100 text-slate-500"}>{v.activa ? "Vigilando" : "En pausa"}</Etq>}
       </div>
       <Aviso>{error}</Aviso>
@@ -62,7 +66,8 @@ export function VigilanciaAsunto({ asunto, puedeEditar, onCambio }: { asunto: an
         {v.promociones?.length > 0 && <p className="text-xs text-slate-500">Promociones que sigue: {v.promociones.join(", ")}</p>}
         <p className="text-xs text-slate-500">{v.publicaciones} publicación(es) encontradas{v.sin_ver ? ` · ${v.sin_ver} sin revisar` : ""}</p>
         {v.ultimo_estado === "error" && <p className="text-xs text-amber-700">Última revisión: {v.ultimo_error}</p>}
-        {v.fuente === "pjf" ? <p className="text-xs text-slate-500">Se revisa en la «Revisión diaria del PJF» de Estrados (una búsqueda por juzgado).</p>
+        {v.fuente === "estatal" ? <p className="text-xs text-slate-500">Llega cuando reenvía la notificación a su correo de avisos o pulsa «Enviar a Nomira» en su portal (vea Estrados).</p>
+          : v.fuente === "pjf" ? <p className="text-xs text-slate-500">Se revisa en la «Revisión diaria del PJF» de Estrados (una búsqueda por juzgado).</p>
           : !v.id_sala && <p className="text-xs text-amber-700">Indique la sala (botón «Cambiar») para que Nomira revise en automático.</p>}
         <div className="mt-2 flex flex-wrap gap-2 text-sm">
           <Link href="/agenda/estrados" className="font-semibold text-turquesa-700 underline">Ver publicaciones</Link>
@@ -78,10 +83,15 @@ export function VigilanciaAsunto({ asunto, puedeEditar, onCambio }: { asunto: an
         <label className="block"><span className="etiqueta">Tribunal</span>
           <select className="campo" value={f.fuente} onChange={(e) => setF({ ...f, fuente: e.target.value, id_sala: "", sala: "" })}>
             <option value="trijaem">TRIJAEM · Estrados digitales (Estado de México)</option>
+            <option value="estatal">Juzgado o sala de un estado (Edomex, CDMX, Jalisco…)</option>
             <option value="pjf">Poder Judicial de la Federación · Lista de acuerdos</option></select></label>
         <label className="block"><span className="etiqueta">Número de expediente como lo publica el tribunal</span>
           <input className="campo font-mono" required placeholder="Ej. 1234/2026" value={f.expediente} onChange={(e) => setF({ ...f, expediente: e.target.value })} /></label>
-        {f.fuente === "pjf" ? <>
+        {f.fuente === "estatal" ? <>
+          <label className="block"><span className="etiqueta">Juzgado o sala y estado, como aparece en el boletín</span>
+            <input className="campo" required placeholder="Ej. Juzgado Tercero Civil de Toluca, Edomex" value={f.sala} onChange={(e) => setF({ ...f, sala: e.target.value })} /></label>
+          <p className="text-xs text-slate-500">Los boletines de los estados tienen «No soy un robot» o se publican como imagen, así que Nomira no entra sola. Le llegan los acuerdos de dos formas: reenviando las notificaciones del tribunal a su <b>correo de avisos</b>, o pulsando <b>«Enviar a Nomira»</b> cuando revise su portal. Las dos están en Estrados.</p>
+        </> : f.fuente === "pjf" ? <>
           <label className="block"><span className="etiqueta">Circuito</span>
             <select className="campo" required value={f.circuito} onChange={(e) => setF({ ...f, circuito: e.target.value, id_sala: "", sala: "" })}>
               <option value="">Elija el circuito…</option>{circuitos.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
@@ -121,7 +131,7 @@ export function FilaPublicacion({ p, puedeEditar, onCambio }: { p: any; puedeEdi
         {!p.vista && <Etq clase="bg-turquesa text-white">Nueva</Etq>}
         {p.de_mi_promocion && <Etq clase="bg-violet-100 text-violet-800">Acuerdo a su promoción {p.promocion}</Etq>}
         <span className="font-semibold text-marino">{p.asunto}</span><span className="font-mono">Exp. {p.expediente}</span>
-        {p.sala && <span>· {p.sala}</span>}<span>· {p.origen === "automatica" ? "encontrada por Nomira" : "registrada por el despacho"}</span>
+        {p.sala && <span>· {p.sala}</span>}<span>· {ORIGEN[p.origen] || "registrada por el despacho"}</span>
       </div>
       <p className="mt-1 text-sm text-slate-800">{p.descripcion}</p>
       <p className="mt-1 text-xs text-slate-600">Publicado el <b>{diaLargo(p.fecha_publicacion)}</b> · surtiría efectos el <b>{diaLargo(p.surte_efectos)}</b> <span className="text-slate-400">(estimado, confírmelo)</span></p>

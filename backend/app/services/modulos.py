@@ -24,7 +24,7 @@ MODULOS = {
               "por_defecto": False},
     "leads": {"nombre": "Prospectos y consultas", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
               "por_defecto": False, "nucleo": True},
-    "agenda": {"nombre": "Asuntos, plazos y audiencias", "descripcion": "Plazos y audiencias con responsables, catálogo de plazos legales por materia (amparo, laboral, penal en horas, mercantil, fiscal y agrario), días hábiles por tribunal, avisos escalonados y vigilancia de estrados (TRIJAEM) y del calendario del PJEdomex. Que no se pase ningún término.",
+    "agenda": {"nombre": "Asuntos, plazos y audiencias", "descripcion": "Plazos y audiencias con responsables, catálogo de plazos legales por materia (amparo, laboral, penal en horas, mercantil, fiscal y agrario), días hábiles por tribunal, avisos escalonados vigilancia de estrados (TRIJAEM en automático; juzgados de los estados por correo de avisos o «Enviar a Nomira»; PJF asistido) y calendario del PJEdomex. Que no se pase ningún término.",
                "por_defecto": False, "nucleo": True},
     "escrituracion": {"nombre": "Escrituración para notarías", "descripcion": "Para notarías: 16 actos con etapas y requisitos con vigencia, antilavado (LFPIORPI) con plazo de aviso, semáforo «listo para firmar» y avance visible para el cliente.",
                       "por_defecto": False},

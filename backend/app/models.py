@@ -1750,6 +1750,34 @@ class AgVigilancia(Base):
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
+class AgBuzon(Base):
+    """Correo de avisos del despacho: las notificaciones que el abogado reenvía a esta dirección se cotejan con sus
+    expedientes vigilados. Del correo solo se guardan los fragmentos donde aparece un expediente vigilado."""
+    __tablename__ = "ag_buzones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), unique=True)
+    clave: Mapped[str] = mapped_column(String(32), unique=True)  # parte local de la dirección; se puede cambiar
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    recibidos: Mapped[int] = mapped_column(Integer, default=0)
+    rechazados: Mapped[int] = mapped_column(Integer, default=0)  # remitente no permitido
+    ultimo_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class AgTokenExtension(Base):
+    """Llave personal de la extensión «Enviar a Nomira» (solo se guarda su huella). Se revoca desde Estrados."""
+    __tablename__ = "ag_tokens_extension"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    nombre: Mapped[str] = mapped_column(String(80))
+    usos: Mapped[int] = mapped_column(Integer, default=0)
+    ultimo_uso_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revocado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
 class AgPublicacion(Base):
     """Publicación encontrada (o registrada a mano) en estrados para un expediente vigilado."""
     __tablename__ = "ag_publicaciones"
@@ -1765,7 +1793,7 @@ class AgPublicacion(Base):
     promocion: Mapped[str | None] = mapped_column(String(30))  # número de promoción al que responde el acuerdo
     descripcion: Mapped[str] = mapped_column(String(2000))
     enlace: Mapped[str | None] = mapped_column(String(500))
-    origen: Mapped[str] = mapped_column(String(12), default="automatica")  # automatica | manual
+    origen: Mapped[str] = mapped_column(String(12), default="automatica")  # automatica | manual | correo | extension
     actuacion_id: Mapped[int | None] = mapped_column(ForeignKey("ag_actuaciones.id", ondelete="SET NULL"))
     vista_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
     vista_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

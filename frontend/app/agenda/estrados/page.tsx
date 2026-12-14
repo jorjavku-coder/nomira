@@ -26,7 +26,7 @@ export default function Estrados() {
     <AgendaShell>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-3xl font-extrabold text-marino">Estrados digitales</h1>
-          <p className="mt-1 text-sm text-slate-500">Avisos cuando se publica algo de sus expedientes · TRIJAEM (Estado de México) y Lista de acuerdos del Poder Judicial de la Federación</p></div>
+          <p className="mt-1 text-sm text-slate-500">Avisos cuando se publica algo de sus expedientes · TRIJAEM, juzgados de los estados y Poder Judicial de la Federación</p></div>
         {r?.puede_editar && <button className="btn-turquesa" onClick={() => setCotejo(true)}>Cotejar lista del día</button>}
       </div>
       <div className="mb-4 space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
@@ -37,6 +37,7 @@ export default function Estrados() {
             : <p><b>Revisión automática apagada.</b> Use <b>«Cotejar lista del día»</b>: pegue la lista o suba el PDF de estrados y Nomira encuentra al instante todos los expedientes que su despacho vigila y avisa a cada responsable.</p>}
           <p className="mt-1 text-xs opacity-80">{r.fuentes[0]?.efectos} Nomira no sustituye la consulta oficial: la fecha en que surte efectos es una estimación que el abogado debe confirmar. <a className="underline" href={r.fuentes[0]?.consulta} target="_blank" rel="noopener noreferrer">Abrir estrados del TRIJAEM ↗</a></p>
         </div>
+        <AvisosExternos />
         {r.revision_pjf?.length > 0 && <RevisionPJF grupos={r.revision_pjf} consulta={r.fuentes.find((x: any) => x.clave === "pjf")?.consulta}
           puedeEditar={r.puede_editar} onListo={(x) => { setOk(x); cargar(); }} />}
         <div className="grid gap-5 xl:grid-cols-[1fr_24rem]">
@@ -158,6 +159,69 @@ function RevisionPJF({ grupos, consulta, puedeEditar, onListo }: { grupos: any[]
             <div className="flex justify-end"><button className="btn-turquesa" disabled={enviando || texto.trim().length < 5} onClick={() => cotejar(g)}>{enviando ? "Buscando…" : "Buscar mis expedientes"}</button></div>
           </div>}
         </li>))}</ul>
+    </section>
+  );
+}
+
+/** Correo de avisos y extensión «Enviar a Nomira»: los acuerdos llegan sin que Nomira guarde contraseñas del portal. */
+function AvisosExternos() {
+  const [d, setD] = useState<any>(null);
+  const [llave, setLlave] = useState("");
+  const [copiado, setCopiado] = useState("");
+  const [error, setError] = useState("");
+  const cargar = useCallback(() => api.get("/agenda/avisos-externos").then(setD).catch((e) => setError(e.message)), []);
+  useEffect(() => { cargar(); }, [cargar]);
+  const copiar = async (t: string, cual: string) => { try { await navigator.clipboard.writeText(t); setCopiado(cual); setTimeout(() => setCopiado(""), 2500); } catch { /* sin portapapeles */ } };
+  async function nuevaLlave() {
+    setError("");
+    try { const x = await api.post("/agenda/extension/tokens", { nombre: "Chrome" }); setLlave(x.token); cargar(); } catch (e: any) { setError(e.message); }
+  }
+  async function revocar(id: number) {
+    setError("");
+    try { await api.borrar(`/agenda/extension/tokens/${id}`); cargar(); } catch (e: any) { setError(e.message); }
+  }
+  async function cambiarDireccion() {
+    if (!confirm("La dirección actual dejará de funcionar. Tendrá que actualizar la regla de reenvío de su correo. ¿Continuar?")) return;
+    setError("");
+    try { await api.post("/agenda/avisos-externos/correo/cambiar"); cargar(); } catch (e: any) { setError(e.message); }
+  }
+  if (!d) return error ? <Aviso>{error}</Aviso> : null;
+  return (
+    <section className="mb-5 grid gap-4 lg:grid-cols-2" aria-label="Recibir acuerdos sin entrar al portal">
+      <div className="tarjeta p-4">
+        <h2 className="font-semibold text-marino">📨 Correo de avisos</h2>
+        <p className="mt-1 text-sm text-slate-600">Reenvíe a esta dirección las notificaciones electrónicas que le manda el tribunal (por ejemplo, las del Poder Judicial del Edomex). Nomira busca sus expedientes vigilados, se los liga al asunto y le avisa. Sin contraseñas.</p>
+        {d.correo.disponible && d.correo.direccion ? <>
+          <div className="mt-3 flex items-center gap-2"><code className="flex-1 truncate rounded-lg bg-crema px-3 py-2 text-sm">{d.correo.direccion}</code>
+            <button className="btn-sec text-sm" onClick={() => copiar(d.correo.direccion, "correo")}>{copiado === "correo" ? "¡Copiada!" : "Copiar"}</button></div>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold text-turquesa-700">Cómo poner la regla de reenvío</summary>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-slate-600">
+              <li><b>Gmail:</b> Configuración → «Reenvío y correo POP/IMAP» → agregue la dirección. Luego cree un filtro con el remitente del tribunal y elija «Reenviar a».</li>
+              <li><b>Outlook:</b> Configuración → Correo → Reglas → nueva regla con el remitente del tribunal → «Reenviar a».</li>
+              <li>Si su correo institucional del tribunal no permite reenviar, reenvíe a mano o use «Enviar a Nomira».</li>
+            </ol>
+            <p className="mt-1 text-xs text-slate-500">Solo se aceptan correos de dominios .gob.mx o enviados desde el correo con el que usted entra a Nomira. Del correo se guarda solo el fragmento donde aparece su expediente.</p></details>
+          <p className="mt-2 text-xs text-slate-500">{d.correo.recibidos} correo(s) recibido(s){d.correo.rechazados ? ` · ${d.correo.rechazados} rechazado(s) por remitente no permitido` : ""}</p>
+          {d.es_admin && <button className="mt-1 text-xs font-semibold text-slate-500 underline" onClick={cambiarDireccion}>Cambiar la dirección</button>}
+        </> : <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Nomira está activando el correo de avisos. Mientras tanto use «Enviar a Nomira» o «Cotejar lista del día».</p>}
+      </div>
+      <div className="tarjeta p-4">
+        <h2 className="font-semibold text-marino">🧩 Enviar a Nomira (Chrome)</h2>
+        <p className="mt-1 text-sm text-slate-600">Entre a su portal judicial como siempre, con su firma. Cuando vea sus acuerdos, pulse el botón de Nomira en Chrome: el texto de esa página se coteja con sus expedientes. Nomira nunca ve su contraseña.</p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-600">
+          <li><a className="font-semibold text-turquesa-700 underline" href={d.extension.descarga} download>Descargue la extensión</a>, descomprímala y en <code>chrome://extensions</code> active «Modo de desarrollador» → «Cargar descomprimida».</li>
+          <li>Genere su llave y péguela en la extensión.</li>
+        </ol>
+        {llave && <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+          <p className="font-semibold text-emerald-900">Su llave (cópiela ahora; no se volverá a mostrar):</p>
+          <div className="mt-1 flex items-center gap-2"><code className="flex-1 truncate rounded bg-white px-2 py-1 text-xs">{llave}</code>
+            <button className="btn-sec text-xs" onClick={() => copiar(llave, "llave")}>{copiado === "llave" ? "¡Copiada!" : "Copiar"}</button></div></div>}
+        {d.puede_editar && <button className="btn-turquesa mt-3 w-full" onClick={nuevaLlave}>Generar llave para la extensión</button>}
+        {d.extension.tokens.length > 0 && <ul className="mt-3 space-y-1 text-xs text-slate-600">{d.extension.tokens.map((t: any) => (
+          <li key={t.id} className="flex items-center justify-between gap-2"><span>Llave «{t.nombre}» · {t.usos} envío(s)</span>
+            <button className="font-semibold text-red-700 underline" onClick={() => revocar(t.id)}>Revocar</button></li>))}</ul>}
+        <Aviso>{error}</Aviso>
+      </div>
     </section>
   );
 }

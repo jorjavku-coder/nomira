@@ -145,6 +145,12 @@ def vigilar(aid: int, d: VigilanciaIn, request: Request, u: m.Usuario = Depends(
             raise HTTPException(422, "Elija o escriba el juzgado o tribunal.")
         if d.id_sala and not d.id_sala.isdigit():
             raise HTTPException(422, "Órgano inválido.")
+    elif d.fuente == "estatal":  # juzgado de un estado: llega por correo de avisos, «Enviar a Nomira» o cotejo
+        sala = (d.sala or "").strip()[:120] or None
+        if not sala:
+            raise HTTPException(422, "Escriba el juzgado o sala y el estado, como aparece en el boletín (por ejemplo «Juzgado Tercero Civil de Toluca, Edomex»).")
+        if d.id_sala:
+            raise HTTPException(422, "Órgano inválido.")
     else:
         if d.id_sala and d.id_sala not in est.SALAS_TRIJAEM:
             raise HTTPException(422, "Elija la sala de la lista.")
@@ -182,6 +188,8 @@ def revisar_ahora(vid: int, u: m.Usuario = Depends(puede_editar), db: Session = 
     v = _de_org(db, m.AgVigilancia, vid, u)
     if v.fuente == "pjf":
         raise HTTPException(409, "La lista de acuerdos del PJF está protegida con reCAPTCHA y no se consulta en automático. Use «Revisión diaria del PJF».")
+    if v.fuente == "estatal":
+        raise HTTPException(409, "Los boletines estatales no se consultan en automático. Reenvíe las notificaciones a su correo de avisos o use «Enviar a Nomira».")
     if not est.configurado(v.fuente):
         raise HTTPException(409, "La revisión automática del TRIJAEM está apagada en Nomira. Mientras tanto use «Cotejar lista del día».")
     if not v.id_sala:

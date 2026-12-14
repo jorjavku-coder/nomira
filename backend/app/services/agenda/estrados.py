@@ -56,7 +56,12 @@ FUENTES = {"trijaem": {"nombre": "TRIJAEM · Estrados digitales", "tribunal": "T
                        "efectos": "Según el propio TRIJAEM, las notificaciones por estrados surten efectos a partir del día siguiente de su publicación."},
            "pjf": {"nombre": "PJF · Lista de acuerdos", "tribunal": "Juzgados de Distrito y Tribunales de Circuito del Poder Judicial de la Federación",
                    "consulta": "https://www.dgej.cjf.gob.mx/SiseInternet/consulta/busquedaacuerdos.aspx",
-                   "efectos": "Revise en la Ley de Amparo o en la ley que rija el juicio cuándo surte efectos la notificación por lista; Nomira propone el día hábil siguiente a la publicación."}}
+                   "efectos": "Revise en la Ley de Amparo o en la ley que rija el juicio cuándo surte efectos la notificación por lista; Nomira propone el día hábil siguiente a la publicación."},
+           # Juzgados de los estados: sus boletines tienen CAPTCHA o se publican como imágenes, así que no se consultan solos.
+           # Llegan por el correo de avisos (notificaciones reenviadas), por «Enviar a Nomira» o por el cotejo del boletín.
+           "estatal": {"nombre": "Boletín judicial estatal", "tribunal": "Juzgados y salas de los poderes judiciales de los estados",
+                       "consulta": None,
+                       "efectos": "Revise en el código procesal del estado cuándo surte efectos la notificación por boletín; Nomira propone el día hábil siguiente a la publicación."}}
 REVISAR_CADA_HORAS = 3  # cada expediente se consulta como máximo cada 3 horas
 HORARIO = (7, 21)  # solo de 7:00 a 21:00, hora del centro de México, de lunes a viernes
 PAUSA_SEG = 1.5  # entre una consulta y otra, para no saturar al tribunal

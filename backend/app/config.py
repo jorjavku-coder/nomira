@@ -94,6 +94,11 @@ class Ajustes(BaseSettings):
     ocr_idioma: str = "spa"
     # Estrados digitales del TRIJAEM: revisión automática de los expedientes vigilados (false = solo cotejo manual).
     trijaem_estrados_activo: bool = True
+    # Correo de avisos (notificaciones reenviadas por los despachos). El proveedor de correo entrante (Cloudflare Email
+    # Routing con un Worker, Postmark Inbound, etc.) hace POST a /api/correo-entrante con el encabezado X-Nomira-Secreto.
+    # Vacíos: la función no se ofrece. Ej.: CORREO_ENTRANTE_DOMINIO=avisos.nomirasoft.com
+    correo_entrante_dominio: str = ""
+    correo_entrante_secreto: str = ""
     ocr_dpi: int = 300
     # Catálogos (tablas de claves): a 200 se leyó MEJOR que a 300 en el catálogo de referencia
     # (124/124 claves y 114 descripciones exactas contra 123 y 109), en ~25 % menos tiempo y ~1/3 menos memoria.
