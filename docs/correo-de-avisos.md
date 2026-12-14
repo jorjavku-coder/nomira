@@ -5,7 +5,21 @@ para reenviar ahí las notificaciones electrónicas del tribunal; Nomira las cot
 Nomira solo acepta correos que vengan de un dominio `.gob.mx` o de un usuario del propio despacho, y solo guarda los
 fragmentos donde aparece un expediente vigilado.
 
-## 1. Variables en Render (nomira-demo → Environment)
+## Opción recomendada: Resend (ya se usa para enviar correos; no hay que tocar el DNS)
+
+1. Resend → **Emails → Receiving** → copie su dominio de recepción, del tipo `xxxxxx.resend.app`
+   (más adelante se puede usar `avisos.nomirasoft.com` agregando su registro MX en HostGator).
+2. Resend → **Webhooks → Add webhook** → URL `https://nomirasoft.com/api/correo-entrante/resend`,
+   evento `email.received`. Copie el *signing secret* (empieza con `whsec_`).
+3. Render → nomira-demo → Environment:
+   - `CORREO_ENTRANTE_DOMINIO` = el dominio del paso 1 (sin @).
+   - `RESEND_WEBHOOK_SECRETO` = el signing secret del paso 2. No lo comparta.
+   - `RESEND_API_KEY` ya existe; debe tener **acceso completo** (una llave «solo envío» no puede leer los correos recibidos).
+4. Guarde: Render vuelve a publicar Nomira y la dirección aparece en Asuntos y plazos → Estrados.
+
+## Otra opción: proveedor propio con secreto compartido
+
+
 
 | Variable | Valor |
 |---|---|
@@ -14,7 +28,7 @@ fragmentos donde aparece un expediente vigilado.
 
 Mientras falte cualquiera de las dos, Nomira no muestra la dirección y el webhook responde 503.
 
-## 2. Recibir el correo (opción gratuita: Cloudflare Email Routing)
+### Recibir el correo con Cloudflare Email Routing (si el DNS estuviera en Cloudflare)
 
 Requiere que el DNS de `nomirasoft.com` esté en Cloudflare.
 

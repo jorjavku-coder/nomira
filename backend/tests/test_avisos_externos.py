@@ -104,3 +104,37 @@ def test_aislamiento(ag, cliente, correo_on):
     assert b_otro != b_ag
     t = ag.c.post(f"{A}/extension/tokens", headers=ag.h, json={}).json()["id"]
     assert otro.c.delete(f"/api/agenda/extension/tokens/{t}", headers=otro.h).status_code == 404
+
+
+def _firmar(cuerpo: bytes, secreto: str, msg_id="msg_1", marca=None):
+    import hashlib
+    import hmac
+    import time
+    marca = str(int(time.time())) if marca is None else marca
+    llave = base64.b64decode(secreto.removeprefix("whsec_"))
+    firma = base64.b64encode(hmac.new(llave, f"{msg_id}.{marca}.".encode() + cuerpo, hashlib.sha256).digest()).decode()
+    return {"svix-id": msg_id, "svix-timestamp": marca, "svix-signature": f"v1,{firma}", "Content-Type": "application/json"}
+
+
+def test_correo_por_resend(ag, cliente, buzon, monkeypatch):
+    import json
+    from app.routers import avisos_externos as rx
+    secreto = "whsec_" + base64.b64encode(b"llave-de-prueba-para-resend-1234").decode()
+    monkeypatch.setattr(ajustes(), "correo_entrante_dominio", "abc123.resend.app")
+    monkeypatch.setattr(ajustes(), "correo_entrante_secreto", "")
+    monkeypatch.setattr(ajustes(), "resend_webhook_secreto", secreto)
+    monkeypatch.setattr(ajustes(), "resend_api_key", "re_prueba")
+    direccion = ag.c.get(f"{A}/avisos-externos", headers=ag.h).json()["correo"]["direccion"]
+    assert direccion.endswith("@abc123.resend.app")
+    a = asunto(ag)
+    _vigilar_estatal(ag, a["id"])
+    monkeypatch.setattr(rx, "_resend_correo", lambda eid: ({"from": "avisos@pjedomex.gob.mx", "to": [direccion], "subject": "Notificación",
+                                                              "text": LISTA, "html": None}, []))
+    cuerpo = json.dumps({"type": "email.received", "data": {"email_id": "e1", "to": [direccion], "from": "avisos@pjedomex.gob.mx"}}).encode()
+    assert cliente.post("/api/correo-entrante/resend", content=cuerpo, headers={"Content-Type": "application/json"}).status_code == 401
+    malo = _firmar(cuerpo, secreto, marca="1000")  # vieja: fuera de los 5 minutos
+    assert cliente.post("/api/correo-entrante/resend", content=cuerpo, headers=malo).status_code == 401
+    r = cliente.post("/api/correo-entrante/resend", content=cuerpo, headers=_firmar(cuerpo, secreto))
+    assert r.status_code == 200 and r.json()["nuevas"] == 1, r.text
+    otro = json.dumps({"type": "email.sent", "data": {}}).encode()
+    assert cliente.post("/api/correo-entrante/resend", content=otro, headers=_firmar(otro, secreto)).json() == {"estado": "ignorado"}
