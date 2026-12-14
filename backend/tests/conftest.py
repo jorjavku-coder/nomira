@@ -74,6 +74,8 @@ def _limpiar():
     from app.routers import pension_publico
     for v in (pension_publico._codigos_ip, pension_publico._fallos_ip, pension_publico._subidas_ip):
         v._eventos.clear()
+    from app.routers import liquidaciones_publico
+    liquidaciones_publico._reportes_ip._eventos.clear()
     from app.routers import comercial_publico
     comercial_publico._ver_ip._eventos.clear()
     comercial_publico._accion_ip._eventos.clear()

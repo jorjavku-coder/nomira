@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DIVISOR_SALARIO } from "@/components/liquidaciones";
 import CalculadorasNav from "@/components/CalculadorasNav";
+import ReporteJornada from "@/components/ReporteJornada";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
 import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
@@ -149,7 +150,7 @@ export default function CalculadoraJornada() {
                 {JORNADAS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
               <Campo e="Personas con este horario" ayuda="Para ver el costo de toda la plantilla."><input inputMode="numeric" className="campo" value={personas} onChange={(e) => setPersonas(e.target.value)} /></Campo>
             </div>
-            <p className="rounded-xl bg-crema p-3 text-xs text-slate-600">No guardamos nada de lo que capture. Es una estimación orientativa: el pago de horas extra sigue la regla de la calculadora de Nomira (dentro del límite semanal al doble y el excedente al triple, arts. 66 a 68 LFT). Confírmelo con su abogado.</p>
+            <p className="rounded-xl bg-crema p-3 text-xs text-slate-600">No guardamos su horario ni su sueldo; si pide el reporte, usamos su correo solo para enviárselo. Es una estimación orientativa: el pago de horas extra sigue la regla de la calculadora de Nomira (dentro del límite semanal al doble y el excedente al triple, arts. 66 a 68 LFT). Confírmelo con su abogado.</p>
           </section>
 
           <section className="space-y-4" aria-live="polite" aria-label="Resultado">
@@ -157,30 +158,35 @@ export default function CalculadoraJornada() {
             {!res && !error && <div className="tarjeta p-6 text-sm text-slate-500">Capture el sueldo para ver el resultado.</div>}
             {res && <>
               <div className="tarjeta overflow-hidden">
+                <p className="border-b border-crema-300 px-4 py-3 text-sm text-slate-600">Su horario: <b className="text-marino">{Math.round(total * 100) / 100} horas a la semana</b>.
+                  Cada fila es un año: el máximo que permite la ley y, si se pasa, cuántas horas extra son y cuánto cuestan.</p>
                 <table className="w-full text-sm">
-                  <thead className="bg-marino text-left text-white"><tr><th className="px-3 py-2">Año</th><th className="px-3 py-2">Máximo</th><th className="px-3 py-2">Extra</th><th className="px-3 py-2 text-right">{varias ? "Costo al año (todos)" : "Costo al año"}</th></tr></thead>
+                  <thead className="bg-marino text-left text-white"><tr><th className="px-3 py-2">Año</th><th className="px-3 py-2">Máximo legal</th><th className="px-3 py-2">Horas extra por semana</th><th className="px-3 py-2 text-right">{varias ? "Costo extra al año (todos)" : "Costo extra al año"}</th></tr></thead>
                   <tbody>{res.anios.map((f: any) => (
                     <tr key={f.anio} className="border-t border-crema-300 align-top">
                       <td className="px-3 py-2 font-bold text-marino">{f.anio}</td>
                       <td className="px-3 py-2">{f.jornada_maxima} h</td>
                       <td className="px-3 py-2">{f.cumple ? <span className="font-semibold text-turquesa-700">Cumple</span>
-                        : <span><b className="text-red-700">{Number(f.horas_extra)} h</b><span className="block text-xs text-slate-500">{Number(f.dobles)} dobles{Number(f.triples) > 0 ? ` · ${Number(f.triples)} triples` : ""}</span></span>}</td>
+                        : <span><b className="text-red-700">{Number(f.horas_extra)} h</b><span className="block text-xs text-slate-500">{Number(f.dobles)} h al doble{Number(f.triples) > 0 ? ` · ${Number(f.triples)} h al triple` : ""}</span></span>}</td>
                       <td className="px-3 py-2 text-right font-semibold">{f.cumple ? "—" : mxn(varias ? f.costo_anual_total : f.costo_anual)}
                         {!f.cumple && <span className="block text-xs font-normal text-slate-500">{mxn(f.costo_semanal)} a la semana por persona</span>}</td>
                     </tr>))}</tbody>
                 </table>
               </div>
-              <div className="tarjeta space-y-2 p-5 text-sm">
-                <p className="font-semibold text-marino">Tome en cuenta</p>
-                <ul className="list-disc space-y-1 pl-5 text-slate-600">{res.avisos.map((a: string) => <li key={a}>{a}</li>)}</ul>
-                <p className="pt-1 text-xs text-slate-500">Valor de la hora: {mxn(res.valor_hora)}. Fundamento: {res.fundamento}</p>
-              </div>
+              {(() => {
+                const falla = res.anios.find((x: any) => !x.cumple);
+                const ultimo = res.anios[res.anios.length - 1];
+                const t = !falla ? "Cumple con la jornada máxima en todos los años, hasta 2030."
+                  : falla.anio === res.anios[0].anio ? `Ya pasa del máximo legal de ${falla.jornada_maxima} horas: las horas de más son horas extra.`
+                  : `Hoy cumple, pero desde ${falla.anio} pasa del máximo. Para 2030 ${Number(ultimo.horas_extra) === 1 ? "sobra 1 hora" : `sobran ${Number(ultimo.horas_extra)} horas`} cada semana.`;
+                return <p className={`rounded-xl p-3 text-sm font-semibold ${!falla ? "bg-emerald-50 text-emerald-900" : falla.anio === res.anios[0].anio ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900"}`}>{t}</p>;
+              })()}
+              <ReporteJornada datos={datos} turnos={modo === "horario" ? turnos : null} salePorComida={salePorComida} />
               <div className="tarjeta bg-marino p-5 text-sm text-white print:hidden">
                 <p className="font-semibold">¿Es abogado o despacho?</p>
                 <p className="mt-1 text-white/80">Con Nomira calcula liquidaciones con la jornada de cada año, lleva los plazos de sus juicios y recibe cada mañana lo que publica el DOF en sus materias.</p>
                 <div className="mt-3 flex flex-wrap gap-2"><Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link>
-                  <Link href="/novedades-legales" className="rounded-full border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Ver reformas 2027</Link>
-                  <button type="button" onClick={() => window.print()} className="rounded-full border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Imprimir</button></div>
+                  <Link href="/novedades-legales" className="rounded-full border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Ver reformas 2027</Link></div>
               </div>
             </>}
           </section>
