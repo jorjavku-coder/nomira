@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Enviar a Nomira",
+  "version": "1.0.0",
+  "description": "Con un clic envía a Nomira los acuerdos que ve en el portal del tribunal, para cotejarlos con los expedientes que vigila su despacho.",
+  "action": {
+    "default_title": "Enviar a Nomira",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icono-16.png", "48": "icono-48.png", "128": "icono-128.png" }
+  },
+  "icons": { "16": "icono-16.png", "48": "icono-48.png", "128": "icono-128.png" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://nomirasoft.com/*"]
+}

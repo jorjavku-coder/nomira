@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Enviar a Nomira</title>
+<style>
+  body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; width: 320px; margin: 0; color: #123048; background: #faf7f2; }
+  header { background: #123048; color: #fff; padding: 12px 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  header img { width: 22px; height: 22px; border-radius: 5px; }
+  main { padding: 14px; }
+  button { width: 100%; border: 0; border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer; background: #01b2a6; color: #062a33; font-size: 14px; }
+  button.sec { background: #fff; color: #123048; border: 1px solid #e5ddd0; font-weight: 600; margin-top: 8px; }
+  button:disabled { opacity: .6; cursor: default; }
+  input { width: 100%; box-sizing: border-box; border: 1px solid #e5ddd0; border-radius: 10px; padding: 9px; font: 12px monospace; margin: 6px 0 10px; }
+  .nota { font-size: 12px; color: #5b6b7a; margin: 8px 0 0; }
+  .ok { background: #e7f7f1; color: #0b5e45; border-radius: 10px; padding: 10px; margin-top: 10px; }
+  .error { background: #fdecec; color: #8a1f1f; border-radius: 10px; padding: 10px; margin-top: 10px; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+  a { color: #0a7f77; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><img src="icono-48.png" alt=""> Enviar a Nomira</header>
+<main>
+  <section id="configurar" hidden>
+    <p>Pegue la llave que generó en <b>Nomira → Asuntos y plazos → Estrados → «Enviar a Nomira»</b>.</p>
+    <input id="llave" placeholder="nmx_ext_…" autocomplete="off" spellcheck="false">
+    <button id="guardar">Guardar llave</button>
+    <p class="nota">La llave se guarda solo en este navegador. Nomira nunca le pide ni guarda la contraseña ni la firma de su portal judicial.</p>
+  </section>
+  <section id="listo" hidden>
+    <p>Abra en esta pestaña la lista de acuerdos, el boletín o la notificación de su portal judicial y pulse:</p>
+    <button id="enviar">Enviar esta página a Nomira</button>
+    <div id="resultado"></div>
+    <button id="olvidar" class="sec">Quitar la llave de este navegador</button>
+    <p class="nota">Se envía solo el texto de la página que usted tiene abierta. Nomira guarda únicamente los fragmentos donde aparecen sus expedientes vigilados.</p>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

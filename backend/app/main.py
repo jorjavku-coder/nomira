@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, video_publico, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, video_publico, avisos_externos, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -256,6 +256,8 @@ app.include_router(asistente.router)  # Asistente IA: incluido en todos los plan
 app.include_router(liquidaciones_publico.router)  # calculadora gratuita del sitio (sin sesión, con límite por IP)
 app.include_router(agenda.router, dependencies=[Depends(requiere_modulo("agenda"))])
 app.include_router(agenda_estrados.router, dependencies=[Depends(requiere_modulo("agenda"))])
+app.include_router(avisos_externos.router, dependencies=[Depends(requiere_modulo("agenda"))])
+app.include_router(avisos_externos.publico)  # correo entrante (secreto) y extensión (llave personal)
 app.include_router(agenda_feed.router)  # calendario privado por persona (lo valida su enlace)
 app.include_router(academia_medios.router)  # URL firmadas (video/SCORM) y verificación pública de diplomas
 # Centro Legal: documentos publicados (públicos), solicitudes ARCO y aceptación; y su administración en el panel
