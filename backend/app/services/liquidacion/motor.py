@@ -44,6 +44,7 @@ SALARIOS_MINIMOS: dict[int, tuple[str, str]] = {
     2024: ("248.93", "374.89"),
     2025: ("278.80", "419.88"),
     2026: ("315.04", "440.87"),
+    2027: ("348.12", "462.91"),  # Conasami, anunciado el 7 de diciembre de 2026; rige desde el 1 de enero de 2027
 }
 # Año -> (jornada máxima semanal, horas extra pagadas al doble por semana). Antes de 2027: 48 y 9.
 JORNADA_POR_ANIO: dict[int, tuple[int, int]] = {2027: (46, 9), 2028: (44, 10), 2029: (42, 11), 2030: (40, 12)}

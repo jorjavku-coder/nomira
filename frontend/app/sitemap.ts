@@ -10,6 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/precios`, lastModified: ahora, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/calculadora-finiquito`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/calculadora-jornada`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/calculadora-aguinaldo`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/calculadora-sueldo-neto`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/mi-pension`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/novedades-legales`, lastModified: ahora, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE}/guias`, changeFrequency: "weekly", priority: 0.8 },

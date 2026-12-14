@@ -18,7 +18,7 @@ const MATERIAS_SITIO: [string, string, string][] = [
   ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
   ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
 ];
-const NAV = [["/materias", "Materias"], ["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadora"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
+const NAV = [["/materias", "Materias"], ["#modulos", "Módulos"], ["#connect", "Connect"], ["#jurisprudencia", "Jurisprudencia"], ["#empezar", "Cómo empezar"], ["/calculadora-finiquito", "Calculadoras"], ["/novedades-legales", "Reformas"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -669,6 +669,8 @@ export default function SitioPublico() {
             <Link href="/aliados" className="hover:text-white">Aliados</Link>
             <Link href="/calculadora-finiquito" className="hover:text-white">Calculadora de finiquito</Link>
             <Link href="/calculadora-jornada" className="hover:text-white">Calculadora de 46 horas</Link>
+            <Link href="/calculadora-aguinaldo" className="hover:text-white">Calculadora de aguinaldo</Link>
+            <Link href="/calculadora-sueldo-neto" className="hover:text-white">Calculadora de sueldo neto</Link>
             <Link href="/mi-pension" className="hover:text-white">Pensionados ISSEMYM</Link>
             <Link href="/login" className="hover:text-white">Iniciar sesión</Link>
           </nav>

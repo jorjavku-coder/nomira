@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DIVISOR_SALARIO } from "@/components/liquidaciones";
+import CalculadorasNav from "@/components/CalculadorasNav";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
 import { CONTRATAR, DEMO, FUNDADOR, TEXTO_CONTRATAR, TEXTO_DEMO } from "@/lib/cta";
@@ -55,6 +56,7 @@ export default function CalculadoraJornada() {
       <main className="mx-auto max-w-6xl px-5 py-10 print:py-2">
         <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Herramienta gratuita · Reforma laboral de 2026 · jornada de 2027 a 2030</p>
         <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">¿Cumple mi empresa con las 46 horas?</h1>
+        <CalculadorasNav />
         <p className="mt-2 max-w-3xl text-slate-600 print:hidden">Desde el 1 de enero de 2027 la jornada máxima baja a 46 horas a la semana, y seguirá bajando hasta 40 en 2030. Capture el horario de una semana normal y verá, año por año, si cumple, cuántas horas extra genera y cuánto cuestan.</p>
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_480px] print:block">
           <section className="tarjeta h-fit space-y-5 p-6 print:hidden" aria-label="Datos del horario">
