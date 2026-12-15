@@ -56,7 +56,7 @@ export default function Seguridad() {
             <Link href="/legal/solicitudes" className="btn-sec">Derechos ARCO</Link></div>
         </div>
         <div className="mt-8 flex flex-wrap gap-3"><Link href={CONTRATAR} className="btn-turquesa">{TEXTO_CONTRATAR}</Link>
-          <Link href="/comparativa" className="btn-sec">Comparar con otros sistemas</Link></div>
+          <Link href="/precios" className="btn-sec">Ver precios</Link></div>
       </main>
     </div>
   );

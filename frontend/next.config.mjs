@@ -44,7 +44,8 @@ const nextConfig = {
   // /prueba lleva a crear la cuenta con prueba gratis. /prueba/[token] sigue siendo la página donde un candidato
   // contesta una prueba psicométrica: no se toca.
   async redirects() {
-    return [{ source: "/prueba", destination: "/login?registro=1", permanent: false }];
+    return [{ source: "/prueba", destination: "/login?registro=1", permanent: false },
+      { source: "/comparativa", destination: "/precios", permanent: true }];
   },
   async rewrites() {
     return [

@@ -19,7 +19,7 @@ const MATERIAS_SITIO: [string, string, string][] = [
   ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
   ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
 ];
-const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["/comparativa", "Comparar"], ["#preguntas", "Preguntas"]];
+const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["/seguridad", "Seguridad"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -513,8 +513,7 @@ export default function SitioPublico() {
                   </tr>))}</tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Comparación general con sistemas que solo llevan expedientes, agenda y cobranza.{" "}
-              <Link href="/comparativa" className="font-semibold text-turquesa-700 underline">Vea la comparación con MiDespacho y LemonTech →</Link></p>
+            <p className="mt-2 text-xs text-slate-500">Comparación general con sistemas que solo llevan expedientes, agenda y cobranza.</p>
 
             <div className="s-revelar mt-10 grid items-center gap-6 overflow-hidden rounded-3xl bg-marino p-8 text-white md:grid-cols-[1.4fr_1fr]">
               <div>
@@ -650,7 +649,6 @@ export default function SitioPublico() {
             <a href="#modulos" className="hover:text-white">Módulos</a>
             <a href="#empezar" className="hover:text-white">Cómo empezar</a>
             <Link href="/seguridad" className="hover:text-white">Seguridad</Link>
-            <Link href="/comparativa" className="hover:text-white">Comparar con otros</Link>
             <a href="#informes" className="hover:text-white">Informes</a>
             <Link href="/precios" className="hover:text-white">Precios</Link>
             <Link href="/descargar" className="hover:text-white">App para celular</Link>

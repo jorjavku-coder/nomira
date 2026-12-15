@@ -10,6 +10,6 @@ export const PREGUNTAS: [string, string][] = [
   ["¿Sirve para notarías?", "Sí, con el módulo de Escrituración. No sustituye el protocolo electrónico, la firma notarial, el timbrado ni los avisos a la UIF."],
   ["¿Puedo cobrar y facturar a mis clientes?", "Sí, con sus propias cuentas de Stripe y Facturapi: ligas de pago por WhatsApp y facturas CFDI 4.0. El dinero llega directo a su cuenta."],
   ["¿Hay prueba gratis?", "Sí, sin tarjeta: cree su cuenta y elija hasta 3 especialidades para probarlas con todo lo incluido. Al terminar la prueba su información se conserva; para seguir, elija su plan en Precios o pida ayuda a un asesor."],
-  ["¿Cuánto cuesta si somos varios abogados?", "Nomira se paga por despacho, no por abogado: el plan Despacho incluye 5 usuarios, Medio 12 y Premium 40. Compare con otros sistemas en nomirasoft.com/comparativa."],
+  ["¿Cuánto cuesta si somos varios abogados?", "Nomira se paga por despacho, no por abogado: el plan Despacho incluye 5 usuarios, Medio 12 y Premium 40."],
   ["Ya pago ChatGPT o Claude, ¿me cobran aparte la IA?", "No. Cada plan trae usos del asistente según su tamaño, sin costo extra. No sustituye a ChatGPT: conoce sus asuntos y plazos y solo cita tesis reales. Si usa Claude, puede conectarlo gratis a Nomira."],
 ];
