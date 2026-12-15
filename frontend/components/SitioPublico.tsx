@@ -7,7 +7,7 @@ import Logo from "@/components/Logo";
 import PromoPrecio from "@/components/PromoPrecio";
 import RedesSociales from "@/components/RedesSociales";
 import { REFORMAS } from "@/lib/reformas";
-import { PREGUNTAS } from "@/lib/sitio";
+import { ENLACES_PREGUNTAS, PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
 import { CONTRATAR, FUNDADOR, PRUEBA, TEXTO_CONTRATAR, textoPrueba } from "@/lib/cta";
 
@@ -19,7 +19,7 @@ const MATERIAS_SITIO: [string, string, string][] = [
   ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
   ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
 ];
-const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["/seguridad", "Seguridad"], ["#preguntas", "Preguntas"]];
+const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
 
 /** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
 const BENTO = [
@@ -585,8 +585,7 @@ export default function SitioPublico() {
             <div className="s-revelar max-w-2xl">
               <span className="text-xs font-bold uppercase tracking-wider text-turquesa-brillante">Seguridad y privacidad</span>
               <h2 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">Sus expedientes son solo suyos</h2>
-              <p className="mt-3 text-white/70">Datos personales y secreto profesional, tratados con ese cuidado.{" "}
-                <Link href="/seguridad" className="font-semibold text-turquesa-brillante underline">Todo sobre seguridad →</Link></p>
+              <p className="mt-3 text-white/70">Datos personales y secreto profesional, tratados con ese cuidado.</p>
             </div>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[["Separado por organización", "Cada despacho ve únicamente sus propios expedientes, casos, documentos y clientes."],
@@ -615,7 +614,8 @@ export default function SitioPublico() {
                 <details key={p} style={d(Math.min(i, 6) * 60)} className="s-revelar group tarjeta px-5 py-4 transition hover:border-turquesa/40 open:border-turquesa/40 open:shadow-sm">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-marino">
                     {p}<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-turquesa-50 text-xl text-turquesa-700 transition duration-300 group-open:rotate-45 group-open:bg-turquesa group-open:text-white" aria-hidden>+</span></summary>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">{r}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600">{r}
+                    {ENLACES_PREGUNTAS[p] && <> <Link href={ENLACES_PREGUNTAS[p][0]} className="font-semibold text-turquesa-700 underline">{ENLACES_PREGUNTAS[p][1]}</Link></>}</p>
                 </details>
               ))}
             </div>
@@ -648,7 +648,6 @@ export default function SitioPublico() {
           <nav className="flex flex-wrap gap-5" aria-label="Pie de página">
             <a href="#modulos" className="hover:text-white">Módulos</a>
             <a href="#empezar" className="hover:text-white">Cómo empezar</a>
-            <Link href="/seguridad" className="hover:text-white">Seguridad</Link>
             <a href="#informes" className="hover:text-white">Informes</a>
             <Link href="/precios" className="hover:text-white">Precios</Link>
             <Link href="/descargar" className="hover:text-white">App para celular</Link>
