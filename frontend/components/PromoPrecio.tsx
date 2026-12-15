@@ -51,7 +51,7 @@ export default function PromoPrecio() {
     <div role="dialog" aria-modal="false" aria-labelledby="promo-titulo"
       className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-sm overflow-hidden rounded-3xl bg-gradient-to-br from-marino-900 via-marino to-turquesa-700 p-6 text-white shadow-2xl ring-1 ring-white/15 sm:left-6 sm:right-auto sm:mx-0 motion-safe:animate-[s-subir_.4s_ease-out]">
       <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-turquesa-brillante/30 blur-3xl" aria-hidden />
-      <button onClick={cerrar} aria-label="Cerrar" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">×</button>
+      <button onClick={cerrar} aria-label="Cerrar" className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white">×</button>
       <p className="relative text-xs font-bold uppercase tracking-[0.16em] text-turquesa-brillante">Precios claros, sin sorpresas</p>
       <p id="promo-titulo" className="relative mt-1 font-marca text-3xl font-extrabold leading-tight">Nomira desde <span className="text-turquesa-brillante">{pesos(datos.desde)}</span><span className="text-base font-semibold text-white/70"> /mes + IVA</span></p>
       {datos.anual !== null && <p className="relative mt-1 text-sm text-white/80">o <b className="text-white">{pesos(datos.anual)} al mes</b> pagando anual ({datos.pct}% menos).</p>}
