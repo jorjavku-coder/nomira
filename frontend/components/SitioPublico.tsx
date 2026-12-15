@@ -660,6 +660,7 @@ export default function SitioPublico() {
             <Link href="/calculadora-jornada" className="hover:text-white">Calculadora de 46 horas</Link>
             <Link href="/calculadora-aguinaldo" className="hover:text-white">Calculadora de aguinaldo</Link>
             <Link href="/calculadora-sueldo-neto" className="hover:text-white">Calculadora de sueldo neto</Link>
+            <Link href="/calculadora-pension-imss" className="hover:text-white">Simulador de pensión IMSS</Link>
             <Link href="/mi-pension" className="hover:text-white">Pensionados ISSEMYM</Link>
             <Link href="/login" className="hover:text-white">Iniciar sesión</Link>
           </nav>

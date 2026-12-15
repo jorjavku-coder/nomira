@@ -76,6 +76,7 @@ def _limpiar():
         v._eventos.clear()
     from app.routers import liquidaciones_publico
     liquidaciones_publico._reportes_ip._eventos.clear()
+    liquidaciones_publico._pension_ip._eventos.clear()
     from app.routers import comercial_publico
     comercial_publico._ver_ip._eventos.clear()
     comercial_publico._accion_ip._eventos.clear()

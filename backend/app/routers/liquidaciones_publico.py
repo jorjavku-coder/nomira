@@ -210,3 +210,45 @@ def reporte_por_correo(d: ReporteJornadaIn, request: Request, db: Session = Depe
             abogado = {"asignado": False, "despacho": None}
         db.commit()
     return {"enviado": bool(r and r.estado == "enviado"), "reporte": rep, "abogado": abogado}
+
+
+# ---------------------------------------------------------------- simulador de pensión IMSS (Ley 73 y Modalidad 40)
+from ..services import pension_imss  # noqa: E402
+
+_pension_ip = Ventana(60, 600)
+
+
+class Modalidad40In(BaseModel):
+    salario_diario: Decimal = Field(gt=0, le=100000)
+    semanas: int = Field(ge=1, le=1040)
+    inscrito_antes: bool = False  # ya estaba inscrito antes del 22 de octubre de 2026
+    ultimo_sbc: Decimal | None = Field(None, gt=0, le=100000)
+
+
+class PensionIn(BaseModel):
+    semanas: int = Field(ge=0, le=3500)
+    salario_promedio: Decimal = Field(gt=0, le=100000)  # diario, últimas 250 semanas
+    edad: int = Field(ge=60, le=75)
+    anio: int | None = Field(None, ge=2023, le=2100)
+    esposa: bool = False
+    hijos: int = Field(0, ge=0, le=15)
+    padres: int = Field(0, ge=0, le=2)
+    modalidad40: Modalidad40In | None = None
+
+
+def calcular_pension_publica(d: PensionIn) -> dict:
+    return pension_imss.simular(d.semanas, d.salario_promedio, d.edad, d.anio or _date.today().year, d.esposa, d.hijos, d.padres,
+                                d.modalidad40.model_dump() if d.modalidad40 else None)
+
+
+@router.post("/pension-imss")
+def pension_imss_publica(d: PensionIn, request: Request):
+    """Simulador público de pensión IMSS Ley 73, con o sin Modalidad 40. No se guarda nada."""
+    ip = ip_cliente(request) or "?"
+    if _pension_ip.excedida(ip):
+        raise HTTPException(429, "Demasiados cálculos seguidos. Espere unos minutos.")
+    _pension_ip.registrar(ip)
+    try:
+        return calcular_pension_publica(d)
+    except pension_imss.ErrorDatos as e:
+        raise HTTPException(422, str(e))
