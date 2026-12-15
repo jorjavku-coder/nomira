@@ -118,7 +118,7 @@ export default function Precios() {
       <p className="mt-2 max-w-3xl text-slate-600">Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
         {cat?.fundador?.vigente !== false && <p className="rounded-xl bg-turquesa-50 px-4 py-2 font-semibold text-marino">🚀 {FUNDADOR}</p>}
-        <Link href="/comparativa" className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300 hover:ring-turquesa">Se paga por despacho, no por abogado · Comparar →</Link>
+        <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">Se paga por despacho, no por abogado</p>
       </div>
       {!cat && !error && <p className="mt-8 text-sm text-slate-500">Cargando precios…</p>}
       {cat && <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
