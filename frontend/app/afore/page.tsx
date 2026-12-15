@@ -31,7 +31,9 @@ export default function ResumenAfore() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-3xl font-extrabold text-marino">¿Qué requiere atención ahora?</h1>
           <p className="mt-1 text-sm text-slate-500">Lo pendiente de todos sus casos AFORE abiertos, ordenado por lo que suele urgir más.</p></div>
-        <Link href="/afore/casos/nuevo" className="btn-turquesa">+ Nuevo caso</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/calculadora-pension-imss" target="_blank" className="btn-sec">Simulador de pensión IMSS y Modalidad 40</Link>
+          <Link href="/afore/casos/nuevo" className="btn-turquesa">+ Nuevo caso</Link></div>
       </div>
       <Aviso>{error}</Aviso>
       {!r && !error && <p className="text-sm text-slate-500">Cargando…</p>}

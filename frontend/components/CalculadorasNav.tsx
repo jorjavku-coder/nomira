@@ -8,6 +8,7 @@ export const CALCULADORAS: [string, string][] = [
   ["/calculadora-aguinaldo", "Aguinaldo"],
   ["/calculadora-sueldo-neto", "Sueldo bruto y neto"],
   ["/calculadora-jornada", "Jornada de 46 horas"],
+  ["/calculadora-pension-imss", "Pensión IMSS y Modalidad 40"],
 ];
 
 export default function CalculadorasNav() {
