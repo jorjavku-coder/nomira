@@ -12,7 +12,7 @@ from ..db import get_db
 from ..deps import auditar, ip_cliente, solo_admin, usuario_actual
 from ..freno import FrenoAcceso
 from ..models import ahora
-from ..services import whatsapp_nomira, dos_pasos, fotos, modulos
+from ..services import catalogo, whatsapp_nomira, dos_pasos, fotos, modulos
 from ..services import registro as rg
 from ..services import suscripciones as sus
 from ..security import ROLES, crear_token, gastar_tiempo_de_verificacion, hash_contrasena, verificar_contrasena
@@ -119,7 +119,8 @@ def login(c: Credenciales, request: Request, db: Session = Depends(get_db)):
 
 def _sesion(db: Session, u: m.Usuario, org: m.Organizacion) -> dict:
     return {"token": crear_token(u.id, u.organizacion_id, u.sesion_version), "usuario": _u(u),
-            "organizacion": org.nombre, "modulos": modulos.activos(db, u.organizacion_id), "prueba": rg.estado_prueba(db, org)}
+            "organizacion": org.nombre, "modulos": modulos.activos(db, u.organizacion_id), "prueba": rg.estado_prueba(db, org),
+            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id)}
 
 
 class SegundoPaso(BaseModel):
@@ -172,7 +173,7 @@ def publico(db: Session = Depends(get_db)):
         desde = cm.txt(minimo) if minimo is not None else None
     return {"permitir_registro": rg.registro_abierto(db), "whatsapp": digitos if 10 <= len(digitos) <= 15 else None,
             "precio_desde": desde, "google": bool(ajustes().google_client_id and ajustes().google_client_secret),
-            "modulos_prueba": [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"]} for k, v in modulos.en_venta().items() if k not in modulos.NUCLEO],
+            "modulos_prueba": [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"]} for k, v in modulos.en_venta(db).items() if k not in modulos.NUCLEO],
             "max_modulos_prueba": rg.MAX_MODULOS, "precios": bool(c and c.precios_publicos == "completos"),
             "codigo_whatsapp": whatsapp_nomira.configurado(), "dias_prueba": sus.dias_prueba(db)}
 
@@ -182,7 +183,8 @@ def yo(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     return {"usuario": _u(u), "organizacion": db.get(m.Organizacion, u.organizacion_id).nombre,
             "ia_habilitada": ajustes().ia_habilitada, "max_mb_archivo": ajustes().max_mb_archivo,
             "permitir_registro": ajustes().permitir_registro, "modulos": modulos.activos(db, u.organizacion_id),
-            "prueba": rg.estado_prueba(db, db.get(m.Organizacion, u.organizacion_id))}
+            "prueba": rg.estado_prueba(db, db.get(m.Organizacion, u.organizacion_id)),
+            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id)}
 
 
 @router.get("/usuarios")

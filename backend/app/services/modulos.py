@@ -48,9 +48,15 @@ NUCLEO = [k for k, v in MODULOS.items() if v.get("nucleo")]
 ESPECIALIDADES = [k for k, v in MODULOS.items() if not v.get("nucleo") and v.get("en_venta", True)]
 
 
-def en_venta() -> dict[str, dict]:
-    """Módulos que se ofrecen a despachos nuevos (prueba gratis, sitio, chat)."""
-    return {k: v for k, v in MODULOS.items() if v.get("en_venta", True)}
+def en_venta(db: Session | None = None) -> dict[str, dict]:
+    """Módulos que se ofrecen a despachos nuevos (prueba gratis, sitio, chat). Con `db`, manda el Administrador de
+    módulos: solo los «activos» y marcados como disponibles para contratar."""
+    if db is None:
+        return {k: v for k, v in MODULOS.items() if v.get("en_venta", True)}
+    from . import catalogo
+    cfg = catalogo.config(db)
+    return {k: {**v, "nombre": cfg[k]["nombre"], "descripcion": cfg[k]["descripcion"] or v["descripcion"]}
+            for k, v in MODULOS.items() if cfg[k]["estado"] == "activo" and cfg[k]["disponible_contratacion"]}
 
 
 def en_prueba(db: Session, organizacion_id: int) -> list[str]:
@@ -71,16 +77,31 @@ def estado(db: Session, organizacion_id: int) -> dict[str, dict]:
     filas = {f.modulo: f for f in db.scalars(select(m.OrganizacionModulo)
                                              .where(m.OrganizacionModulo.organizacion_id == organizacion_id))}
     prueba = set(en_prueba(db, organizacion_id))
+    from . import catalogo
+    estados = {f.clave: f.estado for f in db.scalars(select(m.PlModulo))}
+    hoy = catalogo.hoy()
     res = {}
     for clave, info in MODULOS.items():
         f = filas.get(clave)
         nucleo = bool(info.get("nucleo"))
         contratado = True if nucleo else (f.contratado if f else info["por_defecto"])
         activo = (f.activo if f else (nucleo or info["por_defecto"])) and contratado
-        if clave in prueba and not contratado:  # prueba gratis: disponible mientras dure
+        est = estados.get(clave, "activo")
+        if clave in prueba and not contratado and est == "activo":  # prueba gratis: disponible mientras dure
             contratado = activo = True
+        # Administrador de módulos: el estado general y el acceso del despacho pueden apagarlo (sin borrar nada)
+        bloqueo = None
+        if est == "deshabilitado":
+            bloqueo = "deshabilitado"
+        elif est == "beta" and not (f and f.beta):
+            bloqueo = "beta"
+        elif f and f.vence and f.vence < hoy:
+            bloqueo = "vencido"
+        if bloqueo:
+            activo = False
         res[clave] = {"clave": clave, "nombre": info["nombre"], "descripcion": info["descripcion"],
-                      "contratado": contratado, "activo": activo, "nucleo": nucleo}
+                      "contratado": contratado, "activo": activo, "nucleo": nucleo, "estado_modulo": est,
+                      "beta": bool(f and f.beta), "vence": f.vence.isoformat() if f and f.vence else None, "bloqueo": bloqueo}
     return res
 
 
@@ -109,12 +130,14 @@ def fijar(db: Session, organizacion_id: int, modulo: str, *, contratado: bool | 
         elif activo is None and not actual[modulo]["contratado"]:
             f.activo = True  # al contratarlo queda disponible de inmediato
     if activo is not None:
+        if activo and contratado is None and actual[modulo]["bloqueo"]:
+            raise HTTPException(409, "Ese módulo no está disponible por ahora. Contacte a soporte de Nomira.")
         if activo and not f.contratado:
             raise HTTPException(409, "Ese módulo no está contratado para su organización. Contacte a soporte de Nomira.")
         f.activo = activo
     db.flush()
     nuevo = estado(db, organizacion_id)
-    if not any(v["activo"] for v in nuevo.values()):
+    if not any(v["activo"] for v in nuevo.values()) and any(v["activo"] for v in actual.values()):
         raise HTTPException(409, "La organización debe conservar al menos un módulo activo.")
     return nuevo
 
@@ -124,7 +147,7 @@ def requiere_modulo(modulo: str):
     from ..deps import usuario_actual
 
     def dep(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)) -> m.Usuario:
-        if not estado(db, u.organizacion_id)[modulo]["activo"]:
+        if not estado(db, u.organizacion_id)[modulo]["activo"]:  # incluye el estado del Administrador de módulos
             raise HTTPException(403, f"El módulo «{MODULOS[modulo]['nombre']}» no está activo para su organización.")
         return u
     return dep

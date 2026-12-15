@@ -64,6 +64,9 @@ const COLORES: Record<string, [string, string]> = {
 };
 const NEUTRO: [string, string] = ["bg-white/[0.07] text-white/70", "bg-marino-700 text-white"];
 
+const RUTA_FUNCION: Record<string, string> = { asistente: "/asistente", tesis: "/tesis", novedades: "/novedades", tiempo: "/tiempo",
+  reportes: "/reportes", bolsa: "/bolsa", club: "/club", premios: "/premios" };
+
 export function Icono({ nombre }: { nombre: string }) {
   return <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONOS[nombre]}</svg>;
 }
@@ -89,6 +92,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [router]);
   const [marca, setMarca] = useState<{ nombre: string; logo: string | null } | null>(null);
   const [modulos, setModulos] = useState<string[] | null>(null);
+  const [apagadas, setApagadas] = useState<string[] | null>(null);
   useEffect(() => {
     if (!sesion) return;
     let url = "";
@@ -98,6 +102,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         try { url = URL.createObjectURL((await api.blob("/organizacion/logo")).blob); logo = url; } catch {}
       }
       setMarca({ nombre: o.nombre, logo });
+      if (Array.isArray(o.funciones_apagadas)) setApagadas(o.funciones_apagadas);
       if (o.modulos) {
         const act = Object.values(o.modulos as Record<string, any>).filter((x) => x.activo).map((x) => x.clave);
         setModulos(act);
@@ -113,6 +118,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [sesion]);
   // Módulos activos: los del inicio de sesión mientras llega la respuesta actualizada del servidor.
   const activos = modulos ?? sesion?.modulos ?? ["nomina"];
+  // Funciones incluidas que Nomira apagó (Administrador de módulos): no se muestran en el menú.
+  const rutasApagadas = (apagadas ?? (sesion as any)?.funciones_apagadas ?? []).map((k: string) => RUTA_FUNCION[k]).filter(Boolean);
   const deNomina = ruta === "/app" || ruta.startsWith("/expedientes") || ruta.startsWith("/catalogos") || ruta.startsWith("/liquidaciones");
   const deEvidencia = ruta.startsWith("/evidencia");
   const deAfore = ruta.startsWith("/afore");
@@ -204,7 +211,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     || (deEscrituracion && !activos.includes("escrituracion")) || (deConnect && !activos.includes("connect"))
     || (deContratos && !activos.includes("contratos"));
   // Agrupado por cómo trabaja un despacho (mismos nombres que Inicio: lib/modulos.ts)
-  const enlaces = [
+  const todos = [
     { grupo: "", href: "/inicio", texto: "Inicio", icono: "inicio", activo: ruta.startsWith("/inicio") },
     ...misMaterias.slice(0, 8).map((x) => ({ grupo: "Mis materias", href: `/mis-materias/${x.clave}`, texto: x.nombre, icono: "materias",
       activo: ruta === `/mis-materias/${x.clave}` })),
@@ -250,6 +257,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     { grupo: "Más", href: "/ayuda", texto: "Ayuda y manuales", icono: "ayuda", activo: ruta.startsWith("/ayuda") },
     { grupo: "Más", href: "/perfil", texto: "Mi perfil", icono: "perfil", activo: ruta.startsWith("/perfil") },
   ];
+  const enlaces = todos.filter((e) => !rutasApagadas.includes(e.href));
   const masActivo = enlaces.some((e) => e.grupo === "Más" && e.activo);
   const verMas = masAbierto || masActivo;
   const salir = () => { guardarSesion(null); router.replace("/login"); };

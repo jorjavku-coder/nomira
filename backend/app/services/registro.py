@@ -79,14 +79,14 @@ def registro_abierto(db: Session) -> bool:
     return c.registro_prueba if c else True
 
 
-def validar_modulos(lista: list[str]) -> list[str]:
+def validar_modulos(lista: list[str], db: Session | None = None) -> list[str]:
     elegidos = [x for x in dict.fromkeys(lista or []) if x]
     if not elegidos:
         raise HTTPException(422, "Elija al menos una especialidad que le interese.")
     if len(elegidos) > MAX_MODULOS:
         raise HTTPException(422, f"Puede elegir hasta {MAX_MODULOS} especialidades.")
     for x in elegidos:
-        if x not in modulos.en_venta():
+        if x not in modulos.en_venta(db):  # con db manda el Administrador de módulos
             raise HTTPException(422, "Módulo desconocido.")
     return elegidos
 

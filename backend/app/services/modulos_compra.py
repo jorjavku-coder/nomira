@@ -50,6 +50,8 @@ def vigente(db: Session, oid: int, clave: str) -> m.MdSuscripcion | None:
 def catalogo(db: Session, org: m.Organizacion) -> dict:
     est = modulos.estado(db, org.id)
     prueba = en_prueba(db, org)
+    from . import catalogo
+    cfg = catalogo.config(db)
     filas = []
     for clave, x in est.items():
         p = precio(db, clave)
@@ -57,7 +59,9 @@ def catalogo(db: Session, org: m.Organizacion) -> dict:
         filas.append({**x, "precio": cm.txt(p["precio"]) if p else None, "iva": cm.txt(p["iva"]) if p else None,
                       "total": cm.txt(p["total"]) if p else None,
                       "suscripcion": {"estado": s.estado, "desde": s.activada_en.isoformat() if s.activada_en else None} if s else None,
-                      "de_prueba": prueba and clave in (org.modulos_prueba or [])})
+                      "de_prueba": prueba and clave in (org.modulos_prueba or []),
+                      "disponible_contratar": x["contratado"] or (cfg[clave]["disponible_contratacion"] and (
+                          cfg[clave]["estado"] == "activo" or (cfg[clave]["estado"] == "beta" and x["beta"])))})
     return {"modulos": filas, "en_prueba": prueba, "pago_en_linea": cm.stripe_estado()["conectado"]}
 
 
