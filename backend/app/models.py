@@ -1421,8 +1421,13 @@ class CmPaquete(Base):
     almacenamiento_gb: Mapped[int] = mapped_column(Integer)
     ciclo: Mapped[str] = mapped_column(String(15), default="mensual")
     iva_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # vacío = el de la configuración
-    estado: Mapped[str] = mapped_column(String(12), default="activo")  # activo | inactivo | archivado
+    estado: Mapped[str] = mapped_column(String(12), default="activo")  # activo | inactivo | archivado (se comercializa o no)
     orden: Mapped[int] = mapped_column(Integer, default=0)
+    # Página pública de precios: un plan activo puede estar oculto (solo por cotización) — independiente del estado
+    visible_publico: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    destacado: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    ia_usos: Mapped[int | None] = mapped_column(Integer)  # usos del asistente IA al mes; vacío = según el tamaño del plan
+    especialidades: Mapped[list | None] = mapped_column(JSON)  # especialidades jurídicas que cubre (catálogo central)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
@@ -1573,6 +1578,7 @@ class CmAsignacion(Base):
     modulos: Mapped[list] = mapped_column(JSON)
     usuarios: Mapped[int] = mapped_column(Integer)
     almacenamiento_gb: Mapped[int] = mapped_column(Integer)
+    ia_usos: Mapped[int | None] = mapped_column(Integer)  # usos IA pactados al contratar (cambiar el plan después no los altera)
     periodicidad: Mapped[str] = mapped_column(String(15))
     monto: Mapped[Decimal] = mapped_column(DINERO)
     inicio: Mapped[date] = mapped_column(Date)

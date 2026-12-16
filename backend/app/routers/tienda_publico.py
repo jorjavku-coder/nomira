@@ -19,6 +19,7 @@ from ..freno import Ventana
 from ..services import correo, envios, modulos
 from ..services import suscripciones as sus
 from ..services.comercial import base as cm
+from ..services.asistente.base import usos_por_usuarios
 from ..services.ventas import base as ventas
 from .comercial import CorreoIn, _correo, _pdf_version_final
 
@@ -34,6 +35,31 @@ def _publicados(db: Session) -> m.CmConfig:
     if c.precios_publicos != "completos":
         raise HTTPException(404, "Los precios no están publicados. Solicite una cotización.")
     return c
+
+
+def _paquetes_publicos(db: Session) -> list[m.CmPaquete]:
+    """Planes que se comercializan (activos) y que el panel marcó como visibles en la página pública."""
+    return list(db.scalars(select(m.CmPaquete).where(m.CmPaquete.estado == "activo", m.CmPaquete.visible_publico.is_(True))
+                           .order_by(m.CmPaquete.orden, m.CmPaquete.id)))
+
+
+def _modulos_publicos(db: Session) -> dict[str, dict]:
+    """Módulos que se pueden contratar y que el Administrador de módulos muestra en precios."""
+    from ..services import catalogo
+    cfg = catalogo.config(db)
+    # Los módulos que un plan visible trae fijos se muestran siempre (van incluidos aunque no se vendan sueltos)
+    fijos = {k for p in _paquetes_publicos(db) for k in (p.modulos_fijos or [])}
+    return {k: {**v, "nombre": cfg[k]["nombre"], "descripcion": cfg[k]["descripcion"] or v.get("descripcion")}
+            for k, v in modulos.MODULOS.items()
+            if (k in fijos and cfg[k]["estado"] != "deshabilitado") or (k in modulos.en_venta(db) and cfg[k]["visible_precios"])}
+
+
+def _solo_publico(db: Session, d: "CarritoIn") -> None:
+    if d.paquete_id not in {p.id for p in _paquetes_publicos(db)}:
+        raise HTTPException(422, "Ese plan no está disponible en línea. Solicite una cotización.")
+    publicos = _modulos_publicos(db)
+    if any(x not in publicos for x in d.modulos):
+        raise HTTPException(422, "Uno de los módulos elegidos no está disponible en línea.")
 
 
 def _freno(v: Ventana, request: Request) -> None:
@@ -56,13 +82,15 @@ def catalogo(db: Session = Depends(get_db)):
     datos = {
         "paquetes": [{"id": p.id, "nombre": p.nombre, "descripcion": p.descripcion, "precio_mensual": cm.txt(p.precio_mensual),
                       "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb,
-                      "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [], "clave": p.clave}
-                     for p in db.scalars(select(m.CmPaquete).where(m.CmPaquete.estado == "activo").order_by(m.CmPaquete.orden, m.CmPaquete.id))],
+                      "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [], "clave": p.clave, "destacado": bool(p.destacado),
+                      "ia_usos": p.ia_usos if p.ia_usos is not None else usos_por_usuarios(p.usuarios),
+                      "especialidades": p.especialidades or []}
+                     for p in _paquetes_publicos(db)],
         "modulos": [{"clave": k, "nombre": v["nombre"], "descripcion": v.get("descripcion"), "nucleo": bool(v.get("nucleo")),
                      "precio_adicional": None if v.get("nucleo") else
                      (cm.txt(precios[f"modulo:{k}"].precio_mensual) if f"modulo:{k}" in precios else None),
                      "precio_fijo": k in cm.SIEMPRE_PRECIO_PROPIO, "no_incluible_independiente": k in cm.NO_INCLUIBLE_INDEPENDIENTE}
-                    for k, v in modulos.MODULOS.items() if v.get("en_venta", True)],
+                    for k, v in _modulos_publicos(db).items()],
         "especialidad_despacho": cm.txt(precios[cm.ESPECIALIDAD_DESPACHO].precio_mensual) if cm.ESPECIALIDAD_DESPACHO in precios else None,
         "fundador": {"hasta": cm.FUNDADOR_HASTA.isoformat(), "meses": cm.FUNDADOR_MESES, "vigente": cm.ahora().date() <= cm.FUNDADOR_HASTA},
         "usuario_extra": cm.txt(precios["usuario"].precio_mensual) if "usuario" in precios else None,
@@ -88,6 +116,7 @@ class CarritoIn(BaseModel):
 def calcular(d: CarritoIn, request: Request, db: Session = Depends(get_db)):
     _freno(_calculos_ip, request)
     _publicados(db)
+    _solo_publico(db, d)
     r = cm.calcular(db, _entrada(d))  # el cupón se valida y aplica igual que en una propuesta
     db.commit()
     return r
@@ -117,6 +146,7 @@ def cotizar(d: CotizarIn, request: Request, db: Session = Depends(get_db)):
     tel = (d.telefono or "").strip() or None
     if tel and not re.fullmatch(r"[\d\s+()\-]{7,40}", tel):
         raise HTTPException(422, "Teléfono inválido.")
+    _solo_publico(db, d)
     entrada = _entrada(d)
     entrada["emision"] = sus.hoy().isoformat()
     calc = cm.calcular(db, entrada)

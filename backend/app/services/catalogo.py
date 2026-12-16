@@ -111,20 +111,30 @@ INVENTARIO: list[dict] = [
 INV = {x["clave"]: x for x in INVENTARIO}
 
 
+def _enfoque_pensiones(x: dict) -> dict:
+    """Visibilidad de la oferta inicial con enfoque en pensiones (dic 2026). Se aplica desde el panel con vista previa."""
+    principal, comp, b2c = x["oferta"] == "principal", x["oferta"] == "complemento", x["oferta"] == "b2c"
+    return {"visible_home": principal or b2c, "visible_precios": principal or comp, "visible_materias": principal,
+            "visible_herramientas": bool(x.get("herramienta")), "visible_menu_publico": b2c or bool(x.get("herramienta")),
+            "destacado": x["clave"] == "afore"}
+
+
 def _valores_iniciales(x: dict, orden: int) -> dict:
     from .modulos import MODULOS
-    principal, comp, b2c = x["oferta"] == "principal", x["oferta"] == "complemento", x["oferta"] == "b2c"
     base = MODULOS.get(x["clave"], {})
+    en_venta = base.get("en_venta", True) if x["tipo"] == "contratable" else True
+    # Valores iniciales = lo que el sitio muestra hoy: todo lo que se vende es visible. El enfoque en pensiones se aplica
+    # desde el panel (botón con vista previa), no al desplegar.
     return {
         "nombre": x["nombre"], "nombre_interno": base.get("nombre", x["nombre"]), "descripcion": base.get("descripcion", ""),
         "beneficios": [], "icono": x.get("icono", ""), "imagen": "", "categoria": x["categoria"],
         "especialidades": list(x.get("especialidades", [])), "dependencias": [], "planes": [],
         "estado": "activo", "orden": orden * 10, "oferta": x["oferta"],
-        "visible_home": principal or b2c, "visible_precios": principal or comp, "visible_materias": principal,
-        "visible_herramientas": bool(x.get("herramienta")), "visible_menu_publico": b2c or bool(x.get("herramienta")),
-        "destacado": x["clave"] == "afore",
+        "visible_home": en_venta, "visible_precios": en_venta, "visible_materias": en_venta,
+        "visible_herramientas": bool(x.get("herramienta")), "visible_menu_publico": x["tipo"] == "publico",
+        "destacado": False,
         # Disponible para contratar: se respeta lo que hoy se vende (nada cambia al desplegar). El panel lo ajusta.
-        "disponible_contratacion": base.get("en_venta", True) if x["tipo"] == "contratable" else True,
+        "disponible_contratacion": en_venta,
     }
 
 
@@ -245,3 +255,56 @@ def requiere_funcion(clave: str):
             raise HTTPException(403, f"«{config(db)[clave]['nombre']}» no está disponible para su organización.")
         return u
     return dep
+
+
+# ------------------------------------------------------------------ enfoque en pensiones (configuración inicial)
+# Planes que se muestran en la página pública con el enfoque en pensiones; el resto queda oculto (no se borra ni deja
+# de poder cotizarse). Nombres y módulos fijos según la propuesta comercial de dic 2026.
+PLANES_PENSIONES = {
+    "independiente_pensiones": {"nombre": "Independiente Pensiones", "especialidades": ["pensiones"], "destacado": False},
+    "despacho": {"nombre": "Despacho Pensiones", "especialidades": ["pensiones"], "destacado": True, "modulos_fijos": ["afore"]},
+}
+
+
+def plan_enfoque_pensiones(db: Session) -> dict:
+    """Vista previa: lo que cambiaría al aplicar el enfoque en pensiones (módulos y planes). No guarda nada."""
+    cfg = config(db)
+    mods = []
+    for x in INVENTARIO:
+        objetivo = {**_enfoque_pensiones(x)}
+        if x["oferta"] == "oculto" and x["tipo"] == "contratable":
+            objetivo["disponible_contratacion"] = False
+        dif = {k: [cfg[x["clave"]].get(k), v] for k, v in objetivo.items() if cfg[x["clave"]].get(k) != v}
+        if dif:
+            mods.append({"clave": x["clave"], "nombre": cfg[x["clave"]]["nombre"], "cambios": dif})
+    planes = []
+    for p in db.scalars(select(m.CmPaquete).where(m.CmPaquete.estado != "archivado").order_by(m.CmPaquete.orden, m.CmPaquete.id)):
+        obj = PLANES_PENSIONES.get(p.clave)
+        objetivo = {"visible_publico": bool(obj)}
+        if obj:
+            objetivo.update({"nombre": obj["nombre"], "especialidades": obj["especialidades"], "destacado": obj["destacado"]})
+            if "modulos_fijos" in obj and p.modulos_incluidos >= len(obj["modulos_fijos"]):
+                objetivo["modulos_fijos"] = obj["modulos_fijos"]
+        else:
+            objetivo["destacado"] = False
+        actual = {"visible_publico": bool(p.visible_publico), "nombre": p.nombre, "especialidades": p.especialidades or [],
+                  "destacado": bool(p.destacado), "modulos_fijos": p.modulos_fijos or []}
+        dif = {k: [actual[k], v] for k, v in objetivo.items() if actual[k] != v}
+        if dif:
+            planes.append({"id": p.id, "clave": p.clave, "nombre": p.nombre, "precio_mensual": f"{p.precio_mensual:.2f}",
+                           "estado": p.estado, "cambios": dif})
+    return {"modulos": mods, "planes": planes}
+
+
+def aplicar_enfoque_pensiones(db: Session, quien: str) -> dict:
+    """Aplica la vista previa. Solo cambia visibilidad, nombres, destacados y especialidades: nunca precios, estados,
+    datos de despachos ni condiciones de suscripciones vigentes. No hace commit."""
+    plan = plan_enfoque_pensiones(db)
+    for x in plan["modulos"]:
+        guardar(db, x["clave"], {k: v[1] for k, v in x["cambios"].items()}, quien)
+    for x in plan["planes"]:
+        p = db.get(m.CmPaquete, x["id"])
+        for k, (_, v) in x["cambios"].items():
+            setattr(p, k, (v or None) if k in ("especialidades", "modulos_fijos") else v)
+    db.flush()
+    return plan

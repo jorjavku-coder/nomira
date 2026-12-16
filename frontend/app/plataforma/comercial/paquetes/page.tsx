@@ -7,7 +7,14 @@ import { apiP } from "@/lib/plataforma";
 
 const ESTADO: Record<string, string> = { activo: "bg-emerald-100 text-emerald-800", inactivo: "bg-amber-100 text-amber-800", archivado: "bg-slate-200 text-slate-600" };
 const CAMPO: Record<string, string> = { precio_mensual: "Precio mensual", modulos_incluidos: "Módulos incluidos", usuarios: "Usuarios", almacenamiento_gb: "Almacenamiento (GB)",
-  estado: "Estado", activo: "Activo", unidad_gb: "GB por bloque", nombre: "Nombre", descripcion: "Descripción", ciclo: "Ciclo", iva_pct: "IVA %", orden: "Orden" };
+  estado: "Estado", activo: "Activo", unidad_gb: "GB por bloque", nombre: "Nombre", descripcion: "Descripción", ciclo: "Ciclo", iva_pct: "IVA %", orden: "Orden",
+  visible_publico: "Visible en la página", destacado: "Destacado", ia_usos: "Usos de IA", especialidades: "Especialidades", modulos_fijos: "Módulos fijos" };
+const ESPECIALIDADES: Record<string, string> = { pensiones: "Pensiones y seguridad social", laboral: "Laboral", civil: "Civil", familiar: "Familiar",
+  mercantil: "Mercantil", amparo: "Amparo", administrativo: "Administrativo", notarial: "Notarial" };
+
+/** Datos completos del plan para guardarlo con un solo cambio. */
+const base = (p: any, cambios: any) => ({ nombre: p.nombre, descripcion: p.descripcion, precio_mensual: p.precio_mensual, modulos_incluidos: p.modulos_incluidos,
+  usuarios: p.usuarios, almacenamiento_gb: p.almacenamiento_gb, ciclo: p.ciclo, iva_pct: p.iva_pct, orden: p.orden, ...cambios });
 
 export default function Paquetes() {
   const [cat, err, recargar] = useCatalogoCM();
@@ -28,7 +35,8 @@ export default function Paquetes() {
     <ComercialShell>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-3xl font-extrabold text-marino">Paquetes y precios</h1>
-          <p className="mt-1 text-sm text-slate-500">Precios antes de IVA. Cambiarlos no altera cotizaciones ya enviadas ni condiciones de clientes existentes.</p></div>
+          <p className="mt-1 text-sm text-slate-500">Precios antes de IVA. Cambiarlos no altera cotizaciones ya enviadas ni condiciones de clientes existentes.
+            «Activo» = se comercializa; «Visible en la página» = aparece en nomirasoft.com/precios (si no, solo por cotización).</p></div>
         <button className="btn-turquesa" onClick={() => setEdit({ nombre: "", descripcion: "", precio_mensual: "", modulos_incluidos: 1, usuarios: 5, almacenamiento_gb: 20, ciclo: "mensual", iva_pct: null, orden: 9 })}>+ Nuevo paquete</button>
       </div>
       <div className="mb-4 space-y-2"><Aviso>{err || error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
@@ -38,11 +46,19 @@ export default function Paquetes() {
             <article key={p.id} className={`tarjeta p-5 ${p.estado === "archivado" ? "opacity-60" : ""}`}>
               <div className="flex items-center justify-between"><h2 className="text-lg font-bold text-marino">{p.nombre}</h2>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ESTADO[p.estado]}`}>{p.estado}</span></div>
+              <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${p.visible_publico ? "bg-turquesa-50 text-turquesa-700" : "bg-slate-100 text-slate-600"}`}>{p.visible_publico ? "Visible en la página" : "Oculto en la página"}</span>
+                {p.destacado && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Destacado</span>}
+                {(p.especialidades || []).map((e: string) => <span key={e} className="rounded-full bg-crema-200 px-2 py-0.5 text-slate-700">{ESPECIALIDADES[e] || e}</span>)}</div>
               <div className="mt-1 text-2xl font-extrabold text-marino">{mxn(p.precio_mensual)} <span className="text-xs font-medium text-slate-500">/mes + IVA</span></div>
               <ul className="mt-2 text-sm text-slate-600"><li>{p.modulos_incluidos} módulo(s) incluidos</li><li>{p.usuarios} usuarios internos</li><li>{p.almacenamiento_gb} GB{(() => { const c = alm?.paquetes.find((x: any) => x.id === p.id); return c ? <span className="block text-xs text-slate-500">te cuestan {mxn(c.costo_mxn)}/mes en Render ({c.pct_del_precio}% del precio)</span> : null; })()}</li>
+                <li>{p.ia_usos_efectivos} usos de IA al mes{p.ia_usos === null ? " (según tamaño)" : ""}</li>
+                {(p.modulos_fijos || []).length > 0 && <li>Fijos: {p.modulos_fijos.map((k: string) => cat.modulos.find((x: any) => x.clave === k)?.nombre || k).join(", ")}</li>}
                 <li>IVA {p.iva_pct ? `${Number(p.iva_pct)}% (propio)` : `${Number(cat.config.iva_pct)}% (general)`}</li></ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 {p.estado !== "archivado" && <button className="btn-sec py-1 text-xs" onClick={() => setEdit(p)}>Editar</button>}
+                {p.estado !== "archivado" && <button className="btn-sec py-1 text-xs" onClick={() => hacer(() => apiP.patch(`/comercial/paquetes/${p.id}`, base(p, { visible_publico: !p.visible_publico })),
+                  p.visible_publico ? `${p.nombre} ya no se muestra en la página de precios.` : `${p.nombre} ahora se muestra en la página de precios.`)}>{p.visible_publico ? "Ocultar en la página" : "Mostrar en la página"}</button>}
                 {p.estado !== "activo" && <button className="btn-sec py-1 text-xs" onClick={() => hacer(() => apiP.post(`/comercial/paquetes/${p.id}/estado`, { estado: "activo" }), `${p.nombre} activado.`)}>Activar</button>}
                 {p.estado === "activo" && <button className="btn-sec py-1 text-xs" onClick={() => hacer(() => apiP.post(`/comercial/paquetes/${p.id}/estado`, { estado: "inactivo" }), `${p.nombre} desactivado.`)}>Desactivar</button>}
                 {p.estado !== "archivado" && <button className="btn-sec py-1 text-xs" onClick={() => hacer(() => apiP.post(`/comercial/paquetes/${p.id}/estado`, { estado: "archivado" }), `${p.nombre} archivado.`)}>Archivar</button>}
@@ -97,10 +113,21 @@ function EditarPaquete({ p, onCerrar, onGuardar }: { p: any; onCerrar: () => voi
       <label><span className="etiqueta">IVA propio % (vacío = general)</span><input className="campo" inputMode="decimal" value={f.iva_pct} onChange={set("iva_pct")} /></label>
       <label><span className="etiqueta">Orden</span><input className="campo" type="number" value={f.orden} onChange={set("orden")} /></label>
       <label className="sm:col-span-2"><span className="etiqueta">Descripción (opcional)</span><input className="campo" maxLength={500} value={f.descripcion || ""} onChange={set("descripcion")} /></label>
+      <label><span className="etiqueta">Usos de IA al mes (vacío = según tamaño)</span><input className="campo" type="number" min={0} value={f.ia_usos ?? ""} onChange={(e) => setF({ ...f, ia_usos: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+      <div className="flex flex-col justify-end gap-1 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-turquesa" checked={f.visible_publico ?? true} onChange={(e) => setF({ ...f, visible_publico: e.target.checked })} />Visible en la página de precios</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="accent-turquesa" checked={!!f.destacado} onChange={(e) => setF({ ...f, destacado: e.target.checked })} />Destacar este plan</label>
+      </div>
+      <fieldset className="sm:col-span-2"><legend className="etiqueta">Especialidades que cubre</legend>
+        <div className="flex flex-wrap gap-3 text-sm">{Object.entries(ESPECIALIDADES).map(([k, t]) => (
+          <label key={k} className="flex items-center gap-1"><input type="checkbox" className="accent-turquesa" checked={(f.especialidades || []).includes(k)}
+            onChange={(e) => setF({ ...f, especialidades: e.target.checked ? [...(f.especialidades || []), k] : (f.especialidades || []).filter((x: string) => x !== k) })} />{t}</label>))}</div></fieldset>
     </div>
+    <p className="mt-3 text-xs text-slate-500">Los usos de IA y las condiciones de quien ya contrató no cambian: se guardan al contratar.</p>
     <div className="mt-4 flex justify-end gap-2"><button className="btn-sec" onClick={onCerrar}>Cancelar</button>
       <button className="btn-turquesa" onClick={() => onGuardar({ nombre: f.nombre, descripcion: f.descripcion || null, precio_mensual: f.precio_mensual, modulos_incluidos: Number(f.modulos_incluidos),
-        usuarios: Number(f.usuarios), almacenamiento_gb: Number(f.almacenamiento_gb), ciclo: f.ciclo, iva_pct: f.iva_pct === "" ? null : f.iva_pct, orden: Number(f.orden) || 0 })}>Guardar</button></div>
+        usuarios: Number(f.usuarios), almacenamiento_gb: Number(f.almacenamiento_gb), ciclo: f.ciclo, iva_pct: f.iva_pct === "" ? null : f.iva_pct, orden: Number(f.orden) || 0,
+        visible_publico: f.visible_publico ?? true, destacado: !!f.destacado, ia_usos: f.ia_usos === null || f.ia_usos === undefined ? -1 : f.ia_usos, especialidades: f.especialidades || [] })}>Guardar</button></div>
   </Modal>;
 }
 

@@ -18,10 +18,11 @@ def test_inventario_completo_y_valores_iniciales(plataforma):
     assert set(MODULOS) <= claves  # ningún módulo contratable queda fuera del catálogo
     assert {"asistente", "tesis", "novedades", "tiempo", "reportes", "conector_claude", "mi_pension", "calculadoras"} <= claves
     afore = next(x for x in r["modulos"] if x["clave"] == "afore")
-    assert afore["estado"] == "activo" and afore["visible_home"] and afore["destacado"] and "pensiones" in afore["especialidades"]
+    assert afore["estado"] == "activo" and afore["visible_home"] and "pensiones" in afore["especialidades"]
     nomina = next(x for x in r["modulos"] if x["clave"] == "nomina")
-    assert not nomina["visible_home"] and not nomina["visible_precios"]  # oculto comercialmente…
-    assert nomina["disponible_contratacion"] and nomina["estado"] == "activo"  # …pero nada cambia hasta moverlo en el panel
+    # valores iniciales = lo que el sitio muestra hoy; el enfoque en pensiones se aplica con su botón (test_planes_panel)
+    assert nomina["visible_precios"] and nomina["disponible_contratacion"] and nomina["estado"] == "activo"
+    assert next(x for x in r["modulos"] if x["clave"] == "psicometria")["visible_precios"] is False
 
 
 def test_editar_modulo_guarda_en_bd_y_queda_en_historial(plataforma, db):
