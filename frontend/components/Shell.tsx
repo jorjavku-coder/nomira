@@ -64,6 +64,11 @@ const COLORES: Record<string, [string, string]> = {
 };
 const NEUTRO: [string, string] = ["bg-white/[0.07] text-white/70", "bg-marino-700 text-white"];
 
+// Módulo al que pertenece cada enlace del menú (para agruparlos por la especialidad principal del despacho).
+const MODULO_DE_RUTA: Record<string, string> = { "/afore": "afore", "/agenda": "agenda", "/evidencia": "evidencia", "/connect": "connect",
+  "/contratos": "contratos", "/escrituracion": "escrituracion", "/liquidaciones": "nomina", "/app": "nomina", "/catalogos": "nomina",
+  "/leads": "leads", "/rh": "rh", "/academia": "academia" };
+
 const RUTA_FUNCION: Record<string, string> = { asistente: "/asistente", tesis: "/tesis", novedades: "/novedades", tiempo: "/tiempo",
   reportes: "/reportes", bolsa: "/bolsa", club: "/club", premios: "/premios" };
 
@@ -156,11 +161,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [agendaN, setAgendaN] = useState(0);
   // Materias que practica el despacho (reestructura por materias): ordenan el menú; no abren ni cierran nada.
   const [misMaterias, setMisMaterias] = useState<{ clave: string; nombre: string }[]>([]);
+  const [especialidad, setEspecialidad] = useState<{ clave: string; nombre: string; modulos: string[] } | null>(null);
   useEffect(() => {
     if (!sesion) return;
     const cargar = () => api.get("/materias").then((r) => {
       const nombres: Record<string, string> = Object.fromEntries(r.catalogo.map((c: any) => [c.clave, c.nombre]));
       setMisMaterias(r.elegidas.map((k: string) => ({ clave: k, nombre: nombres[k] || k })));
+      const p = r.principal ? r.catalogo.find((c: any) => c.clave === r.principal) : null;
+      setEspecialidad(p ? { clave: p.clave, nombre: p.nombre, modulos: p.modulos || [] } : null);
     }).catch(() => {});
     cargar();
     window.addEventListener("nomira:materias", cargar);
@@ -257,7 +265,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     { grupo: "Más", href: "/ayuda", texto: "Ayuda y manuales", icono: "ayuda", activo: ruta.startsWith("/ayuda") },
     { grupo: "Más", href: "/perfil", texto: "Mi perfil", icono: "perfil", activo: ruta.startsWith("/perfil") },
   ];
-  const enlaces = todos.filter((e) => !rutasApagadas.includes(e.href));
+  // Especialidad principal (la asigna Nomira): sus módulos suben a un grupo propio, justo después de Inicio.
+  const deEspecialidad = (e: any) => !!especialidad && MODULO_DE_RUTA[e.href] !== undefined && especialidad.modulos.includes(MODULO_DE_RUTA[e.href]);
+  const ordenados = especialidad
+    ? [todos[0], ...todos.filter((e) => e !== todos[0] && deEspecialidad(e))
+        // en el orden de la especialidad (p. ej. Pensiones: AFORE primero); dentro de un mismo módulo, el orden del menú
+        .map((e, i) => ({ e, i, o: especialidad.modulos.indexOf(MODULO_DE_RUTA[e.href]) })).sort((a, b) => a.o - b.o || a.i - b.i)
+        .map(({ e }) => ({ ...e, grupo: especialidad.nombre })),
+       ...todos.filter((e) => e !== todos[0] && !deEspecialidad(e))]
+    : todos;
+  const enlaces = ordenados.filter((e) => !rutasApagadas.includes(e.href));
   const masActivo = enlaces.some((e) => e.grupo === "Más" && e.activo);
   const verMas = masAbierto || masActivo;
   const salir = () => { guardarSesion(null); router.replace("/login"); };

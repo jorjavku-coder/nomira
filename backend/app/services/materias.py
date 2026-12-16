@@ -44,7 +44,7 @@ MATERIAS: dict[str, dict] = {
     "amparo": {"nombre": "Amparo",
                "descripcion": "Amparo indirecto y directo, suspensión y recursos, en cualquier materia.",
                "modulos": ["evidencia"]},
-    "seguridad_social": {"nombre": "Seguridad social",
+    "seguridad_social": {"nombre": "Pensiones y seguridad social",
                          "descripcion": "Pensiones del IMSS, ISSSTE e ISSEMYM, retiros de AFORE y revisión de recibos.",
                          "modulos": ["afore", "nomina"]},
     "penal": {"nombre": "Penal",
@@ -142,6 +142,113 @@ POR_CLAVE = {p["clave"]: p for p in PROCEDIMIENTOS}
 _POR_MODULO = {"nomina": "laboral", "afore": "seguridad_social", "escrituracion": "notarial", "rh": "laboral"}
 
 
+# ------------------------------------------------------------------ especialidades configurables (panel)
+# Valores iniciales de lo que el panel puede editar por especialidad. Lo guardado en `pl_especialidades` gana.
+# Los procedimientos, etapas y plazos siguen siendo los de referencia de arriba (revisados por abogado).
+EDITABLES_TEXTO = ("nombre", "descripcion")
+EDITABLES_LISTA = ("modulos", "tipos_expediente", "documentos", "checklist", "fuentes", "calculadoras")
+EXTRA_INICIAL: dict[str, dict] = {
+    "seguridad_social": {
+        "tipos_expediente": ["Pensión por vejez o cesantía", "Pensión por jubilación o retiro", "Negativa o revisión de pensión",
+                             "Retiro de AFORE", "Corrección de datos o semanas"],
+        "documentos": ["Identificación oficial", "CURP", "Acta de nacimiento", "Comprobante de domicilio",
+                       "Constancia de semanas cotizadas o de años de servicio", "Recibos de pago recientes",
+                       "Estado de cuenta de la AFORE", "Resolución o negativa de pensión, si existe"],
+        "checklist": ["Identificar el régimen (IMSS Ley 73 o 97, ISSSTE, ISSEMyM)", "Verificar semanas o años de servicio",
+                      "Revisar salario base y descuentos de los recibos", "Integrar documentos del cliente",
+                      "Presentar la solicitud y dar seguimiento"],
+        "fuentes": ["Ley del Seguro Social (1973 y 1997)", "Ley del ISSSTE",
+                    "Ley de Seguridad Social para los Servidores Públicos del Estado de México y Municipios",
+                    "Jurisprudencia del Semanario Judicial de la Federación"],
+        "calculadoras": ["/calculadora-pension-imss", "/mi-pension"],
+        "modulos": ["afore", "agenda", "evidencia", "connect", "nomina"],
+    },
+    "laboral": {"fuentes": ["Ley Federal del Trabajo", "Jurisprudencia del Semanario Judicial de la Federación"],
+                "calculadoras": ["/calculadora-finiquito", "/calculadora-aguinaldo", "/calculadora-sueldo-neto", "/calculadora-jornada"]},
+    "amparo": {"fuentes": ["Ley de Amparo", "Jurisprudencia del Semanario Judicial de la Federación"]},
+    "mercantil": {"fuentes": ["Código de Comercio"]},
+    "civil": {"fuentes": ["Código Federal de Procedimientos Civiles", "Código civil y de procedimientos de cada estado"]},
+}
+
+
+def config(db: Session | None) -> dict[str, dict]:
+    """Especialidades con lo editado en el panel encima de los valores iniciales, en su orden."""
+    filas = {f.clave: f for f in db.scalars(select(m.PlEspecialidad))} if db is not None else {}
+    res = {}
+    for i, (k, v) in enumerate(MATERIAS.items()):
+        extra = EXTRA_INICIAL.get(k, {})
+        base = {"nombre": v["nombre"], "descripcion": v["descripcion"], "destacada": v["destacada"], "visible_home": v["destacada"],
+                "habilitada": True, "orden": (i + 1) * 10, "modulos": extra.get("modulos", v["modulos"]),
+                **{c: list(extra.get(c, [])) for c in EDITABLES_LISTA if c != "modulos"}}
+        f = filas.get(k)
+        if f:
+            base.update(f.datos or {})
+            base["habilitada"], base["orden"] = f.habilitada, f.orden
+        res[k] = {**base, "clave": k, "personalizada": bool(f),
+                  "actualizado_en": f.actualizado_en.isoformat() if f and f.actualizado_en else None,
+                  "actualizado_por": f.actualizado_por if f else None}
+    return dict(sorted(res.items(), key=lambda kv: (kv[1]["orden"], kv[1]["nombre"])))
+
+
+def guardar_config(db: Session, clave: str, cambios: dict, quien: str) -> dict:
+    """Valida y guarda; devuelve {campo: [antes, después]}. No hace commit."""
+    from datetime import datetime, timezone
+    from fastapi import HTTPException
+    if clave not in MATERIAS:
+        raise HTTPException(404, "Especialidad desconocida.")
+    actual = config(db)[clave]
+    limpio = {}
+    for k, v in cambios.items():
+        if v is None:
+            continue
+        if k in EDITABLES_TEXTO:
+            v = str(v).strip()[:500]
+            if k == "nombre" and len(v) < 2:
+                raise HTTPException(422, "El nombre no puede quedar vacío.")
+        elif k in EDITABLES_LISTA:
+            v = [str(x).strip()[:300] for x in v if str(x).strip()][:30]
+            if k == "modulos" and set(v) - set(modulos.MODULOS):
+                raise HTTPException(422, "Módulo desconocido.")
+            if k == "calculadoras" and any(not x.startswith("/") for x in v):
+                raise HTTPException(422, "Las calculadoras se indican con su ruta, por ejemplo /calculadora-pension-imss.")
+        elif k in ("habilitada", "destacada", "visible_home"):
+            v = bool(v)
+        elif k == "orden":
+            v = max(0, min(int(v), 9999))
+        else:
+            continue
+        if actual.get(k) != v:
+            limpio[k] = v
+    if not limpio:
+        return {}
+    f = db.get(m.PlEspecialidad, clave)
+    if f is None:
+        f = m.PlEspecialidad(clave=clave, habilitada=actual["habilitada"], orden=actual["orden"], datos={})
+        db.add(f)
+    datos = dict(f.datos or {})
+    for k, v in limpio.items():
+        if k == "habilitada":
+            f.habilitada = v
+        elif k == "orden":
+            f.orden = v
+        else:
+            datos[k] = v
+    f.datos = datos
+    f.actualizado_en = datetime.now(timezone.utc)
+    f.actualizado_por = quien[:254]
+    db.flush()
+    return {k: [actual.get(k), v] for k, v in limpio.items()}
+
+
+def habilitadas(db: Session | None) -> list[str]:
+    return [k for k, v in config(db).items() if v["habilitada"]]
+
+
+def principal(db: Session, organizacion_id: int) -> str | None:
+    o = db.get(m.Organizacion, organizacion_id)
+    return o.especialidad_principal if o and o.especialidad_principal in MATERIAS else None
+
+
 def _etapa(e: dict) -> dict:
     p = plazos_legales.POR_CLAVE.get(e.get("plazo") or "")
     plazo = {"clave": p["clave"], "nombre": p["nombre"], "dias": p["dias"], "tipo_dias": p["tipo_dias"],
@@ -159,21 +266,25 @@ def plazos(materia: str) -> list[dict]:
              "fundamento": p["fundamento"]} for p in plazos_legales.PLAZOS if p["materia"] == materia]
 
 
-def resumen(clave: str, activos: list[str] | None = None) -> dict:
-    """Ficha pública de una materia. Con `activos` (módulos del despacho) marca cuáles tiene encendidos."""
-    v = MATERIAS[clave]
+def resumen(clave: str, activos: list[str] | None = None, db: Session | None = None) -> dict:
+    """Ficha de una materia. Con `activos` (módulos del despacho) marca cuáles tiene encendidos."""
+    v = config(db)[clave]
     mods = [{"clave": k, "nombre": modulos.MODULOS[k]["nombre"], "descripcion": modulos.MODULOS[k]["descripcion"],
              **({"activo": k in activos} if activos is not None else {})}
             for k in v["modulos"] if k in modulos.MODULOS and modulos.MODULOS[k].get("en_venta", True)]
     return {"clave": clave, "nombre": v["nombre"], "descripcion": v["descripcion"], "destacada": v["destacada"],
-            "modulos": mods, "procedimientos": procedimientos(clave), "plazos": plazos(clave)}
+            "modulos": mods, "procedimientos": procedimientos(clave), "plazos": plazos(clave),
+            **{c: v[c] for c in EDITABLES_LISTA if c != "modulos"}}
 
 
-def catalogo() -> list[dict]:
+def catalogo(db: Session | None = None, todas: bool = False) -> list[dict]:
+    """Catálogo en el orden del panel. Sin `todas`, solo las especialidades habilitadas."""
     return [{"clave": k, "nombre": v["nombre"], "descripcion": v["descripcion"], "destacada": v["destacada"],
+             "habilitada": v["habilitada"], "visible_home": v["visible_home"],
              "modulos": [x for x in v["modulos"] if x in modulos.MODULOS],
              "procedimientos": sum(p["materia"] == k for p in PROCEDIMIENTOS),
-             "plazos": sum(p["materia"] == k for p in plazos_legales.PLAZOS)} for k, v in MATERIAS.items()]
+             "plazos": sum(p["materia"] == k for p in plazos_legales.PLAZOS)}
+            for k, v in config(db).items() if todas or v["habilitada"]]
 
 
 def sugeridas(db: Session, organizacion_id: int) -> list[str]:
@@ -192,11 +303,15 @@ def elegidas(db: Session, organizacion_id: int) -> tuple[list[str], bool]:
     filas = db.scalars(select(m.OrganizacionMateria).where(m.OrganizacionMateria.organizacion_id == organizacion_id,
                                                            m.OrganizacionMateria.activa.is_(True))
                        .order_by(m.OrganizacionMateria.orden, m.OrganizacionMateria.id)).all()
+    p = principal(db, organizacion_id)
+
+    def con_principal(lista: list[str]) -> list[str]:  # la especialidad principal va primero
+        return ([p] + [x for x in lista if x != p]) if p else lista
     if filas:
-        return [f.materia for f in filas if f.materia in MATERIAS], False
+        return con_principal([f.materia for f in filas if f.materia in MATERIAS]), False
     hay_filas = db.scalar(select(func.count()).select_from(m.OrganizacionMateria)
                           .where(m.OrganizacionMateria.organizacion_id == organizacion_id))
-    return ([], False) if hay_filas else (sugeridas(db, organizacion_id), True)
+    return (con_principal([]), False) if hay_filas else (con_principal(sugeridas(db, organizacion_id)), True)
 
 
 def guardar(db: Session, organizacion_id: int, claves: list[str]) -> list[str]:

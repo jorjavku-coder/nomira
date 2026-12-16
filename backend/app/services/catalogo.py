@@ -29,10 +29,15 @@ from .. import models as m
 from ..db import get_db
 
 ESTADOS = ("activo", "beta", "pausado", "deshabilitado")
-ESPECIALIDADES = {
-    "pensiones": "Pensiones y seguridad social", "laboral": "Laboral", "civil": "Civil", "familiar": "Familiar",
-    "mercantil": "Mercantil", "amparo": "Amparo", "administrativo": "Administrativo", "notarial": "Notarial",
-}
+# Especialidades = materias (services/materias.py): una sola lista para módulos, planes, despachos y sitio.
+# «pensiones» era la clave anterior de «seguridad_social» y se acepta como sinónimo.
+from .materias import MATERIAS as _MATERIAS
+ESPECIALIDADES = {k: v["nombre"] for k, v in _MATERIAS.items() if k != "otra"}
+ALIAS_ESPECIALIDAD = {"pensiones": "seguridad_social"}
+
+
+def normalizar_especialidades(lista) -> list[str]:
+    return list(dict.fromkeys(ALIAS_ESPECIALIDAD.get(x, x) for x in (lista or [])))
 CATEGORIAS = ("Casos y trámites", "Día a día", "Crecer el despacho", "Mi despacho", "Herramientas gratis", "Clientes finales")
 # Interruptores de visibilidad (independientes del estado operativo)
 VISIBILIDAD = {
@@ -54,12 +59,12 @@ _P, _C, _O = "principal", "complemento", "oculto"
 INVENTARIO: list[dict] = [
     # --- Contratables (por despacho) ---
     {"clave": "afore", "tipo": "contratable", "oferta": _P, "nombre": "Pensiones y AFORE", "categoria": "Casos y trámites",
-     "icono": "afore", "especialidades": ["pensiones"], "rutas": ["/afore"]},
+     "icono": "afore", "especialidades": ["seguridad_social"], "rutas": ["/afore"]},
     {"clave": "agenda", "tipo": "contratable", "oferta": _P, "nombre": "Expedientes, agenda y vencimientos",
      "categoria": "Día a día", "icono": "agenda", "especialidades": list(ESPECIALIDADES), "rutas": ["/agenda"],
      "nota": "Un solo módulo cubre «Expedientes» y «Agenda y vencimientos» (asuntos con plazos y audiencias): no se duplica."},
     {"clave": "evidencia", "tipo": "contratable", "oferta": _P, "nombre": "Evidencias (pruebas del juicio)",
-     "categoria": "Casos y trámites", "icono": "evidencia", "especialidades": ["pensiones", "laboral", "civil", "familiar", "mercantil", "amparo"],
+     "categoria": "Casos y trámites", "icono": "evidencia", "especialidades": ["seguridad_social", "laboral", "civil", "familiar", "mercantil", "amparo"],
      "rutas": ["/evidencia"]},
     {"clave": "connect", "tipo": "contratable", "oferta": _P, "nombre": "Nomira Connect (portal del cliente)",
      "categoria": "Día a día", "icono": "connect", "especialidades": list(ESPECIALIDADES), "rutas": ["/connect"]},
@@ -102,11 +107,11 @@ INVENTARIO: list[dict] = [
     {"clave": "conector_claude", "tipo": "publico", "oferta": _P, "nombre": "Conector con Claude", "categoria": "Herramientas gratis",
      "icono": "asistente", "especialidades": list(ESPECIALIDADES), "rutas": ["/conector-claude"]},
     {"clave": "calculadoras", "tipo": "publico", "oferta": _C, "nombre": "Calculadoras jurídicas gratis",
-     "categoria": "Herramientas gratis", "icono": "liquidaciones", "especialidades": ["pensiones", "laboral"],
+     "categoria": "Herramientas gratis", "icono": "liquidaciones", "especialidades": ["seguridad_social", "laboral"],
      "rutas": ["/calculadora-pension-imss", "/calculadora-finiquito", "/calculadora-aguinaldo", "/calculadora-sueldo-neto", "/calculadora-jornada"],
      "herramienta": True},
     {"clave": "mi_pension", "tipo": "publico", "oferta": "b2c", "nombre": "Mi Pensión ISSEMyM (pensionados)",
-     "categoria": "Clientes finales", "icono": "afore", "especialidades": ["pensiones"], "rutas": ["/mi-pension"]},
+     "categoria": "Clientes finales", "icono": "afore", "especialidades": ["seguridad_social"], "rutas": ["/mi-pension"]},
 ]
 INV = {x["clave"]: x for x in INVENTARIO}
 
@@ -150,6 +155,7 @@ def config(db: Session) -> dict[str, dict]:
         datos = {**ini, **(f.datos or {})} if f else dict(ini)
         if f:
             datos["estado"], datos["orden"] = f.estado, f.orden
+        datos["especialidades"] = normalizar_especialidades(datos.get("especialidades"))
         x = INV[clave]
         res[clave] = {**datos, "clave": clave, "tipo": x["tipo"], "rutas": x.get("rutas", []), "nota": x.get("nota"),
                       "sin_apagar": bool(x.get("sin_apagar")), "personalizado": bool(f),
@@ -187,6 +193,8 @@ def guardar(db: Session, clave: str, cambios: dict, quien: str) -> tuple[dict, d
                 raise HTTPException(422, "Categoría inválida.")
         elif k in LISTAS:
             v = [str(x).strip()[:300] for x in (v or []) if str(x).strip()][:20]
+            if k == "especialidades":
+                v = normalizar_especialidades(v)
             if k == "especialidades" and set(v) - set(ESPECIALIDADES):
                 raise HTTPException(422, "Especialidad desconocida.")
             if k == "dependencias":
@@ -261,8 +269,8 @@ def requiere_funcion(clave: str):
 # Planes que se muestran en la página pública con el enfoque en pensiones; el resto queda oculto (no se borra ni deja
 # de poder cotizarse). Nombres y módulos fijos según la propuesta comercial de dic 2026.
 PLANES_PENSIONES = {
-    "independiente_pensiones": {"nombre": "Independiente Pensiones", "especialidades": ["pensiones"], "destacado": False},
-    "despacho": {"nombre": "Despacho Pensiones", "especialidades": ["pensiones"], "destacado": True, "modulos_fijos": ["afore"]},
+    "independiente_pensiones": {"nombre": "Independiente Pensiones", "especialidades": ["seguridad_social"], "destacado": False},
+    "despacho": {"nombre": "Despacho Pensiones", "especialidades": ["seguridad_social"], "destacado": True, "modulos_fijos": ["afore"]},
 }
 
 

@@ -20,6 +20,8 @@ class Organizacion(Base):
     __tablename__ = "organizaciones"
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(200))
+    # Especialidad principal (clave de services/materias.MATERIAS): ordena el menú y el inicio. La asigna el panel.
+    especialidad_principal: Mapped[str | None] = mapped_column(String(30))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     # Marca del cliente: se guarda en la base (no en disco) ya normalizada a PNG.
     logo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
@@ -3147,6 +3149,18 @@ class CtEvento(Base):
     detalle: Mapped[str | None] = mapped_column(String(500))
     ip: Mapped[str | None] = mapped_column(String(64))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class PlEspecialidad(Base):
+    """Configuración de una especialidad (materia) en el catálogo central del panel. Sin fila se usan los valores de
+    services/materias.py. Deshabilitarla solo deja de ofrecerla: no borra la elección de ningún despacho ni sus asuntos."""
+    __tablename__ = "pl_especialidades"
+    clave: Mapped[str] = mapped_column(String(30), primary_key=True)
+    habilitada: Mapped[bool] = mapped_column(Boolean, default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    datos: Mapped[dict] = mapped_column(JSON, default=dict)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    actualizado_por: Mapped[str | None] = mapped_column(String(254))
 
 
 class OrganizacionMateria(Base):

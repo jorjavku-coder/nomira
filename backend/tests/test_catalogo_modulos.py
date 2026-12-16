@@ -18,7 +18,7 @@ def test_inventario_completo_y_valores_iniciales(plataforma):
     assert set(MODULOS) <= claves  # ningún módulo contratable queda fuera del catálogo
     assert {"asistente", "tesis", "novedades", "tiempo", "reportes", "conector_claude", "mi_pension", "calculadoras"} <= claves
     afore = next(x for x in r["modulos"] if x["clave"] == "afore")
-    assert afore["estado"] == "activo" and afore["visible_home"] and "pensiones" in afore["especialidades"]
+    assert afore["estado"] == "activo" and afore["visible_home"] and "seguridad_social" in afore["especialidades"]
     nomina = next(x for x in r["modulos"] if x["clave"] == "nomina")
     # valores iniciales = lo que el sitio muestra hoy; el enfoque en pensiones se aplica con su botón (test_planes_panel)
     assert nomina["visible_precios"] and nomina["disponible_contratacion"] and nomina["estado"] == "activo"

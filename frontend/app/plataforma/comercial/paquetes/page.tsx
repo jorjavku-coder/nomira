@@ -9,7 +9,7 @@ const ESTADO: Record<string, string> = { activo: "bg-emerald-100 text-emerald-80
 const CAMPO: Record<string, string> = { precio_mensual: "Precio mensual", modulos_incluidos: "Módulos incluidos", usuarios: "Usuarios", almacenamiento_gb: "Almacenamiento (GB)",
   estado: "Estado", activo: "Activo", unidad_gb: "GB por bloque", nombre: "Nombre", descripcion: "Descripción", ciclo: "Ciclo", iva_pct: "IVA %", orden: "Orden",
   visible_publico: "Visible en la página", destacado: "Destacado", ia_usos: "Usos de IA", especialidades: "Especialidades", modulos_fijos: "Módulos fijos" };
-const ESPECIALIDADES: Record<string, string> = { pensiones: "Pensiones y seguridad social", laboral: "Laboral", civil: "Civil", familiar: "Familiar",
+const ESPECIALIDADES: Record<string, string> = { seguridad_social: "Pensiones y seguridad social", laboral: "Laboral", civil: "Civil", familiar: "Familiar",
   mercantil: "Mercantil", amparo: "Amparo", administrativo: "Administrativo", notarial: "Notarial" };
 
 /** Datos completos del plan para guardarlo con un solo cambio. */

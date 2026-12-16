@@ -51,3 +51,13 @@ Inventario para el Administrador de módulos. Ningún módulo se eliminó; todos
 - Límites de consumo por despacho y especialidad principal (Partes 2 y 4).
 - Planes compatibles y precio adicional en el catálogo (Parte 2, con `cm_paquetes`).
 - Funciones apagadas: el menú y la API las respetan; las páginas internas muestran el error 403 si se abren por enlace directo.
+
+## Parte 4: especialidades (dic 2026)
+- Las especialidades son las materias de `services/materias.py` (17). El panel las edita en `pl_especialidades`:
+  habilitada, principal, orden, nombre, descripción, módulos compatibles, tipos de expediente, documentos, checklist,
+  fuentes y calculadoras. Procedimientos, etapas y plazos siguen siendo los de referencia (solo lectura).
+- «pensiones» quedó unificada con «seguridad_social» (migración 0062; se acepta como sinónimo).
+- Cada despacho puede tener una especialidad principal (`organizaciones.especialidad_principal`): sus módulos suben a
+  un grupo propio en el menú y la materia aparece primero en «Mis materias».
+- Pendiente: integrar documentos, evidencias, análisis IA, cronología y cálculos dentro de cada expediente, y el
+  diagnóstico inteligente de expedientes de pensiones (requiere diseño propio).
