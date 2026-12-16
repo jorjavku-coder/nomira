@@ -270,7 +270,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const ordenados = especialidad
     ? [todos[0], ...todos.filter((e) => e !== todos[0] && deEspecialidad(e))
         // en el orden de la especialidad (p. ej. Pensiones: AFORE primero); dentro de un mismo módulo, el orden del menú
-        .map((e, i) => ({ e, i, o: especialidad.modulos.indexOf(MODULO_DE_RUTA[e.href]) })).sort((a, b) => a.o - b.o || a.i - b.i)
+        .map((e, i) => ({ e, i: e.href === "/app" ? -1 : i, o: especialidad.modulos.indexOf(MODULO_DE_RUTA[e.href]) })).sort((a, b) => a.o - b.o || a.i - b.i)
         .map(({ e }) => ({ ...e, grupo: especialidad.nombre })),
        ...todos.filter((e) => e !== todos[0] && !deEspecialidad(e))]
     : todos;

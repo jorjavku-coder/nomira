@@ -161,7 +161,7 @@ EXTRA_INICIAL: dict[str, dict] = {
                     "Ley de Seguridad Social para los Servidores Públicos del Estado de México y Municipios",
                     "Jurisprudencia del Semanario Judicial de la Federación"],
         "calculadoras": ["/calculadora-pension-imss", "/mi-pension"],
-        "modulos": ["afore", "agenda", "evidencia", "connect", "nomina"],
+        "modulos": ["afore", "nomina", "agenda", "evidencia", "connect"],
     },
     "laboral": {"fuentes": ["Ley Federal del Trabajo", "Jurisprudencia del Semanario Judicial de la Federación"],
                 "calculadoras": ["/calculadora-finiquito", "/calculadora-aguinaldo", "/calculadora-sueldo-neto", "/calculadora-jornada"]},
