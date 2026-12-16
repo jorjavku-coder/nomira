@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from .config import ajustes
 from .db import SessionLocal, engine
-from .routers import (acceso, tiempo as tiempo_r, reportes as reportes_r, video_publico, avisos_externos, materias as materias_r, plataforma_materias, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
+from .routers import (acceso, tiempo as tiempo_r, reportes as reportes_r, video_publico, avisos_externos, materias as materias_r, plataforma_materias, plataforma_modulos, contratos as contratos_r, contratos_publico, chat_ventas, pension_publico, plataforma_pension, novedades as novedades_r, inicio, connect, connect_publico, club, club_publico, plataforma_club, crecimiento as crecimiento_r, crecimiento_publico, plataforma_crecimiento, tienda_publico, mcp as mcp_r, academia, asistente, academia_medios, afore, agenda, agenda_estrados, agenda_feed, bolsa, bolsa_publico, clientes, cobro, rh, rh_portal, plataforma_tesis, tesis, escrituracion, escrituracion_publico, liquidaciones, liquidaciones_publico, ventas, afore_publico, auth, catalogos, comercial, comercial_publico, cupones, documentos, evidencia,
                       evidencia_publica, expedientes, ia, leads, leads_publico, legal, organizacion, plataforma, plataforma_academia, plataforma_legal,
                       soporte, solicitudes)
 from .services.evidencia.procesamiento import recuperar_interrumpidos as recuperar_evidencia
@@ -20,6 +20,7 @@ from .services.agenda import avisos as agenda_avisos, estrados as agenda_estrado
 from .services.tesis import repositorio as tesis_repo
 from .services.clientes import cobro as cobro_srv
 from .services.modulos import requiere_modulo
+from .services.catalogo import requiere_funcion
 from .services import correo
 from .services.envios import ejecutar_recordatorios
 from .services.plataforma import asegurar_admin_inicial
@@ -224,37 +225,38 @@ app.include_router(leads.router, dependencies=[Depends(requiere_modulo("leads"))
 # Formulario de contacto, entrada de otros sistemas y anuncios de Meta: validan su enlace, clave o firma.
 app.include_router(leads_publico.router)
 app.include_router(academia.router, dependencies=[Depends(requiere_modulo("academia"))])
-app.include_router(bolsa.router)  # Bolsa de trabajo (gratis); las pruebas exigen el módulo «psicometria»
+app.include_router(bolsa.router, dependencies=[Depends(requiere_funcion("bolsa"))])  # Bolsa de trabajo (gratis); las pruebas exigen el módulo «psicometria»
 app.include_router(bolsa_publico.router)
-app.include_router(tesis.router)  # Biblioteca de tesis del SJF (todos los despachos)
+app.include_router(tesis.router, dependencies=[Depends(requiere_funcion("tesis"))])  # Biblioteca de tesis del SJF (todos los despachos)
 app.include_router(plataforma_tesis.router)
 app.include_router(materias_r.router)  # materias jurídicas del despacho (no se cobran: ordenan)
 app.include_router(materias_r.publico)
 app.include_router(plataforma_materias.router)
+app.include_router(plataforma_modulos.router)  # Administrador de módulos (catálogo central y acceso por despacho)
 app.include_router(video_publico.router)  # video de bienvenida (público)
 app.include_router(rh.router, dependencies=[Depends(requiere_modulo("rh"))])  # Recursos humanos (módulo de pago)
 app.include_router(inicio.router)  # Inicio: resumen de lo de hoy (solo módulos activos)
 app.include_router(rh_portal.router)  # portal del empleado: enlace + NIP
 app.include_router(cobro.router)  # Cobro en línea y CFDI con las cuentas del propio despacho
 app.include_router(clientes.router)  # Clientes del despacho: incluido en todos los planes
-app.include_router(tiempo_r.router)  # Registro de horas: incluido en todos los planes
-app.include_router(reportes_r.router)  # Reportes del despacho (administrador): incluido en todos los planes
+app.include_router(tiempo_r.router, dependencies=[Depends(requiere_funcion("tiempo"))])  # Registro de horas: incluido en todos los planes
+app.include_router(reportes_r.router, dependencies=[Depends(requiere_funcion("reportes"))])  # Reportes del despacho (administrador): incluido en todos los planes
 app.include_router(escrituracion.router, dependencies=[Depends(requiere_modulo("escrituracion"))])
 app.include_router(escrituracion_publico.router)  # seguimiento por enlace (X-Enlace)
 app.include_router(contratos_r.router, dependencies=[Depends(requiere_modulo("contratos"))])  # Contratos con firma electrónica
 app.include_router(contratos_publico.router)  # firma por enlace (X-Enlace) + código
 app.include_router(connect.router, dependencies=[Depends(requiere_modulo("connect"))])  # Portal del cliente (panel)
 app.include_router(connect_publico.router)
-app.include_router(club.router)  # Club Nomira: beneficios para los usuarios de los despachos (sin módulo: todos)
+app.include_router(club.router, dependencies=[Depends(requiere_funcion("club"))])  # Club Nomira: beneficios para los usuarios de los despachos (sin módulo: todos)
 app.include_router(club_publico.router)  # verificar credencial, logos de aliados y «Quiero ser aliado»
-app.include_router(crecimiento_r.router)  # Premios y referidos: trivia, ruleta, tienda, invitaciones y red de casos
+app.include_router(crecimiento_r.router, dependencies=[Depends(requiere_funcion("premios"))])  # Premios y referidos: trivia, ruleta, tienda, invitaciones y red de casos
 app.include_router(crecimiento_publico.router)
 app.include_router(tienda_publico.router)
 app.include_router(mcp_r.router)  # conector de Nomira para Claude (MCP, solo consultas públicas)  # precios públicos y carrito → cotización formal  # invitaciones y «quiero que un abogado revise mi caso»
 app.include_router(plataforma_crecimiento.router)
 app.include_router(plataforma_club.router)  # panel de Nomira: aliados, beneficios y métricas  # portal del cliente de Portal del cliente (X-Enlace + código)
 app.include_router(liquidaciones.router, dependencies=[Depends(requiere_modulo("nomina"))])
-app.include_router(asistente.router)  # Asistente IA: incluido en todos los planes, con usos al mes
+app.include_router(asistente.router, dependencies=[Depends(requiere_funcion("asistente"))])  # Asistente IA: incluido en todos los planes, con usos al mes
 app.include_router(liquidaciones_publico.router)  # calculadora gratuita del sitio (sin sesión, con límite por IP)
 app.include_router(agenda.router, dependencies=[Depends(requiere_modulo("agenda"))])
 app.include_router(agenda_estrados.router, dependencies=[Depends(requiere_modulo("agenda"))])
@@ -271,7 +273,7 @@ app.include_router(ventas.router)  # CRM de Nomira: todo el equipo del panel
 app.include_router(plataforma_academia.router)  # solo superadministrador (dependencia en el propio router)
 app.include_router(comercial_publico.router)
 app.include_router(chat_ventas.router)  # chat de ayuda del sitio público (sin sesión)
-app.include_router(novedades_r.router)  # Novedades legales (DOF y periódicos estatales): incluido en todos los planes
+app.include_router(novedades_r.router, dependencies=[Depends(requiere_funcion("novedades"))])  # Novedades legales (DOF y periódicos estatales): incluido en todos los planes
 app.include_router(novedades_r.publico)
 app.include_router(pension_publico.router)  # Mi pensión ISSEMYM: clientes finales (pensionados), no despachos
 app.include_router(plataforma_pension.router)

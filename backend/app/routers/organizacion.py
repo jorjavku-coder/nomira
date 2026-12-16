@@ -58,7 +58,9 @@ class Nombre(BaseModel):
 
 @router.get("")
 def ver(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
-    return {**_datos(_org(db, u)), "modulos": modulos.estado(db, u.organizacion_id)}
+    from ..services import catalogo
+    return {**_datos(_org(db, u)), "modulos": modulos.estado(db, u.organizacion_id),
+            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id)}
 
 
 class Activacion(BaseModel):
@@ -102,7 +104,13 @@ def contratar_modulo(modulo: str, request: Request, u: m.Usuario = Depends(solo_
     if modulo not in modulos.MODULOS:
         raise HTTPException(404, "Módulo desconocido.")
     o = _org(db, u)
-    if modulos.estado(db, o.id)[modulo]["contratado"]:
+    est = modulos.estado(db, o.id)[modulo]
+    if not est["contratado"]:  # Administrador de módulos: pausado, beta o retirado de la venta no se contrata solo
+        from ..services import catalogo
+        cfg = catalogo.config(db)[modulo]
+        if not cfg["disponible_contratacion"] or not (cfg["estado"] == "activo" or (cfg["estado"] == "beta" and est["beta"])):
+            raise HTTPException(409, "Ese módulo no está disponible para contratar por ahora. Escríbanos a soporte y lo revisamos.")
+    if est["contratado"]:
         nuevo = modulos.fijar(db, o.id, modulo, activo=True)
         db.commit()
         return {"activado": True, "modulo": nuevo}

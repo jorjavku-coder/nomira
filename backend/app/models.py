@@ -382,7 +382,21 @@ class OrganizacionModulo(Base):
     modulo: Mapped[str] = mapped_column(String(30))  # nomina | evidencia
     contratado: Mapped[bool] = mapped_column(Boolean, default=False)
     activo: Mapped[bool] = mapped_column(Boolean, default=False)
+    beta: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # acceso a módulos en estado beta
+    vence: Mapped[date | None] = mapped_column(Date)  # acceso temporal: después de esta fecha deja de estar activo
     actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, onupdate=ahora)
+
+
+class PlModulo(Base):
+    """Configuración de un módulo en el catálogo central (Administrador de módulos del panel). Sin fila se usan los
+    valores iniciales de services/catalogo.py. Cambiar el estado nunca borra datos."""
+    __tablename__ = "pl_modulos"
+    clave: Mapped[str] = mapped_column(String(40), primary_key=True)
+    estado: Mapped[str] = mapped_column(String(15), default="activo")  # activo | beta | pausado | deshabilitado
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    datos: Mapped[dict] = mapped_column(JSON, default=dict)  # nombre, descripción, beneficios, visibilidad, etc.
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    actualizado_por: Mapped[str | None] = mapped_column(String(254))
 
 
 # ---------------------------------------------------------------------------------------------

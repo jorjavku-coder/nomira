@@ -20,6 +20,7 @@ const ICONOS: Record<string, React.ReactNode> = {
   comercial: <><path d="M6 3h9l3 3v15H6z" /><path d="M15 3v3h3M9 11h6M9 15h6M9 19h3" /></>,
   ventas: <><path d="M4 19h16M7 15l3-4 3 2 4-6" /><circle cx="17" cy="7" r="1.6" fill="currentColor" stroke="none" /></>,
   cupones: <><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z" /><path d="M9.5 14.5l5-5" /><circle cx="9.7" cy="9.7" r=".9" fill="currentColor" stroke="none" /><circle cx="14.3" cy="14.3" r=".9" fill="currentColor" stroke="none" /></>,
+  modulos: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M17 13.5v7M13.5 17h7" /></>,
   academia: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6" /></>,
 };
 function Icono({ nombre }: { nombre: string }) {
@@ -72,6 +73,7 @@ export default function ShellPlataforma({ children }: { children: React.ReactNod
     { href: "/plataforma/legal", texto: "Legal", icono: "legal", activo: ruta.startsWith("/plataforma/legal"), n: cont?.arco_pendientes },
     { href: "/plataforma/tesis", texto: "Tesis (SJF)", icono: "legal", activo: ruta.startsWith("/plataforma/tesis") },
     { href: "/plataforma/materias", texto: "Materias", icono: "legal", activo: ruta.startsWith("/plataforma/materias") },
+    { href: "/plataforma/modulos", texto: "Administrador de módulos", icono: "modulos", activo: ruta.startsWith("/plataforma/modulos") },
     { href: "/plataforma/club", texto: "Club Nomira", icono: "club", activo: ruta.startsWith("/plataforma/club") },
     { href: "/plataforma/crecimiento", texto: "Juegos y referidos", icono: "premios", activo: ruta.startsWith("/plataforma/crecimiento") },
     ...(esSuperadmin(sesion) ? [{ href: "/plataforma/comercial", texto: "Comercial", icono: "comercial", activo: ruta.startsWith("/plataforma/comercial") },

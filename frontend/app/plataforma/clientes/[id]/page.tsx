@@ -79,6 +79,8 @@ export default function Cliente() {
         </section>
       )}
 
+      <AccesoModulos cid={c.id} version={JSON.stringify(c.modulos)} onOk={(m) => { setOk(m); setError(""); }} onError={setError} />
+
       <section className="tarjeta mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-300 px-5 py-3">
           <h2 className="font-semibold text-marino">Usuarios del cliente</h2>
@@ -287,6 +289,54 @@ function Suscripcion({ c, onCambio, onError }: { c: any; onCambio: (m: string) =
         </div>
       )}
       {registrar && <RegistrarPeriodo cliente={c} s={s} onCerrar={() => setRegistrar(false)} onListo={(nuevo) => { setS(nuevo); setRegistrar(false); onCambio("Periodo registrado."); }} />}
+    </section>
+  );
+}
+
+
+const BLOQUEO: Record<string, string> = { deshabilitado: "Deshabilitado en general", beta: "Solo beta", vencido: "Acceso vencido",
+  "apagado para el despacho": "Apagado para este despacho" };
+
+/** Pestaña «Módulos y especialidades»: acceso beta, vencimiento y funcionalidades incluidas por despacho, con historial. */
+function AccesoModulos({ cid, version, onOk, onError }: { cid: number; version: string; onOk: (m: string) => void; onError: (m: string) => void }) {
+  const [d, setD] = useState<any>(null);
+  const cargar = useCallback(() => apiP.get(`/clientes/${cid}/acceso-modulos`).then(setD).catch((e) => onError(e.message)), [cid]);
+  useEffect(() => { cargar(); }, [cargar, version]);
+  const cambiar = async (clave: string, cambios: any, m: string) => {
+    try { await apiP.patch(`/clientes/${cid}/acceso-modulos/${clave}`, cambios); onOk(m); cargar(); } catch (e: any) { onError(e.message); }
+  };
+  if (!d) return null;
+  return (
+    <section className="tarjeta mt-6 p-5">
+      <h2 className="font-semibold text-marino">Módulos y especialidades</h2>
+      <p className="mt-1 text-sm text-slate-500">Acceso de este despacho a cada módulo: beta, fecha de vencimiento y funciones incluidas.
+        El estado general se cambia en el <Link href="/plataforma/modulos" className="text-turquesa-700 underline">Administrador de módulos</Link>. Nada de esto borra datos.</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="tabla">
+          <thead><tr><th>Módulo</th><th>Situación</th><th className="text-center">Habilitado</th><th className="text-center">Beta</th><th>Vence</th></tr></thead>
+          <tbody>{d.modulos.map((x: any) => (
+            <tr key={x.clave}>
+              <td><b className="text-marino">{x.nombre}</b><span className="block text-[11px] text-slate-500">{x.tipo === "contratable" ? (x.nucleo ? "Incluido en el plan" : "Se contrata") : "Incluido en todos los planes"}</span></td>
+              <td className="text-sm">{x.activo ? <span className="font-semibold text-turquesa-700">Disponible</span>
+                : <span className="text-slate-500">{x.bloqueo ? BLOQUEO[x.bloqueo] || x.bloqueo : x.contratado ? "Desactivado por el cliente" : "No contratado"}</span>}</td>
+              <td className="text-center">{x.tipo === "incluido" ? (
+                <input type="checkbox" className="h-4 w-4 accent-turquesa" disabled={x.sin_apagar} checked={x.habilitado} aria-label={`Habilitar ${x.nombre}`}
+                  onChange={(e) => cambiar(x.clave, { habilitado: e.target.checked }, e.target.checked ? `«${x.nombre}» habilitado.` : `«${x.nombre}» apagado para este despacho.`)} />)
+                : <span className="text-xs text-slate-400">{x.contratado ? "Contratado" : "—"}</span>}</td>
+              <td className="text-center"><input type="checkbox" className="h-4 w-4 accent-violet-600" checked={x.beta} aria-label={`Acceso beta a ${x.nombre}`}
+                onChange={(e) => cambiar(x.clave, { beta: e.target.checked }, e.target.checked ? `Acceso beta a «${x.nombre}» otorgado.` : `Acceso beta a «${x.nombre}» retirado.`)} /></td>
+              <td><input type="date" className="campo py-1 text-sm" value={x.vence || ""} aria-label={`Vencimiento de ${x.nombre}`}
+                onChange={(e) => cambiar(x.clave, { vence: e.target.value }, e.target.value ? `«${x.nombre}» vence el ${e.target.value}.` : `«${x.nombre}» sin vencimiento.`)} /></td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <h3 className="mt-4 text-sm font-semibold text-marino">Historial de activaciones</h3>
+      {d.historial.length === 0 ? <p className="text-xs text-slate-500">Sin cambios todavía.</p> : (
+        <ul className="mt-1 max-h-48 overflow-y-auto text-xs text-slate-600">{d.historial.map((h: any, i: number) => (
+          <li key={i}>{fechaHora(h.fecha)} · {h.quien || "Sistema"} · {h.accion.replaceAll("_", " ")} · {h.detalle.modulo}
+            {h.detalle.beta !== undefined && ` · beta: ${h.detalle.beta ? "sí" : "no"}`}{h.detalle.vence !== undefined && ` · vence: ${h.detalle.vence || "sin fecha"}`}
+            {h.detalle.habilitado !== undefined && ` · ${h.detalle.habilitado ? "habilitado" : "apagado"}`}</li>))}</ul>)}
+      <p className="mt-3 text-xs text-slate-500">La especialidad principal y los límites de consumo por despacho llegan en las siguientes etapas.</p>
     </section>
   );
 }
