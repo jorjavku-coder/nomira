@@ -232,7 +232,7 @@ def _paquete_datos(d: PaqueteIn, p: m.CmPaquete | None) -> dict:
         datos["especialidades"] = p.especialidades if p else None
     else:
         from ..services import catalogo
-        esp = list(dict.fromkeys(datos["especialidades"]))
+        esp = catalogo.normalizar_especialidades(datos["especialidades"])
         if set(esp) - set(catalogo.ESPECIALIDADES):
             raise HTTPException(422, "Especialidad desconocida.")
         datos["especialidades"] = esp or None

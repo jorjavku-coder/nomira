@@ -13,14 +13,14 @@ from sqlalchemy.orm import Session
 
 from .. import models as m
 from ..db import get_db
-from ..services import catalogo, modulos
+from ..services import catalogo, materias as mt, modulos
 from .plataforma import _cliente, _registrar, admin_plataforma, superadmin
 
 router = APIRouter(prefix="/api/plataforma", tags=["Plataforma — Administrador de módulos"])
 
 EVENTOS_CATALOGO = ("catalogo_modulo_cambiado",)
 EVENTOS_CLIENTE = ("modulo_contratado", "modulo_retirado", "modulo_acceso_cambiado", "modulo_activado", "modulo_desactivado",
-                   "modulo_activado_en_prueba", "modulo_contratado_en_linea")
+                   "modulo_activado_en_prueba", "modulo_contratado_en_linea", "especialidad_principal_cambiada")
 
 
 def _conteos(db: Session) -> dict[str, dict]:
@@ -158,7 +158,8 @@ def acceso(cid: int, a: m.AdminPlataforma = Depends(admin_plataforma), db: Sessi
     o = _cliente(db, cid)
     hist = db.scalars(select(m.Auditoria).where(m.Auditoria.organizacion_id == o.id, m.Auditoria.accion.in_(EVENTOS_CLIENTE))
                       .order_by(m.Auditoria.fecha.desc()).limit(50))
-    return {"modulos": _acceso(db, o.id),
+    return {"modulos": _acceso(db, o.id), "especialidad_principal": o.especialidad_principal,
+            "especialidades": [{"clave": c["clave"], "nombre": c["nombre"]} for c in mt.catalogo(db, todas=True)],
             "historial": [{"fecha": h.fecha.isoformat(), "accion": h.accion, "quien": h.usuario_email, "detalle": h.detalle or {}}
                           for h in hist]}
 
@@ -210,3 +211,23 @@ def cambiar_acceso(cid: int, clave: str, d: CambioAcceso, request: Request, a: m
                    detalle={"modulo": clave, **cambios})
     db.commit()
     return _acceso(db, o.id)
+
+
+class CambioEspecialidad(BaseModel):
+    especialidad: str | None = Field(None, max_length=30)  # vacío = sin especialidad principal
+
+
+@router.patch("/clientes/{cid}/especialidad")
+def especialidad_principal(cid: int, d: CambioEspecialidad, request: Request, a: m.AdminPlataforma = Depends(admin_plataforma),
+                           db: Session = Depends(get_db)):
+    o = _cliente(db, cid)
+    nueva = d.especialidad or None
+    if nueva and nueva not in mt.MATERIAS:
+        raise HTTPException(422, "Especialidad desconocida.")
+    if nueva != o.especialidad_principal:
+        antes = o.especialidad_principal
+        o.especialidad_principal = nueva
+        _registrar(db, a, "especialidad_principal_cambiada", request, organizacion_id=o.id, entidad="organizacion", entidad_id=o.id,
+                   detalle={"antes": antes, "despues": nueva})
+    db.commit()
+    return {"especialidad_principal": o.especialidad_principal}

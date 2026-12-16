@@ -30,7 +30,7 @@ def test_ocultar_plan_de_la_pagina_publica_sin_dejar_de_venderlo(plataforma, cli
     r = _editar(plataforma, medio, visible_publico=False, destacado=True, ia_usos=500, especialidades=["pensiones", "laboral"])
     assert r.status_code == 200, r.text
     x = r.json()
-    assert not x["visible_publico"] and x["destacado"] and x["ia_usos"] == 500 and x["especialidades"] == ["pensiones", "laboral"]
+    assert not x["visible_publico"] and x["destacado"] and x["ia_usos"] == 500 and x["especialidades"] == ["seguridad_social", "laboral"]  # «pensiones» es sinónimo
     publicos = cliente.get("/api/precios").json()["paquetes"]
     assert "medio" not in {p["clave"] for p in publicos}
     # no se puede calcular en línea un plan oculto, pero sigue activo para cotizaciones del equipo

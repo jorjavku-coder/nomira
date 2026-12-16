@@ -60,7 +60,8 @@ class Nombre(BaseModel):
 def ver(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     from ..services import catalogo
     return {**_datos(_org(db, u)), "modulos": modulos.estado(db, u.organizacion_id),
-            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id)}
+            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id),
+            "especialidad_principal": _org(db, u).especialidad_principal}
 
 
 class Activacion(BaseModel):

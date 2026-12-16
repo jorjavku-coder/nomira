@@ -37,17 +37,21 @@ def mias(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     elegidas, sugeridas = mt.elegidas(db, u.organizacion_id)
     conteos = _conteos(db, u.organizacion_id)
     activos = modulos.activos(db, u.organizacion_id)
-    cat = mt.catalogo()
+    cat = mt.catalogo(db, todas=False)
+    visibles = {c["clave"] for c in cat}
+    cat += [c for c in mt.catalogo(db, todas=True) if c["clave"] in elegidas and c["clave"] not in visibles]  # ya elegidas
     for c in cat:
         c["asuntos_activos"] = conteos.get(c["clave"], {}).get("activos", 0)
         c["modulos_activos"] = [x for x in c["modulos"] if x in activos]
     return {"elegidas": elegidas, "sugeridas": sugeridas, "catalogo": cat, "revisado": mt.REVISADO,
-            "puede_editar": u.rol == "administrador"}
+            "puede_editar": u.rol == "administrador", "principal": mt.principal(db, u.organizacion_id)}
 
 
 @router.put("")
 def elegir(d: Eleccion, request: Request, u: m.Usuario = Depends(solo_admin), db: Session = Depends(get_db)):
-    malas = [x for x in d.materias if x not in mt.MATERIAS]
+    ya = set(mt.elegidas(db, u.organizacion_id)[0])
+    disponibles = set(mt.habilitadas(db)) | ya  # una especialidad deshabilitada ya elegida se conserva
+    malas = [x for x in d.materias if x not in mt.MATERIAS or x not in disponibles]
     if malas:
         raise HTTPException(422, "Materia desconocida.")
     elegidas = mt.guardar(db, u.organizacion_id, d.materias)
@@ -61,7 +65,7 @@ def ver(clave: str, u: m.Usuario = Depends(usuario_actual), db: Session = Depend
     if clave not in mt.MATERIAS:
         raise HTTPException(404, "No existe esa materia.")
     activos = modulos.activos(db, u.organizacion_id)
-    r = mt.resumen(clave, activos)
+    r = mt.resumen(clave, activos, db)
     asuntos = db.scalars(select(m.AgAsunto).where(m.AgAsunto.organizacion_id == u.organizacion_id, m.AgAsunto.materia == clave,
                                                   m.AgAsunto.estado == "activo").order_by(m.AgAsunto.id.desc()).limit(50)).all()
     r["asuntos"] = [{"id": a.id, "titulo": a.titulo, "numero": a.numero, "tribunal": a.tribunal} for a in asuntos]
@@ -71,12 +75,12 @@ def ver(clave: str, u: m.Usuario = Depends(usuario_actual), db: Session = Depend
 
 
 @publico.get("")
-def catalogo_publico():
-    return {"materias": mt.catalogo(), "revisado": mt.REVISADO}
+def catalogo_publico(db: Session = Depends(get_db)):
+    return {"materias": mt.catalogo(db), "revisado": mt.REVISADO}
 
 
 @publico.get("/{clave}")
-def materia_publica(clave: str):
-    if clave not in mt.MATERIAS:
+def materia_publica(clave: str, db: Session = Depends(get_db)):
+    if clave not in mt.MATERIAS or clave not in mt.habilitadas(db):
         raise HTTPException(404, "No existe esa materia.")
-    return mt.resumen(clave) | {"core": [{"clave": k, "nombre": modulos.MODULOS[k]["nombre"]} for k in mt.CORE]}
+    return mt.resumen(clave, db=db) | {"core": [{"clave": k, "nombre": modulos.MODULOS[k]["nombre"]} for k in mt.CORE]}

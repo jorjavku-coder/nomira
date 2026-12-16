@@ -311,6 +311,12 @@ function AccesoModulos({ cid, version, onOk, onError }: { cid: number; version: 
       <h2 className="font-semibold text-marino">Módulos y especialidades</h2>
       <p className="mt-1 text-sm text-slate-500">Acceso de este despacho a cada módulo: beta, fecha de vencimiento y funciones incluidas.
         El estado general se cambia en el <Link href="/plataforma/modulos" className="text-turquesa-700 underline">Administrador de módulos</Link>. Nada de esto borra datos.</p>
+      <label className="mt-3 flex flex-wrap items-center gap-2 text-sm"><b className="text-marino">Especialidad principal:</b>
+        <select className="campo w-auto py-1" value={d.especialidad_principal || ""} aria-label="Especialidad principal"
+          onChange={async (e) => { try { await apiP.patch(`/clientes/${cid}/especialidad`, { especialidad: e.target.value || null }); onOk(e.target.value ? "Especialidad principal guardada." : "Especialidad principal quitada."); cargar(); } catch (er: any) { onError(er.message); } }}>
+          <option value="">Sin especialidad principal</option>
+          {d.especialidades.map((x: any) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}</select>
+        <span className="text-xs text-slate-500">Ordena el menú del despacho: sus módulos aparecen primero.</span></label>
       <div className="mt-3 overflow-x-auto">
         <table className="tabla">
           <thead><tr><th>Módulo</th><th>Situación</th><th className="text-center">Habilitado</th><th className="text-center">Beta</th><th>Vence</th></tr></thead>
@@ -335,8 +341,9 @@ function AccesoModulos({ cid, version, onOk, onError }: { cid: number; version: 
         <ul className="mt-1 max-h-48 overflow-y-auto text-xs text-slate-600">{d.historial.map((h: any, i: number) => (
           <li key={i}>{fechaHora(h.fecha)} · {h.quien || "Sistema"} · {h.accion.replaceAll("_", " ")} · {h.detalle.modulo}
             {h.detalle.beta !== undefined && ` · beta: ${h.detalle.beta ? "sí" : "no"}`}{h.detalle.vence !== undefined && ` · vence: ${h.detalle.vence || "sin fecha"}`}
-            {h.detalle.habilitado !== undefined && ` · ${h.detalle.habilitado ? "habilitado" : "apagado"}`}</li>))}</ul>)}
-      <p className="mt-3 text-xs text-slate-500">La especialidad principal y los límites de consumo por despacho llegan en las siguientes etapas.</p>
+            {h.detalle.habilitado !== undefined && ` · ${h.detalle.habilitado ? "habilitado" : "apagado"}`}
+            {h.accion === "especialidad_principal_cambiada" && ` · ${h.detalle.despues || "ninguna"}`}</li>))}</ul>)}
+      <p className="mt-3 text-xs text-slate-500">Los usos de IA de cada despacho se configuran en su plan (Comercial → Paquetes).</p>
     </section>
   );
 }
