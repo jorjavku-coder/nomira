@@ -77,7 +77,8 @@ export default function Precios() {
   // En planes de despacho se muestra cuánto sale cada usuario: debe bajar conforme el plan crece.
   const porUsuario = (p: any) => Math.round((Number(p.precio_mensual) * factor) / p.usuarios);
   const tarjeta = (p: any) => {
-    const recomendado = p.clave === "independiente_pensiones";
+    // «Recomendado» lo decide el panel (plan destacado); si ninguno está destacado, Independiente Pensiones.
+    const recomendado = cat?.paquetes.some((x: any) => x.destacado) ? !!p.destacado : p.clave === "independiente_pensiones";
     return (
       <button key={p.id} onClick={() => elegirPaquete(p)} aria-pressed={paq === p.id}
         className={`tarjeta relative p-5 text-left transition ${paq === p.id ? "ring-2 ring-turquesa" : "hover:-translate-y-0.5"} ${recomendado ? "border-turquesa" : ""}`}>
@@ -90,7 +91,7 @@ export default function Precios() {
           <li>✓ {textoEspecialidades(p)}</li>
           <li>✓ {p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"} · {p.almacenamiento_gb} GB</li>
           <li>✓ Agenda de plazos, portal del cliente y cobranza</li>
-          <li>✓ {usosIA(p.usuarios)} usos de IA al mes incluidos</li></ul>
+          <li>✓ {p.ia_usos ?? usosIA(p.usuarios)} usos de IA al mes incluidos</li></ul>
         {p.usuarios > 1 && <p className="mt-2 text-xs font-semibold text-turquesa-700">Equivale a ${porUsuario(p).toLocaleString("es-MX")} por usuario al mes</p>}
         {p.descripcion && <p className="mt-2 text-xs text-slate-500">{p.descripcion}</p>}
       </button>);
@@ -139,7 +140,7 @@ export default function Precios() {
             <h2 id="t-nucleo" className="font-bold text-marino">Incluido en todos los planes</h2>
             <ul className="mt-2 grid gap-1.5 text-sm text-slate-700 sm:grid-cols-2">
               {nucleo.map((x: any) => <li key={x.clave}>✓ {x.nombre}</li>)}
-              <li>✓ Expedientes, clientes y cobranza</li><li>✓ Registro de horas y reportes del despacho</li>
+              <li>✓ Clientes y cobranza</li><li>✓ Registro de horas y reportes del despacho</li>
               <li>✓ Tesis, asistente IA y Club Nomira</li></ul>
             <p className="mt-3 rounded-xl bg-crema px-3 py-2 text-xs text-slate-600"><b className="text-marino">¿Ya paga ChatGPT o Claude?</b> La IA de Nomira no se cobra aparte
               y no los sustituye: conoce sus asuntos y cita solo tesis reales. Si usa Claude, conéctelo gratis a Nomira con el{" "}

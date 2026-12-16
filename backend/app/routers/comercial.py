@@ -58,9 +58,13 @@ def _admins(db: Session) -> dict[int, str]:
 # ------------------------------------------------------------------ catálogo y configuración
 
 def paquete_dict(p: m.CmPaquete) -> dict:
+    from ..services.asistente.base import usos_por_usuarios
     return {"id": p.id, "clave": p.clave, "nombre": p.nombre, "descripcion": p.descripcion, "precio_mensual": _txt(p.precio_mensual),
             "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb, "ciclo": p.ciclo,
-            "iva_pct": _txt(p.iva_pct), "estado": p.estado, "orden": p.orden, "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or []}
+            "iva_pct": _txt(p.iva_pct), "estado": p.estado, "orden": p.orden, "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [],
+            "visible_publico": bool(p.visible_publico), "destacado": bool(p.destacado), "ia_usos": p.ia_usos,
+            "ia_usos_efectivos": p.ia_usos if p.ia_usos is not None else usos_por_usuarios(p.usuarios),
+            "especialidades": p.especialidades or []}
 
 
 def precio_dict(p: m.CmPrecio) -> dict:
@@ -198,6 +202,10 @@ class PaqueteIn(BaseModel):
     orden: int = 0
     segmento: str | None = Field(None, pattern="^(independiente|despacho)$")  # vacío = sin cambio (al crear: despacho)
     modulos_fijos: list[str] | None = Field(None, max_length=10)  # vacío = sin cambio; [] = ninguno
+    visible_publico: bool | None = None  # vacío = sin cambio (al crear: visible)
+    destacado: bool | None = None
+    ia_usos: int | None = Field(None, ge=-1, le=100_000)  # vacío = sin cambio; -1 = según el tamaño del plan
+    especialidades: list[str] | None = Field(None, max_length=10)
 
 
 def _paquete_datos(d: PaqueteIn, p: m.CmPaquete | None) -> dict:
@@ -213,6 +221,21 @@ def _paquete_datos(d: PaqueteIn, p: m.CmPaquete | None) -> dict:
         if len(fijos) > d.modulos_incluidos:
             raise HTTPException(422, "Hay más especialidades fijas que especialidades incluidas.")
         datos["modulos_fijos"] = fijos or None
+    for k, inicial in (("visible_publico", True), ("destacado", False)):
+        if datos[k] is None:
+            datos[k] = getattr(p, k) if p else inicial
+    if datos["ia_usos"] is None:
+        datos["ia_usos"] = p.ia_usos if p else None
+    elif datos["ia_usos"] == -1:
+        datos["ia_usos"] = None
+    if datos["especialidades"] is None:
+        datos["especialidades"] = p.especialidades if p else None
+    else:
+        from ..services import catalogo
+        esp = list(dict.fromkeys(datos["especialidades"]))
+        if set(esp) - set(catalogo.ESPECIALIDADES):
+            raise HTTPException(422, "Especialidad desconocida.")
+        datos["especialidades"] = esp or None
     return datos
 
 
@@ -898,6 +921,7 @@ def convertir(cid: int, d: ConvertirIn, request: Request, a: m.AdminPlataforma =
         org.ac_cursos_extra = max(org.ac_cursos_extra or 0, int(calc["cursos_extra"]))
     asig = m.CmAsignacion(organizacion_id=org.id, cotizacion_id=c.id, periodo_id=periodo.id, paquete=calc["paquete"]["nombre"], modulos=mods,
                           usuarios=calc["usuarios"]["total"], almacenamiento_gb=calc["almacenamiento"]["total_gb"],
+                          ia_usos=getattr(db.get(m.CmPaquete, calc["paquete"]["id"]), "ia_usos", None),
                           periodicidad=calc["periodicidad"]["clave"], monto=v.total, inicio=inicio, renovacion=fin + timedelta(days=1),
                           estado="activa", origen="promocional" if d.promocional else "pago",
                           motivo=d.motivo.strip() if d.promocional else None, creado_por_id=a.id,

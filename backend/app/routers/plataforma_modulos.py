@@ -91,6 +91,26 @@ def cambiar(clave: str, d: CambioModulo, request: Request, a: m.AdminPlataforma 
     return {**nuevo, **_conteos(db)[clave]}
 
 
+@router.get("/modulos/enfoque-pensiones")
+def enfoque_vista_previa(a: m.AdminPlataforma = Depends(admin_plataforma), db: Session = Depends(get_db)):
+    """Vista previa del enfoque en pensiones: qué módulos y planes cambiarían de visibilidad. No guarda nada."""
+    return catalogo.plan_enfoque_pensiones(db)
+
+
+@router.post("/modulos/enfoque-pensiones")
+def enfoque_aplicar(request: Request, a: m.AdminPlataforma = Depends(superadmin), db: Session = Depends(get_db)):
+    plan = catalogo.aplicar_enfoque_pensiones(db, a.email)
+    if plan["modulos"] or plan["planes"]:
+        for x in plan["planes"]:
+            for k, (antes, despues) in x["cambios"].items():
+                db.add(m.CmCambioPrecio(entidad="paquete", entidad_id=x["id"], campo=k, antes=str(antes)[:200],
+                                        despues=str(despues)[:200], admin_id=a.id))
+        _registrar(db, a, "enfoque_pensiones_aplicado", request, entidad="pl_modulo",
+                   detalle={"modulos": [x["clave"] for x in plan["modulos"]], "planes": [x["clave"] for x in plan["planes"]]})
+    db.commit()
+    return {"aplicado": plan, "pendiente": catalogo.plan_enfoque_pensiones(db)}
+
+
 @router.get("/modulos/{clave}/historial")
 def historial(clave: str, a: m.AdminPlataforma = Depends(admin_plataforma), db: Session = Depends(get_db)):
     if clave not in catalogo.INV:

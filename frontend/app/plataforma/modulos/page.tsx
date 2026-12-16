@@ -53,6 +53,7 @@ export default function AdministradorModulos() {
       <Aviso>{error}</Aviso>
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
       {d && <>
+        <EnfoquePensiones editable={editable} onAplicado={(m) => { setOk(m); cargar(); }} onError={setError} />
         <div className="mb-4 grid gap-3 sm:grid-cols-4">
           {(["activo", "beta", "pausado", "deshabilitado"] as const).map((e) => (
             <button key={e} onClick={() => setFiltro(filtro === e ? "todos" : e)} className={`tarjeta p-4 text-left ${filtro === e ? "ring-2 ring-turquesa" : ""}`}>
@@ -152,4 +153,51 @@ function Fila({ x, d, editable, abierto, onAbrir, guardar }: any) {
           <li key={i}>{new Date(h.fecha).toLocaleString("es-MX")} · {h.quien} · {h.accion === "catalogo_modulo_cambiado" ? `cambió ${Object.keys(h.detalle.cambios || {}).join(", ")}` : `${h.accion.replaceAll("_", " ")}${h.organizacion_id ? ` (cliente #${h.organizacion_id})` : ""}`}</li>))}</ul>)}
     </td></tr>}
   </>);
+}
+
+
+const CAMPOS: Record<string, string> = { visible_home: "home", visible_precios: "precios", visible_materias: "materias", visible_herramientas: "herramientas gratis",
+  visible_menu_publico: "menú público", destacado: "destacado", disponible_contratacion: "se puede contratar", visible_publico: "visible en la página",
+  nombre: "nombre", especialidades: "especialidades", modulos_fijos: "módulos fijos" };
+const valor = (v: any) => (typeof v === "boolean" ? (v ? "sí" : "no") : Array.isArray(v) ? (v.join(", ") || "ninguno") : String(v));
+
+/** Configuración inicial con enfoque en pensiones: vista previa de cada cambio y botón para aplicarla. Solo cambia
+ *  visibilidad, nombres y destacados; nunca precios, estados, datos ni suscripciones vigentes. */
+function EnfoquePensiones({ editable, onAplicado, onError }: { editable: boolean; onAplicado: (m: string) => void; onError: (m: string) => void }) {
+  const [vista, setVista] = useState<any>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [aplicando, setAplicando] = useState(false);
+  const cargar = () => apiP.get("/modulos/enfoque-pensiones").then(setVista).catch((e) => onError(e.message));
+  useEffect(() => { cargar(); }, []);
+  if (!vista) return null;
+  const total = vista.modulos.length + vista.planes.length;
+  if (total === 0) return (
+    <div className="mb-4 rounded-xl border border-turquesa-200 bg-turquesa-50 px-4 py-3 text-sm text-turquesa-800">
+      ✓ El enfoque en pensiones está aplicado: la página de precios muestra Independiente Pensiones y Despacho Pensiones.</div>);
+  return (
+    <section className="tarjeta mb-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-2xl">
+          <h2 className="font-semibold text-marino">Enfoque en pensiones y seguridad social</h2>
+          <p className="mt-1 text-sm text-slate-600">Deja visibles solo los módulos de pensiones y los planes <b>Independiente Pensiones ($379)</b> y <b>Despacho Pensiones ($1,090)</b>.
+            Lo demás se oculta, no se borra: quien ya lo tiene lo sigue usando y el equipo puede cotizarlo. No cambia precios.</p>
+        </div>
+        <button className="btn-sec" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Ocultar vista previa" : `Ver vista previa (${total} cambios)`}</button>
+      </div>
+      {abierto && <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div><h3 className="text-sm font-semibold text-marino">Planes</h3>
+          <ul className="mt-1 space-y-1 text-sm">{vista.planes.map((x: any) => (
+            <li key={x.id}><b>{x.nombre}</b> (${Number(x.precio_mensual).toLocaleString("es-MX")}): {Object.entries(x.cambios).map(([k, v]: any) => `${CAMPOS[k] || k}: ${valor(v[0])} → ${valor(v[1])}`).join(" · ")}</li>))}</ul></div>
+        <div><h3 className="text-sm font-semibold text-marino">Módulos</h3>
+          <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto text-sm">{vista.modulos.map((x: any) => (
+            <li key={x.clave}><b>{x.nombre}</b>: {Object.entries(x.cambios).map(([k, v]: any) => `${CAMPOS[k] || k}: ${valor(v[0])} → ${valor(v[1])}`).join(" · ")}</li>))}</ul></div>
+      </div>}
+      {abierto && editable && <button className="btn-turquesa mt-4" disabled={aplicando} onClick={async () => {
+        if (!confirm("¿Aplicar el enfoque en pensiones? Cambia lo que se muestra en la página de precios en cuanto lo aplique.")) return;
+        setAplicando(true);
+        try { await apiP.post("/modulos/enfoque-pensiones", {}); onAplicado("Enfoque en pensiones aplicado. Revise nomirasoft.com/precios."); setAbierto(false); cargar(); }
+        catch (e: any) { onError(e.message); } finally { setAplicando(false); }
+      }}>{aplicando ? "Aplicando…" : "Aplicar enfoque en pensiones"}</button>}
+    </section>
+  );
 }

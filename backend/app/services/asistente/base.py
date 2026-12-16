@@ -128,10 +128,14 @@ def usos_por_usuarios(usuarios: int | None) -> int:
 
 def incluidos_del_plan(db: Session, org: int) -> int:
     """Según la última asignación de plan del despacho; sin asignación (alta manual), lo de un plan individual."""
-    usuarios = db.scalar(select(m.CmAsignacion.usuarios).where(m.CmAsignacion.organizacion_id == org)
-                         .order_by(m.CmAsignacion.id.desc()).limit(1))
+    fila = db.execute(select(m.CmAsignacion.usuarios, m.CmAsignacion.ia_usos).where(m.CmAsignacion.organizacion_id == org)
+                      .order_by(m.CmAsignacion.id.desc()).limit(1)).first()
     base = ajustes().ia_usos_incluidos
-    return base if usuarios is None else max(base, usos_por_usuarios(usuarios))
+    if fila is None:
+        return base
+    if fila.ia_usos is not None:  # usos pactados en el plan (configurables desde el panel)
+        return fila.ia_usos
+    return max(base, usos_por_usuarios(fila.usuarios))
 
 
 def cuota(db: Session, org: int) -> dict:
