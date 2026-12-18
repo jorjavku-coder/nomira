@@ -3,6 +3,7 @@ import RedesSociales from "@/components/RedesSociales";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import CalculadorasNav from "@/components/CalculadorasNav";
+import { BotonTema } from "@/components/Tema";
 import Logo from "@/components/Logo";
 import { mxn } from "@/lib/api";
 import { CONTRATAR } from "@/lib/cta";
@@ -44,7 +45,7 @@ export default function SueldoNeto() {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link>
+          <div className="flex items-center gap-3"><BotonTema /><Link href={CONTRATAR} className="btn-turquesa">Contratar Nomira</Link></div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10">

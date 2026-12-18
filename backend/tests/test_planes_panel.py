@@ -74,6 +74,8 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     assert planes["despacho"]["cambios"]["nombre"] == ["Despacho", "Despacho Pensiones"]
     assert "independiente_pensiones" in planes  # especialidades
     mods = {x["clave"]: x for x in vista["modulos"]}
+    esp = {x["clave"]: x for x in vista["especialidades"]}
+    assert esp["laboral"]["cambios"]["visible_home"] == [True, False] and "seguridad_social" not in esp
     assert mods["rh"]["cambios"]["visible_precios"] == [True, False]
     assert "nomina" not in mods  # Recibos ISSEMyM se queda visible: es de pensiones
     # la vista previa no guarda nada
@@ -81,7 +83,9 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     precios_antes = {p.clave: p.precio_mensual for p in db.scalars(select(m.CmPaquete))}
     r = plataforma.c.post("/api/plataforma/modulos/enfoque-pensiones", headers=plataforma.h)
     assert r.status_code == 200, r.text
-    assert r.json()["pendiente"] == {"modulos": [], "planes": []}
+    assert r.json()["pendiente"] == {"modulos": [], "planes": [], "especialidades": []}
+    home = {m["clave"] for m in cliente.get("/api/publico/materias").json()["materias"] if m["visible_home"]}
+    assert home == {"seguridad_social"}  # el home queda solo con pensiones
     pub = cliente.get("/api/precios").json()
     assert [(p["nombre"], p["precio_mensual"]) for p in pub["paquetes"]] == [("Independiente Pensiones", "379.00"), ("Despacho Pensiones", "1090.00")]
     assert next(p for p in pub["paquetes"] if p["clave"] == "despacho")["destacado"]

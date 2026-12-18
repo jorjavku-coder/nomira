@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { BotonTema } from "@/components/Tema";
 import Logo from "@/components/Logo";
 
 const PASOS = [
@@ -34,7 +35,7 @@ export default function Aliados() {
       <header className="border-b border-crema-300 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-          <a href="#postular" className="btn-turquesa">Quiero ser aliado</a>
+          <div className="flex items-center gap-3"><BotonTema /><a href="#postular" className="btn-turquesa">Quiero ser aliado</a></div>
         </div>
       </header>
       <main>

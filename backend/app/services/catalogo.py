@@ -301,15 +301,28 @@ def plan_enfoque_pensiones(db: Session) -> dict:
         if dif:
             planes.append({"id": p.id, "clave": p.clave, "nombre": p.nombre, "precio_mensual": f"{p.precio_mensual:.2f}",
                            "estado": p.estado, "cambios": dif})
-    return {"modulos": mods, "planes": planes}
+    from . import materias as mt
+    esp = []
+    for k, v in mt.config(db).items():
+        objetivo = {"visible_home": k == "seguridad_social"}
+        if k == "seguridad_social":
+            objetivo["habilitada"] = True
+        dif = {c: [v.get(c), val] for c, val in objetivo.items() if v.get(c) != val}
+        if dif:
+            esp.append({"clave": k, "nombre": v["nombre"], "cambios": dif})
+    return {"modulos": mods, "planes": planes, "especialidades": esp}
 
 
 def aplicar_enfoque_pensiones(db: Session, quien: str) -> dict:
-    """Aplica la vista previa. Solo cambia visibilidad, nombres, destacados y especialidades: nunca precios, estados,
+    """Aplica la vista previa. Solo cambia visibilidad (módulos, planes y especialidades del home), nombres, destacados y
+    especialidades de los planes: nunca precios, estados,
     datos de despachos ni condiciones de suscripciones vigentes. No hace commit."""
     plan = plan_enfoque_pensiones(db)
     for x in plan["modulos"]:
         guardar(db, x["clave"], {k: v[1] for k, v in x["cambios"].items()}, quien)
+    from . import materias as mt
+    for x in plan["especialidades"]:
+        mt.guardar_config(db, x["clave"], {k: v[1] for k, v in x["cambios"].items()}, quien)
     for x in plan["planes"]:
         p = db.get(m.CmPaquete, x["id"])
         for k, (_, v) in x["cambios"].items():

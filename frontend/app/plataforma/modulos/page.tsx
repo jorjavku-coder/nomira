@@ -157,7 +157,7 @@ function Fila({ x, d, editable, abierto, onAbrir, guardar }: any) {
 
 
 const CAMPOS: Record<string, string> = { visible_home: "home", visible_precios: "precios", visible_materias: "materias", visible_herramientas: "herramientas gratis",
-  visible_menu_publico: "menú público", destacado: "destacado", disponible_contratacion: "se puede contratar", visible_publico: "visible en la página",
+  visible_menu_publico: "menú público", destacado: "destacado", habilitada: "habilitada", disponible_contratacion: "se puede contratar", visible_publico: "visible en la página",
   nombre: "nombre", especialidades: "especialidades", modulos_fijos: "módulos fijos" };
 const valor = (v: any) => (typeof v === "boolean" ? (v ? "sí" : "no") : Array.isArray(v) ? (v.join(", ") || "ninguno") : String(v));
 
@@ -170,7 +170,7 @@ function EnfoquePensiones({ editable, onAplicado, onError }: { editable: boolean
   const cargar = () => apiP.get("/modulos/enfoque-pensiones").then(setVista).catch((e) => onError(e.message));
   useEffect(() => { cargar(); }, []);
   if (!vista) return null;
-  const total = vista.modulos.length + vista.planes.length;
+  const total = vista.modulos.length + vista.planes.length + (vista.especialidades || []).length;
   if (total === 0) return (
     <div className="mb-4 rounded-xl border border-turquesa-200 bg-turquesa-50 px-4 py-3 text-sm text-turquesa-800">
       ✓ El enfoque en pensiones está aplicado: la página de precios muestra Independiente Pensiones y Despacho Pensiones.</div>);
@@ -180,7 +180,7 @@ function EnfoquePensiones({ editable, onAplicado, onError }: { editable: boolean
         <div className="max-w-2xl">
           <h2 className="font-semibold text-marino">Enfoque en pensiones y seguridad social</h2>
           <p className="mt-1 text-sm text-slate-600">Deja visibles solo los módulos de pensiones y los planes <b>Independiente Pensiones ($379)</b> y <b>Despacho Pensiones ($1,090)</b>.
-            Lo demás se oculta, no se borra: quien ya lo tiene lo sigue usando y el equipo puede cotizarlo. No cambia precios.</p>
+            El home muestra solo la especialidad de pensiones. Lo demás se oculta, no se borra: quien ya lo tiene lo sigue usando y el equipo puede cotizarlo. No cambia precios.</p>
         </div>
         <button className="btn-sec" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Ocultar vista previa" : `Ver vista previa (${total} cambios)`}</button>
       </div>
@@ -188,6 +188,8 @@ function EnfoquePensiones({ editable, onAplicado, onError }: { editable: boolean
         <div><h3 className="text-sm font-semibold text-marino">Planes</h3>
           <ul className="mt-1 space-y-1 text-sm">{vista.planes.map((x: any) => (
             <li key={x.id}><b>{x.nombre}</b> (${Number(x.precio_mensual).toLocaleString("es-MX")}): {Object.entries(x.cambios).map(([k, v]: any) => `${CAMPOS[k] || k}: ${valor(v[0])} → ${valor(v[1])}`).join(" · ")}</li>))}</ul></div>
+        {(vista.especialidades || []).length > 0 && <div className="lg:col-span-2"><h3 className="text-sm font-semibold text-marino">Especialidades en el home</h3>
+          <p className="mt-1 text-sm">{vista.especialidades.map((x: any) => `${x.nombre}: ${x.cambios.visible_home ? (x.cambios.visible_home[1] ? "se muestra" : "se oculta") : "se habilita"}`).join(" · ")}</p></div>}
         <div><h3 className="text-sm font-semibold text-marino">Módulos</h3>
           <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto text-sm">{vista.modulos.map((x: any) => (
             <li key={x.clave}><b>{x.nombre}</b>: {Object.entries(x.cambios).map(([k, v]: any) => `${CAMPOS[k] || k}: ${valor(v[0])} → ${valor(v[1])}`).join(" · ")}</li>))}</ul></div>

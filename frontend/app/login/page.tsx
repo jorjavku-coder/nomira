@@ -8,9 +8,10 @@ import { PasoCodigo } from "@/components/DosPasos";
 import { api, guardarSesion } from "@/lib/api";
 import { Aviso } from "@/components/ui";
 import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
+import PrecioDesde from "@/components/PrecioDesde";
 
 const PUNTOS = [
-  ["Desde $279 al mes", "Se paga por despacho, no por abogado. Asuntos y plazos, portal del cliente y cobranza incluidos."],
+  ["Se paga por despacho", "No por abogado. Asuntos y plazos, portal del cliente y cobranza incluidos."],
   ["Sus datos, solo suyos", "Cada despacho ve únicamente su información; ni Nomira la ve."],
   ["Todo en un lugar", "Liquidaciones, agenda, clientes, cobranza, evidencia y más."],
 ];
@@ -223,7 +224,7 @@ export default function Login() {
           {modo === "registro" && <form onSubmit={registrar} className="space-y-4">
             <div><h2 className="text-2xl font-bold text-marino">{dias ? `Pruebe Nomira ${dias} ${dias === 1 ? "día" : "días"} gratis` : "Cree la cuenta de su despacho"}</h2>
               <p className="mt-1 text-sm text-slate-500">{dias ? <>Sin tarjeta. Usted será el administrador; elija hasta 3 especialidades para probarlas. Al terminar, su información se guarda y contrata en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link>.</>
-                : <>Usted será el administrador. Para empezar a usar Nomira elija su plan en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link> (desde $279 al mes más IVA).</>}</p></div>
+                : <>Usted será el administrador. Para empezar a usar Nomira elija su plan en <Link href={CONTRATAR} className="font-semibold text-turquesa-700 underline">Precios</Link> <PrecioDesde prefijo="(desde " sufijo=" al mes más IVA)" />.</>}</p></div>
             {invitacion && <p className="rounded-xl bg-turquesa-50 p-3 text-sm text-marino" data-prueba="invitacion">🤝 Le invitó <b>{invitacion.despacho}</b>. Cuando contrate su primer plan, los dos reciben {invitacion.meses} {invitacion.meses === 1 ? "mes" : "meses"} gratis.</p>}
             {pub?.google && <><BotonGoogle modo="registro" texto="Registrarse con Google" /><Separador /></>}
             <div className="grid gap-3 sm:grid-cols-2">

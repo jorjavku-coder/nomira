@@ -10,6 +10,7 @@ import { Sesion, alCambiarSesion, api, guardarSesion, leerSesion } from "@/lib/a
 import { SECCIONES } from "@/lib/modulos";
 import { CONTRATAR, FUNDADOR } from "@/lib/cta";
 import VideoBienvenida from "@/components/VideoBienvenida";
+import PrecioDesde from "@/components/PrecioDesde";
 
 const ROLES: Record<string, string> = { administrador: "Administrador", analista: "Analista", consulta: "Consulta" };
 
@@ -395,7 +396,7 @@ function PruebaTerminada({ prueba, onSalir }: { prueba: any; onSalir: () => void
     <div className="tarjeta mx-auto mt-10 max-w-xl p-8 text-center">
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{sinPlan ? "Su cuenta está lista" : prueba?.plan === "prueba" ? "Su prueba terminó" : "Su plan venció"}</p>
       <h1 className="mt-2 text-2xl font-extrabold text-marino">{sinPlan ? "Elija su plan para empezar" : "Renueve su plan para seguir"}</h1>
-      <p className="mt-2 text-sm text-slate-600">{sinPlan ? "Desde $279 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes."
+      <p className="mt-2 text-sm text-slate-600">{sinPlan ? <><PrecioDesde prefijo="Desde " sufijo=" al mes más IVA. " />Asuntos y plazos, prospectos, portal del cliente y Academia van incluidos en todos los planes.</>
         : "Todo lo que capturó está guardado. Contrate un plan y siga exactamente donde se quedó."}</p>
       {sinPlan && <div className="mt-4"><VideoBienvenida texto="Un recorrido corto antes de elegir su plan." /></div>}
       <p className="mt-3 rounded-xl bg-turquesa-50 px-3 py-2 text-xs font-semibold text-marino">{FUNDADOR}</p>

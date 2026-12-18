@@ -162,6 +162,7 @@ EXTRA_INICIAL: dict[str, dict] = {
                     "Jurisprudencia del Semanario Judicial de la Federación"],
         "calculadoras": ["/calculadora-pension-imss", "/mi-pension"],
         "modulos": ["afore", "nomina", "agenda", "evidencia", "connect"],
+        "visible_home": True,  # el home abre con pensiones (IMSS, ISSSTE, ISSEMyM)
     },
     "laboral": {"fuentes": ["Ley Federal del Trabajo", "Jurisprudencia del Semanario Judicial de la Federación"],
                 "calculadoras": ["/calculadora-finiquito", "/calculadora-aguinaldo", "/calculadora-sueldo-neto", "/calculadora-jornada"]},
@@ -177,7 +178,8 @@ def config(db: Session | None) -> dict[str, dict]:
     res = {}
     for i, (k, v) in enumerate(MATERIAS.items()):
         extra = EXTRA_INICIAL.get(k, {})
-        base = {"nombre": v["nombre"], "descripcion": v["descripcion"], "destacada": v["destacada"], "visible_home": v["destacada"],
+        base = {"nombre": v["nombre"], "descripcion": v["descripcion"], "destacada": v["destacada"],
+                "visible_home": extra.get("visible_home", v["destacada"]),
                 "habilitada": True, "orden": (i + 1) * 10, "modulos": extra.get("modulos", v["modulos"]),
                 **{c: list(extra.get(c, [])) for c in EDITABLES_LISTA if c != "modulos"}}
         f = filas.get(k)
