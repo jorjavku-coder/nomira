@@ -287,9 +287,9 @@ export function EnviarBienvenida({ valor, onCambio }: { valor: boolean; onCambio
 }
 
 const MODULOS_ALTA = [
-  ["nomina", "Finiquitos, liquidaciones y nómina", "Liquidaciones LFT con ISR y escenarios, y revisión de recibos de nómina."],
+  ["nomina", "Finiquitos, liquidaciones y nómina", "Revisión de recibos de nómina y pensión del ISSEMyM, liquidaciones LFT con ISR y escenarios."],
   ["evidencia", "Pruebas del juicio", "Expediente probatorio con hechos, cronología y matriz."],
-  ["afore", "AFORE y pensiones", "Casos AFORE/SAR, portal del cliente y mensajes con aprobación."],
+  ["afore", "AFORE y pensiones", "Pensiones IMSS, ISSSTE e ISSEMyM, casos AFORE/SAR, portal del cliente y mensajes con aprobación."],
   ["leads", "Prospectos y consultas", "Prospectos, seguimiento, campañas y origen de los clientes."],
   ["academia", "Academia: capacitación del equipo", "Cursos para el equipo, avance y constancias de participación."],
 ];

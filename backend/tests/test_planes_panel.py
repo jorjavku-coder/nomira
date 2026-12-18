@@ -74,7 +74,8 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     assert planes["despacho"]["cambios"]["nombre"] == ["Despacho", "Despacho Pensiones"]
     assert "independiente_pensiones" in planes  # especialidades
     mods = {x["clave"]: x for x in vista["modulos"]}
-    assert mods["nomina"]["cambios"]["visible_precios"] == [True, False]
+    assert mods["rh"]["cambios"]["visible_precios"] == [True, False]
+    assert "nomina" not in mods  # Recibos ISSEMyM se queda visible: es de pensiones
     # la vista previa no guarda nada
     assert len(cliente.get("/api/precios").json()["paquetes"]) == 7
     precios_antes = {p.clave: p.precio_mensual for p in db.scalars(select(m.CmPaquete))}
@@ -93,7 +94,7 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     assert {p.clave: p.precio_mensual for p in db.scalars(select(m.CmPaquete))} == precios_antes  # precios intactos
     assert all(p.estado == "activo" for p in db.scalars(select(m.CmPaquete)))  # se pueden seguir cotizando
     # la contratación de módulos ocultos queda cerrada para nuevos, pero quien ya tiene Nómina la conserva
-    assert db.get(m.PlModulo, "nomina").datos["disponible_contratacion"] is False
+    assert db.get(m.PlModulo, "rh").datos["disponible_contratacion"] is False
 
 
 def test_enfoque_solo_superadministrador(plataforma, cliente, db):

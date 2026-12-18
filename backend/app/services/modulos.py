@@ -16,11 +16,11 @@ from .. import models as m
 from ..db import get_db
 
 MODULOS = {
-    "nomina": {"nombre": "Finiquitos, liquidaciones y nómina", "descripcion": "Finiquitos y liquidaciones LFT con ISR, neto y comparativo de escenarios, y revisión de recibos de nómina quincena por quincena. Cada concepto con su operación y su artículo: deja el Excel en cada caso laboral.",
+    "nomina": {"nombre": "Finiquitos, liquidaciones y nómina", "descripcion": "Revisión de recibos de nómina y pensión del ISSEMyM quincena por quincena, con su catálogo de claves y comparación contra el dictamen; finiquitos y liquidaciones LFT con ISR, neto y comparativo de escenarios. Cada concepto con su operación y su artículo: deja el Excel en cada caso laboral.",
                "por_defecto": True},
     "evidencia": {"nombre": "Pruebas del juicio (Evidencia)", "descripcion": "Prepare la prueba del juicio: documentos, hechos con su página, cronología y matriz de evidencia. Sepa qué hecho no tiene prueba antes de la audiencia.",
                   "por_defecto": False},
-    "afore": {"nombre": "AFORE y pensiones", "descripcion": "Trámites de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
+    "afore": {"nombre": "AFORE y pensiones", "descripcion": "Casos de pensión del IMSS, ISSSTE e ISSEMyM y retiros de AFORE y SAR con checklist, folios y seguimientos; el cliente sube sus papeles por su portal. Más casos al mes con el mismo equipo.",
               "por_defecto": False},
     "leads": {"nombre": "Prospectos y consultas", "descripcion": "Cada consulta que llega, con seguimiento y próximos pasos. Sepa qué publicidad sí le trae clientes y no deje a nadie sin respuesta.",
               "por_defecto": False, "nucleo": True},
