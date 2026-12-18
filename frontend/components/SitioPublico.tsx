@@ -1,87 +1,74 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import FormularioInformes from "@/components/FormularioInformes";
 import { EnlacesLegales } from "@/components/legal";
 import Logo from "@/components/Logo";
-import PromoPrecio from "@/components/PromoPrecio";
 import RedesSociales from "@/components/RedesSociales";
-import { REFORMAS } from "@/lib/reformas";
+import { BotonTema, SCRIPT_TEMA, useTema } from "@/components/Tema";
 import { ENLACES_PREGUNTAS, PREGUNTAS } from "@/lib/sitio";
 import { api, leerSesion, mxn } from "@/lib/api";
 import { CONTRATAR, FUNDADOR, PRUEBA, TEXTO_CONTRATAR, textoPrueba } from "@/lib/cta";
 
-// Las 5 materias principales (backend: services/materias.py PRINCIPALES). Las demás están en /materias.
-const MATERIAS_SITIO: [string, string, string][] = [
-  ["laboral", "Laboral", "Despidos, finiquitos, juicios, conciliación y pensiones"],
-  ["familiar", "Familiar", "Divorcios, pensión alimenticia, custodia y sucesiones"],
-  ["civil", "Civil", "Arrendamiento, cobro, propiedad y contratos"],
-  ["mercantil", "Mercantil", "Pagarés, juicios ejecutivos y contratos comerciales"],
-  ["amparo", "Amparo", "Indirecto, directo y suspensión, en cualquier materia"],
+/* Home con enfoque en pensiones (IMSS, ISSSTE, ISSEMyM). Las especialidades y los planes que se muestran salen del
+   panel de Nomira (Especialidades → «Mostrar en el home»; Comercial → «Visible en la página»): no hay que tocar código
+   para publicar una especialidad o un plan. Las capturas son reales con datos ficticios. */
+const NAV = [["#pensiones", "Pensiones"], ["#ia", "IA en acción"], ["#connect", "Nomira Connect"], ["/calculadora-pension-imss", "Calculadoras"], ["/precios", "Precios"]];
+
+const HALLAZGOS: [string, string, boolean][] = [
+  ["Recibos leídos", "48 talones de pensión, quincena por quincena, con su clave y concepto.", false],
+  ["Falta información", "No hay constancia de años de servicio. Se agregó a la lista del cliente.", true],
+  ["Comparación con el dictamen", "El total de los recibos no coincide con el dictamen en una clave. Marcado para revisión.", false],
+  ["Referencias verificables", "Tesis del Semanario con su registro digital y liga oficial.", false],
 ];
-const NAV = [["/materias", "Materias"], ["#modulos", "Qué incluye"], ["/calculadora-finiquito", "Calculadoras gratis"], ["/precios", "Precios"], ["#preguntas", "Preguntas"]];
-
-/** Cuadrícula «bento»: cada módulo con su captura real (datos ficticios). `ancho` = columnas de 6 en escritorio. */
-const BENTO = [
-  { clave: "agenda", nombre: "Asuntos, plazos y audiencias", lema: "Ningún plazo se le pasa, en cualquier materia", ancho: 4,
-    texto: "Plazos y audiencias con días hábiles del tribunal, responsables y avisos. Revisa los estrados por usted.",
-    puntos: ["Días hábiles", "Estrados TRIJAEM", "Expedientes PJF"], imagen: "/sitio/app-agenda.webp", ruta: "agenda",
-    alt: "Agenda de hoy en Nomira: vencidos, audiencias y plazos por validar (datos ficticios)." },
-  { clave: "celular", nombre: "En su celular", lema: "Donde esté", ancho: 2, celular: true,
-    texto: "Lo de hoy, sus pendientes y sus cobros, también desde el teléfono.",
-    puntos: ["Sin instalar nada"], imagen: "/sitio/app-cel.webp", ruta: "",
-    alt: "Inicio de Nomira en un celular con los pendientes del día (datos ficticios)." },
-  { clave: "clientes", nombre: "Clientes y cobranza", lema: "Incluido en todos los planes", ancho: 3,
-    texto: "Cada cliente capturado una vez, con su saldo, sus pagos y sus recibos.",
-    puntos: ["Saldos y vencidos", "Recibos", "Ligas de pago"], imagen: "/sitio/clientes.webp", ruta: "clientes",
-    alt: "Directorio de clientes con saldo, vencido y próximo pago (datos ficticios)." },
-  { clave: "rh", nombre: "Recursos humanos y cumplimiento laboral", lema: "Su equipo y el de sus clientes", ancho: 3,
-    texto: "Expedientes del personal, vacaciones según la LFT, avisos con acuse y portal del empleado.",
-    puntos: ["Vacaciones LFT", "Avisos con acuse", "Portal del empleado"], imagen: "/sitio/rh.webp", ruta: "rh",
-    alt: "Lista de empleados con antigüedad y expediente en Nomira (datos ficticios)." },
-  { clave: "nomina", nombre: "Finiquitos, liquidaciones y nómina", lema: "Con ISR, neto y escenarios", ancho: 2,
-    texto: "Revisa recibos de nómina y pensión del ISSEMyM quincena por quincena y calcula finiquitos y liquidaciones de la LFT.",
-    puntos: ["Cifra ligada a su página", "Operación y artículo"], imagen: "/sitio/liquidaciones.webp", ruta: "liquidaciones",
-    alt: "Calculadora de liquidación de Nomira con el desglose por concepto (datos ficticios)." },
-  { clave: "evidencia", nombre: "Pruebas del juicio (Evidencia)", lema: "El expediente probatorio", ancho: 2,
-    texto: "Propone hechos con su cita y página. Usted valida y decide.",
-    puntos: ["Hechos con fuente", "Cronología"], imagen: "/sitio/evidencia.webp", ruta: "evidencia",
-    alt: "Bandeja «Requiere tu atención» de Pruebas del juicio (datos ficticios)." },
-  { clave: "escrituracion", nombre: "Escrituración para notarías", lema: "16 actos y antilavado", ancho: 2,
-    texto: "Semáforo de «listo para firmar» y avance visible para cliente, inmobiliaria y banco.",
-    puntos: ["Vigencias", "Semáforo"], imagen: "/sitio/escrituracion.webp", ruta: "escrituracion",
-    alt: "Lista de expedientes de escrituración con semáforo (datos ficticios)." },
-  { clave: "afore", nombre: "AFORE y pensiones", lema: "Casos AFORE y SAR", ancho: 2,
-    texto: "Pensiones del IMSS, ISSSTE e ISSEMyM y casos AFORE: checklist, folios, seguimientos y portal para el cliente.",
-    puntos: ["Checklist", "CURP y NSS cifrados"], imagen: "/sitio/afore.webp", ruta: "afore",
-    alt: "Resumen «¿Qué requiere atención ahora?» de AFORE y pensiones (datos ficticios)." },
-  { clave: "leads", nombre: "Prospectos y consultas", lema: "Ningún prospecto sin respuesta", ancho: 2,
-    texto: "A quién atender hoy y qué campañas le traen clientes.",
-    puntos: ["Tablero", "Costo por cliente"], imagen: "/sitio/leads.webp", ruta: "leads",
-    alt: "Bandeja «¿A quién hay que atender?» de Prospectos y consultas (datos ficticios)." },
-  { clave: "academia", nombre: "Academia: capacitación", lema: "Capacite a su equipo", ancho: 2,
-    texto: "Cursos breves, avance por persona y constancias de participación.",
-    puntos: ["Cursos", "Constancias"], imagen: "/sitio/academia.webp", ruta: "academia",
-    alt: "Pantalla «Mi aprendizaje» de la Academia de Nomira (datos ficticios)." },
+const PROBLEMAS: [string, string][] = [
+  ["Revisión manual de documentos", "Recibos y talones leídos por Nomira, no a mano."],
+  ["Expedientes desordenados", "Cada caso con sus documentos, etapas y cronología."],
+  ["Seguimiento de plazos", "Días hábiles y avisos antes del vencimiento."],
+  ["Investigación jurídica", "Tesis del Semanario que aplican, con su registro."],
+  ["Comunicación constante con clientes", "El cliente ve su avance sin marcarte."],
 ];
-const ANCHO: Record<number, string> = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4" };
-
-const CIFRAS = [["$279", "al mes para el abogado independiente"], ["5 abogados", "por $1,090 al mes: se paga por despacho"], ["0", "programas que instalar"], ["Diaria", "revisión de estrados"]];
-
-const INCLUIDO = [
-  ["Clientes y cobranza", "Directorio, saldos, pagos y recibos."],
-  ["Asistente IA", "Borradores y resúmenes con tesis reales; usos según su plan."],
-  ["Buscador de tesis", "Jurisprudencia del SJF con filtros."],
-  ["Novedades legales", "El DOF de cada día, ordenado por su materia."],
+const DEMO: { tab: string; titulo: string; texto: string; nota: string; filas: [string, string][] }[] = [
+  { tab: "Analizar documentos", titulo: "Lee los recibos por ti", texto: "Sube los talones en PDF. Nomira separa cada quincena, identifica la clave y el concepto y suma los totales.",
+    nota: "Lo que no se lee con certeza queda marcado como pendiente: nunca se inventa.",
+    filas: [["Talones leídos", "48"], ["Periodo", "ene 2023 a dic 2024"], ["Claves distintas", "9"], ["Pendientes de revisar", "2"]] },
+  { tab: "Detectar faltantes", titulo: "Te dice qué falta", texto: "Compara lo que hay en el expediente con lo que pide el trámite y arma la lista para el cliente.",
+    nota: "La lista llega al portal del cliente para que suba lo que falta.",
+    filas: [["Identificación oficial", "Recibida"], ["CURP", "Recibida"], ["Constancia de años de servicio", "Falta"], ["Resolución de pensión", "Falta"]] },
+  { tab: "Generar cronología", titulo: "Ordena los hechos en el tiempo", texto: "Cada fecha importante, con el documento y la página de donde sale.",
+    nota: "Tú validas cada hecho antes de usarlo.",
+    filas: [["Alta en el servicio", "Documento 3, p. 1"], ["Último recibo con la clave", "Talón 47"], ["Solicitud de pensión", "Documento 8, p. 2"], ["Respuesta de la institución", "Pendiente"]] },
+  { tab: "Referencias jurídicas", titulo: "Fundamenta con fuentes que se pueden revisar", texto: "Propone tesis del Semanario Judicial de la Federación que aplican al caso, cada una con su registro digital.",
+    nota: "Si una cita no se puede comprobar en el Semanario, Nomira la quita y te lo dice.",
+    filas: [["Tesis encontradas", "3"], ["Con registro digital", "3 de 3"], ["Liga oficial", "Sí"], ["Citas sin verificar", "0"]] },
 ];
-
-const PASOS_PRUEBA = ["Cree su cuenta gratis", "Sin tarjeta. Elija hasta 3 especialidades y úselas con todo lo incluido durante la prueba."];
-const PASOS = [
-  ["Elija su plan", "Desde $279 al mes más IVA. Asuntos y plazos, prospectos, portal del cliente y cobranza van incluidos; sume solo las especialidades que use."],
-  ["Pruébelo con un caso real", "Suba sus documentos y vea el resultado. Si quiere, le acompañamos en el primero."],
-  ["Quédese solo con lo que use", "Encienda o apague módulos desde su perfil y pague mes a mes. Su información se conserva."],
+const REGIMENES: [string, string[], boolean][] = [
+  ["IMSS", ["Simulador de pensión Ley 73 y Modalidad 40", "Casos de pensión y retiros de AFORE", "Checklist de documentos por trámite"], false],
+  ["ISSSTE", ["Casos de pensión con etapas y plazos", "Retiros de AFORE y SAR con folios", "Portal para que el cliente suba sus papeles"], false],
+  ["ISSEMyM", ["Revisión de recibos quincena por quincena", "Catálogo de claves y comparación con el dictamen", "Informe listo para el expediente"], true],
 ];
-
+const CONNECT: [string, string][] = [
+  ["Consulta su avance", "Ve en qué etapa va su trámite desde el celular."],
+  ["Entrega documentos", "Sube su INE, CURP o constancias con una foto."],
+  ["Recibe avisos", "Le llega un aviso cuando hay novedades, sin datos del caso."],
+];
+const BENEFICIOS: [string, string, string][] = [
+  ["Organización", "Carpetas, Excel y WhatsApp", "Cada caso con documentos, etapas y cronología"],
+  ["Productividad", "Sumar quincenas a mano", "Recibos leídos y totales por clave"],
+  ["Automatización", "Recordar cada plazo", "Plazos en días hábiles con aviso"],
+  ["Comunicación", "Llamadas para preguntar cómo va", "El cliente consulta su avance en el portal"],
+  ["Análisis documental", "Leer página por página", "Hechos con su página y faltantes señalados"],
+];
+const SEGURIDAD: [string, string][] = [
+  ["Cada despacho ve solo lo suyo", "La información se separa por despacho: nadie ve expedientes de otro."],
+  ["Nomira no abre tus asuntos", "Nuestro panel solo ve datos de la cuenta: plan, usuarios y totales."],
+  ["Permisos por persona", "Administrador, analista o solo consulta, con bitácora de cambios."],
+  ["Datos sensibles cifrados", "CURP y NSS se guardan cifrados y se muestran enmascarados."],
+  ["Verificación en dos pasos", "Opcional para cada usuario, con una app de códigos."],
+  ["Conexión cifrada", "Todo viaja por HTTPS, siempre."],
+];
+type Plan = { id: number; nombre: string; precio_mensual: string; usuarios: number; modulos_incluidos: number; modulos_fijos: string[]; destacado?: boolean; ia_usos?: number };
+type Materia = { clave: string; nombre: string; descripcion: string; visible_home?: boolean };
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
@@ -113,62 +100,6 @@ function useAnimaciones(raiz: React.RefObject<HTMLDivElement | null>) {
   return { desplazado, progreso };
 }
 
-/** Imagen de portada que se inclina un poco siguiendo el mouse (solo en escritorio). */
-function Inclinable({ children }: { children: React.ReactNode }) {
-  const reposo = "perspective(1400px) rotateX(0deg) rotateY(0deg)";
-  const [t, setT] = useState(reposo);
-  const mover = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    setT(`perspective(1400px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`);
-  };
-  return <div onMouseMove={mover} onMouseLeave={() => setT(reposo)} style={{ transform: t, transition: "transform .5s cubic-bezier(.2,.7,.2,1)" }}>{children}</div>;
-}
-
-const CLAVE_TEMA = "nomira_tema";
-/** Se ejecuta antes de pintar la página para que quien eligió el modo oscuro no vea un destello claro. */
-const SCRIPT_TEMA = `try{if(localStorage.getItem("${CLAVE_TEMA}")==="oscuro")document.documentElement.classList.add("s-tema-oscuro")}catch(e){}`;
-
-/** Modo claro (predeterminado) u oscuro, recordado en este navegador. Solo afecta al sitio público. */
-function useTema() {
-  const [oscuro, setOscuro] = useState(false);
-  useEffect(() => {
-    setOscuro(document.documentElement.classList.contains("s-tema-oscuro"));
-    return () => document.documentElement.classList.remove("s-tema-oscuro");  // al ir a «Iniciar sesión» el sistema sigue en claro
-  }, []);
-  const cambiar = () => {
-    const nuevo = !oscuro;
-    setOscuro(nuevo);
-    document.documentElement.classList.toggle("s-tema-oscuro", nuevo);
-    try { localStorage.setItem(CLAVE_TEMA, nuevo ? "oscuro" : "claro"); } catch {}
-  };
-  return { oscuro, cambiar };
-}
-
-/** Botón con sol (modo claro) y luna (modo oscuro). */
-function BotonTema({ oscuro, onCambiar }: { oscuro: boolean; onCambiar: () => void }) {
-  return (
-    <button type="button" onClick={onCambiar} aria-pressed={oscuro} aria-label={oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      title={oscuro ? "Modo claro" : "Modo oscuro"}
-      className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border transition duration-300 hover:-translate-y-0.5 ${oscuro
-        ? "border-white/15 bg-white/5 text-turquesa-brillante hover:border-turquesa-brillante/50" : "border-crema-300 bg-white text-amber-500 hover:border-amber-300"}`}>
-      {/* Sol */}
-      <svg viewBox="0 0 24 24" className={`absolute h-5 w-5 transition-all duration-500 ${oscuro ? "-translate-y-6 rotate-90 opacity-0" : "translate-y-0 rotate-0 opacity-100"}`}
-        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-        <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-        <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" />
-      </svg>
-      {/* Luna */}
-      <svg viewBox="0 0 24 24" className={`absolute h-5 w-5 transition-all duration-500 ${oscuro ? "translate-y-0 rotate-0 opacity-100" : "translate-y-6 -rotate-90 opacity-0"}`}
-        fill="currentColor" aria-hidden>
-        <path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 20.9 15.4a.6.6 0 0 0-.7-.8z" />
-        <circle cx="17.5" cy="5.5" r="1" /><circle cx="20.5" cy="9" r=".7" />
-      </svg>
-    </button>
-  );
-}
-
 function Palomita({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return <svg viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10.5l4 4 8-9" /></svg>;
 }
@@ -197,13 +128,6 @@ function Celular({ src, alt, className = "" }: { src: string; alt: string; class
   );
 }
 
-/** Luz que sigue al mouse dentro de una tarjeta. */
-const foco = (e: React.MouseEvent<HTMLElement>) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-};
-
 function BotonWhatsApp({ numero }: { numero: string }) {
   const texto = encodeURIComponent("Hola, me interesa conocer Nomira.");
   return (
@@ -223,16 +147,30 @@ export default function SitioPublico() {
   const [conSesion, setConSesion] = useState(false);
   const [prueba, setPrueba] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [paso, setPaso] = useState(0);
+  const [planes, setPlanes] = useState<Plan[]>([]);
+  const [nombreModulo, setNombreModulo] = useState<Record<string, string>>({});
+  const [materias, setMaterias] = useState<Materia[] | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const { desplazado, progreso } = useAnimaciones(raiz);
   const { oscuro, cambiar } = useTema();
   useEffect(() => {
     setConSesion(!!leerSesion());
     api.get("/publico").then((p) => { setWhatsapp(p.whatsapp || null); setDesde(p.precio_desde || null); setPrueba(textoPrueba(p)); }).catch(() => {});
+    const publico = (ruta: string) => fetch(`/api${ruta}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+    publico("/precios").then((c) => {
+      setPlanes(c.paquetes || []);
+      setNombreModulo(Object.fromEntries((c.modulos || []).map((m: { clave: string; nombre: string }) => [m.clave, m.nombre])));
+    }).catch(() => {});
+    publico("/publico/materias").then((r) => setMaterias(r.materias || [])).catch(() => setMaterias(null));
   }, []);
+  // Especialidades del home según el panel. Si no se pudieron leer, se muestra Pensiones (el enfoque actual).
+  const enHome = useMemo(() => (materias ?? []).filter((m) => m.visible_home), [materias]);
+  const conPensiones = materias === null || enHome.some((m) => m.clave === "seguridad_social");
+  const otras = enHome.filter((m) => m.clave !== "seguridad_social");
   const acceso = conSesion
     ? <Link href="/inicio" className="btn-turquesa">Ir a Nomira</Link>
-    : <Link href="/login" className="btn-sec">Iniciar sesión</Link>;
+    : <Link href="/login" className="btn-sec whitespace-nowrap">Iniciar sesión</Link>;
 
   return (
     <div ref={raiz} className="s-sitio bg-crema text-slate-800">
@@ -262,345 +200,217 @@ export default function SitioPublico() {
         )}
       </header>
 
+
       <main>
-        {/* Portada */}
-        <section className="relative overflow-hidden">
+        {/* 1. Portada: pensiones IMSS, ISSSTE e ISSEMyM al frente */}
+        <section id="inicio" className="relative overflow-hidden">
           <div className="s-malla pointer-events-none absolute inset-0" aria-hidden />
-          <div className="s-cuadricula s-cuadricula-fade pointer-events-none absolute inset-0" aria-hidden />
           <div className="s-aurora pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-turquesa/20 blur-3xl" aria-hidden />
-          <div className="s-aurora pointer-events-none absolute -left-32 top-40 h-[26rem] w-[26rem] rounded-full bg-turquesa-brillante/10 blur-3xl" style={d(-6000)} aria-hidden />
-          <div className="relative mx-auto max-w-6xl px-5 pb-10 pt-14 text-center lg:pt-20">
-            <span className="s-entrada inline-flex items-center gap-2 rounded-full border border-turquesa/25 bg-white/70 py-1 pl-1 pr-3 text-xs font-semibold text-marino shadow-sm backdrop-blur">
-              <span className="rounded-full bg-marino px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Nuevo</span>
-              Se paga por despacho, no por abogado</span>
-            <h1 style={d(100)} className="s-entrada mx-auto mt-6 max-w-4xl font-marca text-[2.6rem] font-extrabold leading-[1.02] tracking-tight text-marino sm:text-6xl lg:text-7xl">
-              Todo su despacho,<br className="hidden sm:block" /> <span className="s-degradado">en claro.</span></h1>
-            <p style={d(200)} className="s-entrada mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">
-              Asuntos y plazos, clientes y cobranza, horas de trabajo, tesis reales y calculadoras laborales en un solo lugar,
-              para despachos y notarías de los 32 estados. Nomira hace el trabajo repetitivo; <b className="text-marino">usted decide</b>.</p>
-            <p style={d(250)} className="s-entrada mx-auto mt-3 max-w-3xl text-sm font-semibold text-turquesa-700">
-              Laboral · Familiar · Civil · Mercantil · Amparo</p>
-            <div style={d(320)} className="s-entrada mt-8 flex flex-wrap justify-center gap-3">
-              {prueba ? <>
-                <Link href={PRUEBA} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{prueba} →</Link>
-                <Link href={CONTRATAR} className="btn-sec px-6 py-3.5 text-base">Ver precios</Link></>
-                : <Link href={CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{TEXTO_CONTRATAR} →</Link>}
-            </div>
-            <ul style={d(420)} className="s-entrada mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
-              {[...(prueba ? ["Prueba sin tarjeta"] : []), "Desde $279 al mes + IVA", "Sin instalar nada", "Sus expedientes, privados"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><span className="text-turquesa-700"><Palomita /></span>{t}</li>))}
-            </ul>
-            <p style={d(470)} className="s-entrada mx-auto mt-4 w-fit rounded-full bg-turquesa-50 px-4 py-1.5 text-sm font-semibold text-marino">🚀 {FUNDADOR}</p>
-
-            {/* Producto: navegador + celular + avisos flotantes */}
-            <div className="relative mx-auto mt-14 max-w-5xl">
-              <div className="pointer-events-none absolute inset-x-10 -bottom-6 top-10 rounded-[3rem] bg-gradient-to-r from-turquesa/30 via-turquesa-brillante/20 to-marino/20 blur-3xl" aria-hidden />
-              <div style={d(450)} className="s-levantar relative">
-                <Inclinable>
-                  <Ventana src="/sitio/app-inicio.webp" ruta="inicio" prioridad className="s-borde-luz text-left"
-                    alt="Inicio de Nomira: pendientes de hoy, por cobrar, prospectos y accesos rápidos (datos ficticios)." />
-                </Inclinable>
-              </div>
-              <div style={d(900)} className="s-entrada absolute -bottom-10 -right-2 hidden w-40 sm:block lg:-right-10 lg:w-48">
-                <div className="s-flotar" style={d(-1500)}><Celular src="/sitio/app-cel.webp" alt="Nomira en el celular (datos ficticios)." /></div>
-              </div>
-              <div aria-hidden className="pointer-events-none absolute -left-4 top-44 hidden md:block lg:-left-12">
-                <div className="s-flotar flex items-center gap-2 rounded-2xl border border-crema-300 bg-white/90 px-3 py-2 text-xs font-semibold text-marino shadow-flotante backdrop-blur">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Palomita /></span>Plazo validado</div>
-              </div>
-              <div aria-hidden className="pointer-events-none absolute -left-8 bottom-24 hidden md:block lg:-left-16">
-                <div style={d(-2500)} className="s-flotar flex items-center gap-2 rounded-2xl bg-marino px-3 py-2 text-xs font-semibold text-white shadow-flotante">
-                  <span className="s-pulso h-2 w-2 rounded-full bg-turquesa-brillante" />Nueva publicación en estrados</div>
-              </div>
-              <div aria-hidden className="pointer-events-none absolute -top-5 right-24 hidden md:block">
-                <div style={d(-4000)} className="s-flotar flex items-center gap-2 rounded-2xl border border-crema-300 bg-white/90 px-3 py-2 text-xs font-semibold text-marino shadow-flotante backdrop-blur">
-                  <span className="text-base" aria-hidden>💳</span>Pago recibido · $3,500</div>
-              </div>
-            </div>
-            <p className="relative mt-16 text-xs text-slate-500">Capturas reales de Nomira con datos ficticios de demostración.</p>
-          </div>
-
-          {/* Cifras */}
-          <div className="relative mx-auto max-w-5xl px-5 pb-16">
-            <dl className="grid grid-cols-2 divide-crema-300 overflow-hidden rounded-3xl border border-crema-300 bg-white/70 backdrop-blur md:grid-cols-4 md:divide-x">
-              {CIFRAS.map(([n, t], i) => (
-                <div key={t} style={d(i * 100)} className="s-revelar px-6 py-5 text-center">
-                  <dt className="sr-only">{t}</dt>
-                  <dd className="font-marca text-3xl font-extrabold text-marino">{n}</dd>
-                  <dd className="mt-1 text-sm text-slate-600">{t}</dd>
-                </div>))}
-            </dl>
-          </div>
-        </section>
-
-        {/* El problema */}
-        <section className="relative overflow-hidden bg-marino-700 text-white">
-          <div className="s-aurora pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-turquesa-brillante/15 blur-3xl" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl gap-6 px-5 py-12 md:grid-cols-[1fr_1.4fr] md:items-center">
-            <h2 className="s-revelar-lado font-marca text-3xl font-extrabold leading-tight">El trabajo repetitivo<br /><span className="text-turquesa-brillante">no debería tomar días.</span></h2>
-            <p style={d(150)} className="s-revelar text-lg leading-relaxed text-white/75">
-              Sumar quincenas, buscar fechas entre documentos o perseguir al cliente por un acta. Nomira se encarga de eso y le deja lo que requiere su criterio.</p>
-          </div>
-        </section>
-
-        {/* Jurisprudencia: del problema del asunto a la tesis citada en el escrito */}
-        <section id="jurisprudencia" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-5 pt-20">
-            <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-              <div className="s-revelar-lado">
-                <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Jurisprudencia</span>
-                <h2 className="mt-2 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Del problema de su asunto <span className="text-turquesa-700">a la tesis en su escrito.</span></h2>
-                <p className="mt-3 text-slate-600">Cuente el caso como se lo contaría a un colega. Nomira busca en el Semanario Judicial de la Federación, le explica qué tesis aplican y por qué, y las lleva al escrito del asunto con su registro digital para que usted las verifique.</p>
-                <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">
-                  <span aria-hidden>✓</span> Si una cita no se puede comprobar en el Semanario, Nomira la quita y se lo dice.</p>
-                <div className="mt-6"><Link href={CONTRATAR} className="btn-turquesa inline-flex px-5 py-3">{TEXTO_CONTRATAR} →</Link></div>
-              </div>
-              <ol style={d(150)} className="s-revelar space-y-3">
-                {[["Plantee el problema", "«Clausuraron el local de mi cliente sin audiencia previa. ¿Procede la suspensión?»", "Desde el asunto o desde el asistente."],
-                  ["Nomira encuentra y explica", "Tesis y jurisprudencia del Semanario que aplican, con filtros por materia, órgano, época y año.", "Cada una con rubro, registro digital y liga oficial."],
-                  ["Las usa en su escrito", "El borrador de la demanda o promoción sale fundamentado con esas tesis, ligado al expediente.", "Usted revisa, corrige y firma."]].map(([t, dd, nota], i) => (
-                  <li key={t} className="flex gap-4 rounded-3xl border border-crema-300 bg-white/80 p-5">
-                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-marino font-marca text-lg font-extrabold text-white" aria-hidden>{i + 1}</span>
-                    <div><h3 className="font-bold text-marino">{t}</h3><p className="mt-1 text-sm text-slate-600">{dd}</p>
-                      <p className="mt-1 text-xs font-semibold text-turquesa-700">{nota}</p></div>
-                  </li>))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        {/* Módulos */}
-        <section id="materias" className="scroll-mt-20" aria-labelledby="t-materias">
-          <div className="mx-auto max-w-6xl px-5 py-14">
-            <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Nomira por materia</p>
-            <h2 id="t-materias" className="mt-1 font-marca text-3xl font-extrabold text-marino">Enfocado en las materias con más asuntos en México</h2>
-            <p className="mt-2 max-w-3xl text-slate-600">Laboral, familiar, civil, mercantil y amparo concentran la mayor parte del trabajo de los despachos. Cada una reúne sus asuntos, procedimientos con etapas, plazos legales y las herramientas que la sirven.</p>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {MATERIAS_SITIO.map(([k, t, d]) => (
-                <Link key={k} href={`/materias/${k}`} className="tarjeta p-4 transition hover:-translate-y-0.5">
-                  <b className="text-marino">{t}</b><span className="mt-1 block text-xs text-slate-600">{d}</span>
-                </Link>))}
-            </div>
-            <Link href="/materias" className="mt-4 inline-block text-sm font-semibold text-turquesa-700 underline">Ver detalle y más materias →</Link>
-          </div>
-        </section>
-        <section id="modulos" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-5 pt-20">
-            <div className="s-revelar max-w-2xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Módulos</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-5xl">Un módulo para cada parte de su trabajo</h2>
-              <p className="mt-3 text-slate-600">Contrate solo los que necesita. Todos comparten usuarios, clientes y seguridad.</p>
-            </div>
-            <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-6">
-              {BENTO.map((m, i) => (
-                <article key={m.clave} onMouseMove={foco} style={d((i % 3) * 110)}
-                  className={`s-revelar s-tarjeta s-foco tarjeta group flex flex-col overflow-hidden ${ANCHO[m.ancho]} ${m.celular ? "bg-gradient-to-b from-turquesa/15 to-transparent" : ""}`}>
-                  <div className={`relative overflow-hidden ${m.celular ? "flex justify-center px-10 pt-6" : "px-5 pt-5"} ${m.ancho >= 3 ? "h-64 sm:h-72" : "h-52"}`}>
-                    {m.celular
-                      ? <Celular src={m.imagen} alt={m.alt} className="w-52 translate-y-2" />
-                      : <Ventana src={m.imagen} alt={m.alt} ruta={m.ruta} />}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" aria-hidden />
-                  </div>
-                  <div className="flex flex-1 flex-col p-6 pt-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{m.lema}</span>
-                    <h3 className="mt-1 font-marca text-xl font-extrabold text-marino transition group-hover:text-turquesa-700">{m.nombre}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{m.texto}</p>
-                    <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
-                      {m.puntos.map((p) => <span key={p} className="rounded-full border border-turquesa/25 bg-turquesa-50 px-2.5 py-0.5 text-xs font-semibold text-turquesa-700">{p}</span>)}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="s-revelar mt-6 rounded-3xl border border-turquesa/30 bg-gradient-to-br from-turquesa-50 to-white p-6 md:p-8">
-              <span className="rounded-full bg-turquesa px-3 py-1 text-xs font-bold uppercase tracking-wider text-marino-900">Incluido en todos los planes</span>
-              <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {INCLUIDO.map(([t, dd]) => (
-                  <li key={t} className="flex gap-2"><span className="mt-0.5 text-turquesa-700"><Palomita /></span>
-                    <span><span className="block font-bold text-marino">{t}</span><span className="block text-sm text-slate-600">{dd}</span></span></li>))}
-              </ul>
-              <p className="mt-5 text-sm text-slate-600">Además, <b className="text-marino">Bolsa de trabajo</b> gratis: publique vacantes y reciba CVs.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Reformas por materia */}
-        <section id="reformas" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-5 pt-20">
-            <div className="s-revelar max-w-3xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Ley mexicana de hoy</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-5xl">Al día con las reformas de su materia</h2>
-              <p className="mt-3 text-slate-600">La jornada de 40 horas, la reforma a la Ley de Amparo, la nueva Ley Antilavado, el Código Nacional de Procedimientos Civiles y Familiares… Nomira ya trabaja con ellas y le avisa de lo que se publique después.</p>
-            </div>
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              {REFORMAS.slice(0, 4).map((r, i) => (
-                <article key={r.titulo} style={d(i * 90)} className="s-revelar tarjeta flex flex-col p-5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">{r.materia}</span>
-                  <h3 className="mt-1 font-bold text-marino">{r.titulo}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{r.nomira}</p>
-                  <div className="mt-auto flex flex-wrap gap-1.5 pt-3">{r.modulos.map((x) => <span key={x} className="rounded-full bg-turquesa-50 px-2 py-0.5 text-[11px] font-semibold text-turquesa-700">{x}</span>)}</div>
-                </article>))}
-            </div>
-            <Link href="/novedades-legales" className="mt-5 inline-block font-semibold text-turquesa-700 underline">Ver todas las reformas y lo publicado hoy en el DOF →</Link>
-          </div>
-        </section>
-
-        {/* Portal del cliente */}
-        <section id="connect" className="relative scroll-mt-20 overflow-hidden bg-marino-900 text-white">
-          <div className="s-aurora pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-turquesa/20 blur-3xl" aria-hidden />
-          <div className="s-aurora pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-turquesa-brillante/10 blur-3xl" style={d(-5000)} aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-[1.05fr_1fr]">
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
             <div>
-              <span className="s-revelar inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-turquesa-brillante">
-                <span className="rounded-full bg-turquesa px-2 py-0.5 text-[10px] text-marino-900">Nuevo</span>Portal del cliente</span>
-              <h2 style={d(80)} className="s-revelar mt-4 font-marca text-3xl font-extrabold leading-tight sm:text-5xl">Que tus clientes sigan su expediente, <span className="text-turquesa-brillante">no a su abogado.</span></h2>
-              <p style={d(160)} className="s-revelar mt-4 text-lg leading-relaxed text-white/75">
-                Comparta el avance de cada asunto por etapas, como el rastreo de un pedido. Su cliente lo consulta desde el celular las 24 horas y le escribe por un solo canal.</p>
-              <div style={d(240)} className="s-revelar mt-8 grid gap-4 sm:grid-cols-2">
-                {[["Para su despacho", ["Menos llamadas de «¿cómo va lo mío?»", "Mensajes ordenados por cliente y motivo", "Notas internas que el cliente nunca ve"]],
-                  ["Para su cliente", ["Ve en qué etapa va, en palabras sencillas", "Sabe qué documentos o acciones faltan", "Sin app ni cuenta: letra grande y alto contraste"]]].map(([t, l]) => (
-                  <div key={t as string} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-                    <p className="text-sm font-bold text-turquesa-brillante">{t as string}</p>
-                    <ul className="mt-3 space-y-2">{(l as string[]).map((x) => <li key={x} className="flex gap-2 text-sm text-white/80"><span className="mt-0.5 text-turquesa-brillante"><Palomita /></span>{x}</li>)}</ul>
-                  </div>))}
+              <ul className="s-entrada flex flex-wrap gap-2" aria-label="Regímenes de pensión">
+                {["Pensiones IMSS", "ISSSTE", "ISSEMyM"].map((t) => <li key={t} className="rounded-full bg-marino px-3 py-1 text-sm font-semibold text-white">{t}</li>)}
+                <li className="rounded-full bg-turquesa-50 px-3 py-1 text-sm font-semibold text-turquesa-700">AFORE</li>
+              </ul>
+              <h1 style={d(100)} className="s-entrada mt-6 font-marca text-[2.4rem] font-extrabold leading-[1.04] tracking-tight text-marino sm:text-5xl lg:text-6xl">
+                Menos tiempo revisando expedientes. <span className="s-degradado">Más tiempo ejerciendo el derecho.</span></h1>
+              <p style={d(200)} className="s-entrada mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+                Analiza documentos, organiza evidencias, consulta jurisprudencia y automatiza el seguimiento de tus asuntos con inteligencia artificial especializada en México.</p>
+              <div style={d(300)} className="s-entrada mt-8 flex flex-wrap gap-3">
+                <Link href={prueba ? PRUEBA : CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base shadow-[0_12px_30px_-12px_rgba(1,178,166,.8)] hover:-translate-y-0.5">{prueba ? "Probar Nomira gratis" : TEXTO_CONTRATAR}</Link>
+                <a href="#ia" className="btn-sec px-6 py-3.5 text-base">Ver Nomira en acción</a>
               </div>
-              <p className="mt-4 text-xs text-white/50">Sin porcentajes ni fechas inventadas: el abogado decide qué se comparte y cuándo.</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a href="#informes" className="rounded-xl border border-white/25 px-5 py-3 text-base font-semibold text-white transition hover:bg-white/10">Pedir información</a></div>
-            </div>
-            <div className="relative mx-auto flex w-full max-w-md justify-center">
-              <div className="pointer-events-none absolute inset-10 rounded-full bg-turquesa/25 blur-3xl" aria-hidden />
-              <div style={d(150)} className="s-revelar relative z-10 w-52 -rotate-3 sm:w-60"><div className="s-flotar"><Celular src="/sitio/connect-inicio.webp" alt="Portal del cliente: su asunto en la etapa «Desahogo de pruebas» y su próxima audiencia (datos ficticios)." /></div></div>
-              <div style={d(300)} className="s-revelar relative -ml-10 mt-16 w-52 rotate-3 sm:w-60"><div className="s-flotar" style={d(-2000)}><Celular src="/sitio/connect-etapas.webp" alt="Línea de tiempo de etapas: completadas en verde y la etapa actual en turquesa (datos ficticios)." /></div></div>
-              <div aria-hidden className="pointer-events-none absolute -left-2 top-6 z-20 hidden sm:block">
-                <div className="s-flotar flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-marino shadow-flotante">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Palomita /></span>Demanda admitida</div></div>
-              <div aria-hidden className="pointer-events-none absolute -right-2 bottom-16 z-20 hidden sm:block">
-                <div style={d(-3000)} className="s-flotar flex items-center gap-2 rounded-2xl bg-turquesa px-3 py-2 text-xs font-semibold text-marino-900 shadow-flotante">💬 Nuevo mensaje de su abogado</div></div>
-            </div>
-          </div>
-        </section>
-
-        {/* Por qué Nomira */}
-        <section id="por-que" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-5 pt-20">
-            <div className="s-revelar max-w-2xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Por qué Nomira</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Más que un control de expedientes</h2>
-              <p className="mt-3 text-slate-600">La mayoría de los sistemas para despachos guardan información. Nomira además hace el trabajo pesado y mantiene informado a su cliente.</p>
-            </div>
-            <div className="s-revelar tarjeta mt-8 overflow-x-auto">
-              <table className="w-full min-w-[36rem] text-sm">
-                <thead><tr className="border-b border-crema-300 text-left">
-                  <th className="p-4 font-semibold text-slate-500">Lo que necesita su despacho</th>
-                  <th className="p-4 text-center font-semibold text-slate-500">Control de expedientes tradicional</th>
-                  <th className="p-4 text-center font-marca font-extrabold text-marino">Nomira</th></tr></thead>
-                <tbody>{([
-                  ["Expedientes, agenda y audiencias", true, true],
-                  ["Cobranza de honorarios con recibos", true, true],
-                  ["Su cliente ve el avance y sube documentos desde el celular", false, true],
-                  ["Revisión automática de estrados digitales", false, true],
-                  ["Liquidación LFT con operación y artículo", false, true],
-                  ["IA que cita solo tesis verificadas", false, true],
-                  ["Contrata solo lo que usa", false, true],
-                  ["Se paga por despacho, no por cada abogado", false, true],
-                  ["Calculadoras laborales y AFORE con leyes 2026", false, true],
-                ] as [string, boolean, boolean][]).map(([t, a, b]) => (
-                  <tr key={t} className="border-b border-crema-200 last:border-0">
-                    <td className="p-4 font-medium text-slate-700">{t}</td>
-                    <td className="p-4 text-center">{a ? <span className="inline-flex text-slate-400"><Palomita className="h-4 w-4" /></span> : <span className="text-slate-400" aria-label="No">—</span>}</td>
-                    <td className="p-4 text-center">{b && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-turquesa text-marino-900"><Palomita className="h-4 w-4" /></span>}</td>
-                  </tr>))}</tbody>
-              </table>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">Comparación general con sistemas que solo llevan expedientes, agenda y cobranza.</p>
-
-            <div className="s-revelar mt-10 grid items-center gap-6 overflow-hidden rounded-3xl bg-marino p-8 text-white md:grid-cols-[1.4fr_1fr]">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-turquesa-brillante">Herramienta gratuita</span>
-                <h3 className="mt-2 font-marca text-2xl font-extrabold sm:text-3xl">Calcule un finiquito o una liquidación ahora</h3>
-                <p className="mt-2 text-white/75">Con fechas y salario ve el desglose al instante, con el artículo de cada concepto. Sin registrarse.</p>
-              </div>
-              <div className="flex md:justify-end"><Link href="/calculadora-finiquito" className="btn-turquesa s-brillo px-5 py-3 text-base">Abrir la calculadora →</Link></div>
-            </div>
-          </div>
-        </section>
-
-        {/* Cómo empezar */}
-        <section id="empezar" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-5 py-20">
-            <div className="s-revelar max-w-2xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Cómo empezar</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">En tres pasos, sin compromiso</h2>
-            </div>
-            <ol className="s-revelar relative mt-10 grid gap-5 md:grid-cols-3">
-              <span className="s-trazo absolute left-6 right-6 top-11 hidden h-0.5 rounded-full bg-gradient-to-r from-turquesa via-turquesa-brillante to-marino md:block" aria-hidden />
-              {(prueba ? [PASOS_PRUEBA, ...PASOS.slice(1)] : PASOS).map(([t, dd], i) => (
-                <li key={t} style={d(i * 130)} className="s-revelar s-tarjeta tarjeta relative p-6">
-                  <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-marino font-marca text-lg font-extrabold text-white">{i + 1}</span>
-                  <h3 className="mt-4 text-lg font-bold text-marino">{t}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{dd}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="s-revelar mt-8 flex flex-wrap items-center gap-4">
-              <Link href={prueba ? PRUEBA : CONTRATAR} className="btn-turquesa s-brillo px-5 py-3 text-base">{prueba || TEXTO_CONTRATAR} →</Link>
-              {desde && <span className="text-sm text-slate-600">Planes desde <b className="text-marino">{mxn(desde).replace(/\.00$/, "")} MXN + IVA</b></span>}
-              <Link href="/precios" className="text-sm font-semibold text-turquesa-700 underline">Ver precios y comprar →</Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Portal del cliente */}
-        <section id="clientes" className="scroll-mt-20">
-          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <div className="s-revelar-lado">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Su cliente, conectado</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Menos llamadas de «¿cómo va mi asunto?»</h2>
-              <p className="mt-3 text-slate-600">Su cliente ve en su celular solo lo que usted comparte, sabe qué documentos faltan y los envía en un minuto.</p>
-              <ul className="mt-6 space-y-4">
-                {[["Enlace seguro que vence", "Pide un código al correo del cliente y solo sirve para enviar archivos."],
-                  ["Usted revisa antes que nada", "Lo que llega queda pendiente hasta que usted lo acepta."],
-                  ["Sin datos sensibles en los mensajes", "Los avisos solo dicen que hay novedades; el detalle está en el portal."]].map(([t, d]) => (
-                  <li key={t} className="flex gap-3">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-turquesa-50 text-turquesa-700"><Palomita /></span>
-                    <span><span className="block font-bold text-marino">{t}</span><span className="mt-1 block text-sm leading-relaxed text-slate-600">{d}</span></span>
-                  </li>))}
+              <ul style={d(380)} className="s-entrada mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
+                {[...(prueba ? ["Prueba sin tarjeta"] : []), ...(desde ? [`Desde ${mxn(desde).replace(/\.00$/, "")} al mes + IVA`] : []), "Sin instalar nada", "Tus expedientes, privados"].map((t) => (
+                  <li key={t} className="flex items-center gap-2"><span className="text-turquesa-700"><Palomita /></span>{t}</li>))}
               </ul>
             </div>
-            <figure style={d(200)} className="s-revelar relative mx-auto w-full max-w-sm">
-              <div className="s-aurora pointer-events-none absolute -inset-10 -z-10 rounded-full bg-turquesa/20 blur-3xl" aria-hidden />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sitio/portal.webp" alt="Página del cliente en el celular para enviar sus documentos de forma segura (datos ficticios)." loading="lazy"
-                className="s-flotar w-full rounded-[2rem] border-8 border-marino-900 shadow-flotante" />
-              <figcaption className="mt-3 text-center text-xs text-slate-500">Lo que ve su cliente en el celular (datos ficticios).</figcaption>
+            {/* Demostración visual: el asistente analizando un expediente (datos ficticios) */}
+            <div style={d(350)} className="s-entrada relative">
+              <div className="tarjeta overflow-hidden shadow-flotante">
+                <div className="flex items-center justify-between gap-3 bg-marino px-5 py-3 text-white">
+                  <span className="text-sm font-semibold">Asistente jurídico · Pensión ISSEMyM</span>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">Expediente de ejemplo</span>
+                </div>
+                <ul className="space-y-3 p-5">
+                  {HALLAZGOS.map(([t, dd, aviso]) => (
+                    <li key={t} className="flex gap-3">
+                      <span className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-bold ${aviso ? "bg-amber-100 text-amber-800" : "bg-turquesa-50 text-turquesa-700"}`}>{aviso ? "!" : <Palomita />}</span>
+                      <span><b className="block text-marino">{t}</b><span className="block text-sm text-slate-600">{dd}</span></span>
+                    </li>))}
+                  <li className="rounded-xl bg-crema-200 px-4 py-3 text-sm text-marino"><b>Tú decides:</b> Nomira propone, el abogado revisa y firma.</li>
+                </ul>
+              </div>
+              <div className="ml-auto mt-4 w-[82%]"><Ventana src="/sitio/afore.webp" ruta="afore" prioridad alt="Casos de pensión en Nomira: qué requiere atención ahora (datos ficticios)." /></div>
+              <p className="mt-2 text-right text-xs text-slate-500">Captura real con datos ficticios de demostración.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Problemas que resolvemos */}
+        <section className="relative overflow-hidden bg-marino-700 text-white">
+          <div className="relative mx-auto max-w-6xl px-5 py-16">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-brillante">Problemas que resolvemos</span>
+            <h2 className="s-revelar mt-2 max-w-3xl font-marca text-3xl font-extrabold leading-tight sm:text-4xl">Nomira hace el trabajo repetitivo. <span className="text-turquesa-brillante">Tú tomas las decisiones jurídicas.</span></h2>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {PROBLEMAS.map(([t, dd], i) => (
+                <li key={t} style={d(i * 80)} className="s-revelar rounded-2xl border border-white/10 bg-white/[0.05] p-5">
+                  <b className="block">{t}</b><span className="mt-2 block text-sm text-white/75">{dd}</span></li>))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 3. Inteligencia artificial en acción (demostración interactiva con datos ficticios) */}
+        <section id="ia" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Inteligencia artificial en acción</span>
+            <h2 className="s-revelar mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Mira cómo Nomira trabaja un caso de pensión</h2>
+            <p className="mt-3 text-slate-600">Demostración con datos ficticios. Elige un paso.</p>
+            <div role="tablist" aria-label="Pasos de la demostración" className="mt-8 flex flex-wrap gap-2">
+              {DEMO.map((p, i) => (
+                <button key={p.tab} type="button" role="tab" id={`demo-tab-${i}`} aria-selected={paso === i} aria-controls="demo-panel" onClick={() => setPaso(i)}
+                  className={`min-h-[44px] rounded-full border px-5 text-sm font-semibold transition ${paso === i ? "border-marino bg-marino text-white" : "border-crema-300 bg-white text-marino hover:border-turquesa"}`}>{p.tab}</button>))}
+            </div>
+            <div id="demo-panel" role="tabpanel" aria-labelledby={`demo-tab-${paso}`} className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+              <div className="tarjeta p-7">
+                <span className="text-sm font-semibold text-turquesa-700">Paso {paso + 1} de {DEMO.length}</span>
+                <h3 className="mt-1 font-marca text-2xl font-extrabold text-marino">{DEMO[paso].titulo}</h3>
+                <p className="mt-3 leading-relaxed text-slate-600">{DEMO[paso].texto}</p>
+                <p className="mt-5 rounded-xl bg-crema-200 px-4 py-3 text-sm text-marino">{DEMO[paso].nota}</p>
+              </div>
+              <div className="rounded-3xl bg-marino-900 p-6 text-white" aria-live="polite">
+                <div className="flex justify-between text-xs text-white/70"><span>Expediente: Pensión ISSEMyM · ejemplo</span><span>Nomira IA</span></div>
+                <ul className="mt-4 space-y-2.5">
+                  {DEMO[paso].filas.map(([a, b]) => (
+                    <li key={a} className="flex justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm"><span>{a}</span><b className="text-right text-turquesa-brillante">{b}</b></li>))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Soluciones por especialidad: las que el panel marca para el home */}
+        <section id="pensiones" className="scroll-mt-20 bg-crema-200">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Soluciones por especialidad</span>
+            {conPensiones && <>
+              <h2 className="s-revelar mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Pensiones y seguridad social</h2>
+              <p className="mt-3 max-w-2xl text-slate-600">Lo que un despacho de pensiones usa a diario, para los tres regímenes con más casos.</p>
+              <div className="mt-8 grid gap-5 md:grid-cols-3">
+                {REGIMENES.map(([t, puntos, oscuro], i) => (
+                  <article key={t} style={d(i * 100)} className={`s-revelar rounded-3xl p-6 ${oscuro ? "bg-marino text-white" : "tarjeta"}`}>
+                    <h3 className={`font-marca text-2xl font-extrabold ${oscuro ? "" : "text-marino"}`}>{t}</h3>
+                    <ul className="mt-4 space-y-2">{puntos.map((p) => (
+                      <li key={p} className={`flex gap-2 text-sm ${oscuro ? "text-white/85" : "text-slate-600"}`}><span className={`mt-0.5 ${oscuro ? "text-turquesa-brillante" : "text-turquesa-700"}`}><Palomita /></span>{p}</li>))}</ul>
+                  </article>))}
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3 text-sm">
+                <Link href="/calculadora-pension-imss" className="font-semibold text-turquesa-700 underline">Simulador de pensión IMSS gratis →</Link>
+                <Link href="/mi-pension" className="font-semibold text-turquesa-700 underline">¿Eres pensionado ISSEMyM? Revisa tus talones →</Link>
+              </div>
+            </>}
+            {otras.length > 0 && <>
+              <h3 className={`font-marca text-xl font-extrabold text-marino ${conPensiones ? "mt-12" : "mt-2 text-3xl sm:text-4xl"}`}>{conPensiones ? "Otras especialidades" : "Nomira por especialidad"}</h3>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {otras.map((m) => (
+                  <Link key={m.clave} href={`/materias/${m.clave}`} className="tarjeta p-4 transition hover:-translate-y-0.5">
+                    <b className="text-marino">{m.nombre}</b><span className="mt-1 block text-xs text-slate-600">{m.descripcion}</span></Link>))}
+              </div>
+            </>}
+          </div>
+        </section>
+
+        {/* 5. Nomira Connect */}
+        <section id="connect" className="scroll-mt-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
+            <div className="s-revelar-lado">
+              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Nomira Connect</span>
+              <h2 className="mt-2 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Que tus clientes sigan sus expedientes, no a su abogado.</h2>
+              <ol className="mt-8 space-y-5">
+                {CONNECT.map(([t, dd], i) => (
+                  <li key={t} className="flex gap-4">
+                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-turquesa-50 font-marca font-extrabold text-turquesa-700" aria-hidden>{i + 1}</span>
+                    <span><b className="block text-marino">{t}</b><span className="block text-slate-600">{dd}</span></span></li>))}
+              </ol>
+              <p className="mt-5 text-xs text-slate-500">El abogado decide qué se comparte y cuándo. Los avisos no llevan datos del caso.</p>
+            </div>
+            <figure className="s-revelar mx-auto w-full max-w-[18rem]">
+              <Celular src="/sitio/portal.webp" alt="Portal del cliente en el celular: avance del trámite y documentos que faltan (datos ficticios)." />
+              <figcaption className="mt-3 text-center text-xs text-slate-500">Lo que ve tu cliente en el celular (datos ficticios).</figcaption>
             </figure>
           </div>
         </section>
 
-        {/* Seguridad */}
-        <section id="seguridad" className="relative scroll-mt-20 overflow-hidden bg-marino-900 text-white">
-          <div className="s-aurora pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-turquesa/15 blur-3xl" aria-hidden />
-          <div className="relative mx-auto max-w-6xl px-5 py-20">
-            <div className="s-revelar max-w-2xl">
-              <span className="text-xs font-bold uppercase tracking-wider text-turquesa-brillante">Seguridad y privacidad</span>
-              <h2 className="mt-2 font-marca text-3xl font-extrabold sm:text-4xl">Sus expedientes son solo suyos</h2>
-              <p className="mt-3 text-white/70">Datos personales y secreto profesional, tratados con ese cuidado.</p>
+        {/* 6. Beneficios */}
+        <section className="border-y border-crema-300 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Beneficios</span>
+            <h2 className="s-revelar mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Así cambia el día a día</h2>
+            <div className="mt-8 overflow-x-auto">
+              <table className="w-full min-w-[38rem] text-sm">
+                <thead><tr className="text-left">
+                  <th scope="col" className="w-1/5 border-b-2 border-crema-300 p-4"><span className="sr-only">Aspecto</span></th>
+                  <th scope="col" className="border-b-2 border-crema-300 p-4 font-semibold text-slate-500">Trabajo tradicional</th>
+                  <th scope="col" className="border-b-2 border-turquesa p-4 font-semibold text-turquesa-700">Con Nomira</th></tr></thead>
+                <tbody>{BENEFICIOS.map(([t, a, b]) => (
+                  <tr key={t} className="border-b border-crema-300 last:border-0">
+                    <th scope="row" className="p-4 text-left font-semibold text-marino">{t}</th>
+                    <td className="p-4 text-slate-600">{a}</td><td className="p-4 font-medium text-marino">{b}</td></tr>))}</tbody>
+              </table>
             </div>
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {[["Separado por organización", "Cada despacho ve únicamente sus propios expedientes, casos, documentos y clientes."],
-                ["Ni nosotros los vemos", "El equipo de Nomira administra cuentas, pero no tiene acceso a sus expedientes ni a sus documentos."],
-                ["Accesos protegidos", "Conexión cifrada (HTTPS), contraseñas protegidas y bloqueo ante intentos repetidos."],
-                ["Datos sensibles cifrados", "CURP, NSS y credenciales se guardan cifrados y se muestran enmascarados; verlos completos queda registrado."],
-                ["Enlaces que vencen", "Los enlaces para sus clientes caducan, se pueden cancelar, piden código y no contienen información del caso."],
-                ["Todo queda registrado", "Bitácora de quién hizo qué y cuándo."]].map(([t, dd], i) => (
-                <div key={t} style={d((i % 3) * 110)} className="s-revelar s-oscura rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-turquesa-brillante/15 text-turquesa-brillante">
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l7 3v5c0 4.4-3 8.2-7 9.5-4-1.3-7-5.1-7-9.5V6z" /><path d="M9.5 12l1.8 1.8 3.5-3.6" /></svg>
-                  </span>
-                  <h3 className="mt-4 font-bold">{t}</h3><p className="mt-2 text-sm leading-relaxed text-white/65">{dd}</p>
-                </div>
-              ))}
+          </div>
+        </section>
+
+        {/* 7. Precios: los planes que el panel deja visibles */}
+        <section id="precios" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios</span>
+            <h2 className="s-revelar mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Un precio por despacho, no por abogado</h2>
+            {planes.length > 0 ? <>
+              <div className={`mt-8 grid gap-5 ${planes.length === 1 ? "max-w-md" : planes.length === 2 ? "max-w-4xl md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-4"}`}>
+                {planes.slice(0, 4).map((p) => (
+                  <article key={p.id} className={`relative flex flex-col rounded-3xl p-7 ${p.destacado ? "bg-marino text-white" : "tarjeta"}`}>
+                    {p.destacado && <span className="absolute -top-3 left-7 rounded-full bg-turquesa px-3 py-1 text-xs font-bold text-marino-900">Recomendado</span>}
+                    <h3 className={`text-lg font-bold ${p.destacado ? "" : "text-marino"}`}>{p.nombre}</h3>
+                    <p className="mt-3"><span className={`font-marca text-4xl font-extrabold ${p.destacado ? "" : "text-marino"}`}>{mxn(p.precio_mensual).replace(/\.00$/, "")}</span>
+                      <span className={`text-sm ${p.destacado ? "text-white/80" : "text-slate-600"}`}> MXN al mes + IVA</span></p>
+                    <ul className={`mt-5 space-y-1.5 text-sm ${p.destacado ? "text-white/85" : "text-slate-600"}`}>
+                      <li>{p.usuarios} {p.usuarios === 1 ? "usuario" : "usuarios"}</li>
+                      {p.modulos_fijos.length > 0 && <li>{p.modulos_fijos.map((k) => nombreModulo[k] || k).join(" + ")}</li>}
+                      {p.modulos_incluidos > p.modulos_fijos.length && <li>{p.modulos_incluidos - p.modulos_fijos.length} {p.modulos_incluidos - p.modulos_fijos.length === 1 ? "módulo" : "módulos"} a elegir</li>}
+                      <li>Agenda de plazos, portal del cliente{p.ia_usos ? ` y ${p.ia_usos} usos de IA al mes` : " e IA"}</li>
+                    </ul>
+                    <div className="mt-auto pt-6"><Link href={prueba ? PRUEBA : "/precios"} className={`flex w-full justify-center px-5 py-3 ${p.destacado ? "btn-turquesa" : "btn-sec"}`}>{prueba ? "Probar gratis" : "Contratar"}</Link></div>
+                  </article>))}
+              </div>
+              <Link href="/precios" className="mt-5 inline-block text-sm font-semibold text-turquesa-700 underline">{planes.length > 4 ? "Ver todos los planes y armar el tuyo →" : "Ver detalle de precios →"}</Link>
+            </> : <div className="mt-6"><Link href="/precios" className="btn-turquesa px-5 py-3">Ver precios →</Link></div>}
+          </div>
+        </section>
+
+        {/* 8. Seguridad y privacidad (solo lo que Nomira realmente hace) */}
+        <section id="seguridad" className="scroll-mt-20 border-t border-crema-300 bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <span className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Seguridad y privacidad</span>
+            <h2 className="s-revelar mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Tus expedientes son solo tuyos</h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SEGURIDAD.map(([t, dd], i) => (
+                <div key={t} style={d((i % 3) * 90)} className="s-revelar rounded-2xl border border-crema-300 p-5">
+                  <b className="block text-marino">{t}</b><p className="mt-2 text-sm text-slate-600">{dd}</p></div>))}
+            </div>
+            <Link href="/seguridad" className="mt-5 inline-block text-sm font-semibold text-turquesa-700 underline">Todo sobre seguridad →</Link>
+          </div>
+        </section>
+
+        {/* 9. Cierre comercial */}
+        <section className="relative overflow-hidden bg-marino-900 text-center text-white">
+          <div className="s-aurora pointer-events-none absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2 rounded-full bg-turquesa/20 blur-3xl" aria-hidden />
+          <div className="relative mx-auto max-w-3xl px-5 py-20">
+            <h2 className="font-marca text-3xl font-extrabold sm:text-5xl">La inteligencia detrás de tu despacho.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-white/80">Pruébalo con tus casos de pensión antes de contratar.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href={prueba ? PRUEBA : CONTRATAR} className="btn-turquesa s-brillo px-6 py-3.5 text-base">{prueba ? "Probar Nomira" : TEXTO_CONTRATAR}</Link>
+              <a href="#informes" className="rounded-xl border border-white/40 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/10">Agendar demostración</a>
             </div>
           </div>
         </section>
@@ -627,27 +437,29 @@ export default function SitioPublico() {
           <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-20 lg:grid-cols-[1fr_1.15fr]">
             <div className="s-revelar-lado">
               <span className="rounded-full bg-turquesa-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-turquesa-700">Informes y suscripción</span>
-              <h2 className="mt-4 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Hablemos de su operación</h2>
-              <p className="mt-3 text-slate-600">Cuéntenos qué especialidades le interesan, cuántos asuntos lleva y cómo trabaja hoy. Le respondemos con lo que necesita saber para empezar.</p>
+              <h2 className="mt-4 font-marca text-3xl font-extrabold leading-tight text-marino sm:text-4xl">Hablemos de tu despacho</h2>
+              <p className="mt-3 text-slate-600">Cuéntanos qué casos llevas y cómo trabajas hoy. Agendamos una demostración con tus casos de pensión o te respondemos lo que necesites para empezar.</p>
               <p className="mt-3 rounded-xl bg-turquesa-50 px-4 py-3 text-sm font-semibold text-marino">{FUNDADOR} <Link href={CONTRATAR} className="text-turquesa-700 underline">Ver planes</Link></p>
               {whatsapp && (
                 <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola, me interesa conocer Nomira.")}`} target="_blank" rel="noopener noreferrer"
                   className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-2.5 text-sm font-semibold text-[#128C4B] transition hover:bg-[#25D366]/20">
-                  ¿Prefiere WhatsApp? Escríbanos directo →</a>
+                  ¿Prefieres WhatsApp? Escríbenos directo →</a>
               )}
-              <p className="mt-6 text-sm text-slate-500">¿Ya es cliente? <Link href="/login" className="font-semibold text-turquesa-700 hover:underline">Inicie sesión aquí</Link>.</p>
+              <p className="mt-6 text-sm text-slate-500">¿Ya eres cliente? <Link href="/login" className="font-semibold text-turquesa-700 hover:underline">Inicia sesión aquí</Link>.</p>
             </div>
             <div style={d(150)} className="s-revelar"><FormularioInformes /></div>
           </div>
         </section>
+
       </main>
+
 
       <footer className="bg-marino-900 text-white/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
           <div className="flex items-center gap-3"><Logo oscuro /><span className="hidden text-white/40 sm:inline">Todo su despacho, en claro</span></div>
           <nav className="flex flex-wrap gap-5" aria-label="Pie de página">
-            <a href="#modulos" className="hover:text-white">Módulos</a>
-            <a href="#empezar" className="hover:text-white">Cómo empezar</a>
+            <a href="#pensiones" className="hover:text-white">Pensiones</a>
+            <a href="#preguntas" className="hover:text-white">Preguntas</a>
             <a href="#informes" className="hover:text-white">Informes</a>
             <Link href="/precios" className="hover:text-white">Precios</Link>
             <Link href="/descargar" className="hover:text-white">App para celular</Link>
@@ -668,8 +480,8 @@ export default function SitioPublico() {
           <p className="w-full text-xs text-white/40 sm:w-auto">© {new Date().getFullYear()} Nomira · Desarrollado por IMA</p>
         </div>
       </footer>
+
       {whatsapp && <BotonWhatsApp numero={whatsapp} />}
-      {!conSesion && <PromoPrecio />}
     </div>
   );
 }

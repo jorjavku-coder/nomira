@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { BotonTema } from "@/components/Tema";
 import Logo from "@/components/Logo";
 import { BotonInstalar } from "@/components/AppInstalable";
 import { CONTRATAR, FUNDADOR, TEXTO_CONTRATAR } from "@/lib/cta";
@@ -16,7 +17,7 @@ export default function Descargar() {
   return (
     <div className="min-h-screen bg-crema">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4"><Link href="/" aria-label="Nomira, inicio"><Logo /></Link>
-        <Link href="/login" className="text-sm font-semibold text-marino hover:underline">Iniciar sesión</Link></header>
+        <div className="flex items-center gap-3"><BotonTema /><Link href="/login" className="text-sm font-semibold text-marino hover:underline">Iniciar sesión</Link></div></header>
       <main className="mx-auto max-w-5xl px-5 pb-16 pt-4">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-marino-900 via-marino to-turquesa-700 p-8 text-white sm:p-12">
           <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-turquesa-brillante/25 blur-3xl" aria-hidden />

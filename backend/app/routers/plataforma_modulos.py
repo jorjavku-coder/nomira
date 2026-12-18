@@ -100,13 +100,14 @@ def enfoque_vista_previa(a: m.AdminPlataforma = Depends(admin_plataforma), db: S
 @router.post("/modulos/enfoque-pensiones")
 def enfoque_aplicar(request: Request, a: m.AdminPlataforma = Depends(superadmin), db: Session = Depends(get_db)):
     plan = catalogo.aplicar_enfoque_pensiones(db, a.email)
-    if plan["modulos"] or plan["planes"]:
+    if plan["modulos"] or plan["planes"] or plan["especialidades"]:
         for x in plan["planes"]:
             for k, (antes, despues) in x["cambios"].items():
                 db.add(m.CmCambioPrecio(entidad="paquete", entidad_id=x["id"], campo=k, antes=str(antes)[:200],
                                         despues=str(despues)[:200], admin_id=a.id))
         _registrar(db, a, "enfoque_pensiones_aplicado", request, entidad="pl_modulo",
-                   detalle={"modulos": [x["clave"] for x in plan["modulos"]], "planes": [x["clave"] for x in plan["planes"]]})
+                   detalle={"modulos": [x["clave"] for x in plan["modulos"]], "planes": [x["clave"] for x in plan["planes"]],
+                           "especialidades": [x["clave"] for x in plan["especialidades"]]})
     db.commit()
     return {"aplicado": plan, "pendiente": catalogo.plan_enfoque_pensiones(db)}
 

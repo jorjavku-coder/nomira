@@ -162,14 +162,15 @@ def login_codigo(d: SegundoPaso, request: Request, db: Session = Depends(get_db)
 @router.get("/publico")
 def publico(db: Session = Depends(get_db)):
     """Datos no sensibles para la página de inicio. Por defecto NO se publican precios; si Nomira lo
-    elige, solo el «desde» (el precio más bajo de los paquetes activos), nunca el desglose."""
+    elige, solo el «desde» (el precio más bajo de los paquetes activos y visibles en la página), nunca el desglose."""
     from ..services.comercial import base as cm
 
     digitos = re.sub(r"\D", "", ajustes().whatsapp_contacto)
     desde = None
     c = db.scalar(select(m.CmConfig))
     if c and c.precios_publicos in ("desde", "completos"):
-        minimo = db.scalar(select(func.min(m.CmPaquete.precio_mensual)).where(m.CmPaquete.estado == "activo"))
+        minimo = db.scalar(select(func.min(m.CmPaquete.precio_mensual)).where(m.CmPaquete.estado == "activo",
+                                                                              m.CmPaquete.visible_publico.is_(True)))
         desde = cm.txt(minimo) if minimo is not None else None
     return {"permitir_registro": rg.registro_abierto(db), "whatsapp": digitos if 10 <= len(digitos) <= 15 else None,
             "precio_desde": desde, "google": bool(ajustes().google_client_id and ajustes().google_client_secret),

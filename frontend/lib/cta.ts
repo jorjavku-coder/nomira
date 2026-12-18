@@ -3,7 +3,6 @@
 export const CONTRATAR = "/precios";
 export const TEXTO_CONTRATAR = "Contratar";
 export const PRUEBA = "/login?registro=1";
-export const DESDE = "$279";
 export const FUNDADOR = "Precio de lanzamiento: contrate antes del 31 de marzo de 2027 y conserve este precio 12 meses.";
 
 /** Texto del botón de prueba según los días configurados (o null si no hay prueba abierta). */
