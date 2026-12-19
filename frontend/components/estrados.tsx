@@ -123,7 +123,7 @@ export function FilaPublicacion({ p, puedeEditar, onCambio }: { p: any; puedeEdi
   const [error, setError] = useState("");
   async function vista() { try { await api.post(`/agenda/publicaciones/${p.id}/vista`); onCambio(); } catch (e: any) { setError(e.message); } }
   async function historial() {
-    try { const r = await api.post(`/agenda/publicaciones/${p.id}/actuacion`); router.push(`/agenda/asuntos/${r.asunto_id}`); } catch (e: any) { setError(e.message); }
+    try { const r = await api.post(`/agenda/publicaciones/${p.id}/actuacion`); router.push(`/agenda/asuntos/${r.asunto_id}?plazo=${r.actuacion_id}#actuaciones`); } catch (e: any) { setError(e.message); }
   }
   return (
     <li className={`p-4 ${p.vista ? "" : "bg-turquesa-50/60"}`}>
@@ -137,7 +137,7 @@ export function FilaPublicacion({ p, puedeEditar, onCambio }: { p: any; puedeEdi
       <p className="mt-1 text-xs text-slate-600">Publicado el <b>{diaLargo(p.fecha_publicacion)}</b> · surtiría efectos el <b>{diaLargo(p.surte_efectos)}</b> <span className="text-slate-400">(estimado, confírmelo)</span></p>
       <Aviso>{error}</Aviso>
       <div className="mt-2 flex flex-wrap gap-3 text-sm">
-        {p.actuacion_id ? <Link href={`/agenda/asuntos/${p.asunto_id}`} className="font-semibold text-emerald-700 underline">✓ En el historial del asunto · calcular plazo</Link>
+        {p.actuacion_id ? <Link href={`/agenda/asuntos/${p.asunto_id}?plazo=${p.actuacion_id}#actuaciones`} className="font-semibold text-emerald-700 underline">✓ En el historial del asunto · calcular plazo</Link>
           : puedeEditar && <button className="font-semibold text-turquesa-700 underline" onClick={historial}>Pasar al historial y calcular plazo</button>}
         {!p.vista && <button className="font-semibold text-slate-600 underline" onClick={vista}>Marcar como revisada</button>}
         {p.enlace && <a href={p.enlace} target="_blank" rel="noopener noreferrer" className="font-semibold text-turquesa-700 underline">Ver acuerdo ↗</a>}

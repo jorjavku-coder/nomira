@@ -39,16 +39,27 @@ $("enviar").addEventListener("click", async () => {
     const [pestana] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!pestana || !/^https?:/.test(pestana.url || "")) throw new Error("Abra primero la página de su portal judicial.");
     // Texto de la página y de sus marcos (muchos portales muestran la lista dentro de un iframe).
+    // En la Lista de acuerdos del PJF (SISE) también se manda el juzgado y la fecha que el abogado eligió,
+    // para cotejar solo los expedientes de ESE juzgado. El abogado resuelve el «No soy un robot»: Nomira no lo toca.
     const partes = await chrome.scripting.executeScript({
       target: { tabId: pestana.id, allFrames: true },
-      func: () => (document.body ? document.body.innerText : ""),
+      func: () => {
+        const sel = document.getElementById("FiltroOrgano_ddlOrgano");
+        const organo = sel && sel.value && sel.value !== "0" ? sel.value : null;
+        const fecha = Array.from(document.querySelectorAll("input[type=text], input[type=date]")).map((i) => i.value)
+          .find((v) => /^\d{2}\/\d{2}\/\d{4}$/.test(v) || /^\d{4}-\d{2}-\d{2}$/.test(v)) || null;
+        return { texto: document.body ? document.body.innerText : "", organo, fecha };
+      },
     });
-    const texto = partes.map((p) => p.result || "").join("\n").slice(0, 2000000);
+    const texto = partes.map((p) => (p.result && p.result.texto) || "").join("\n").slice(0, 2000000);
+    const sise = /(^|\.)cjf\.gob\.mx$/.test(new URL(pestana.url).hostname);
+    const organo = sise ? (partes.map((p) => p.result && p.result.organo).find(Boolean) || null) : null;
+    const fecha = sise ? (partes.map((p) => p.result && p.result.fecha).find(Boolean) || null) : null;
     if (texto.trim().length < 5) throw new Error("La página no tiene texto que enviar (¿es una imagen o un PDF sin texto?).");
     const r = await fetch(`${SERVIDOR}/api/extension/enviar`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${llave}` },
-      body: JSON.stringify({ texto, url: pestana.url, titulo: pestana.title }),
+      body: JSON.stringify({ texto, url: pestana.url, titulo: pestana.title, organo, fecha }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `Nomira respondió ${r.status}.`);

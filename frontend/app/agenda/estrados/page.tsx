@@ -132,7 +132,7 @@ function RevisionPJF({ grupos, consulta, puedeEditar, onListo }: { grupos: any[]
     <section className="tarjeta mb-5 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div><h2 className="font-semibold text-marino">Revisión diaria del PJF</h2>
-          <p className="max-w-3xl text-xs text-slate-500">La Lista de acuerdos federal pide «No soy un robot», por eso no se revisa sola. Por cada juzgado: copie los expedientes, búsquelos todos a la vez en la consulta oficial y pegue aquí el resultado.</p></div>
+          <p className="max-w-3xl text-xs text-slate-500">La Lista de acuerdos federal pide «No soy un robot», por eso no se revisa sola. Por cada juzgado: copie los expedientes, búsquelos todos a la vez en la consulta oficial y pegue aquí el resultado, o pulse «Enviar a Nomira» en Chrome con el resultado en pantalla (detecta el juzgado y la fecha).</p></div>
         <a href={consulta} target="_blank" rel="noopener noreferrer" className="btn-sec">Abrir Lista de acuerdos del PJF ↗</a>
       </div>
       <ul className="mt-3 divide-y divide-crema-200">{grupos.map((g) => (
