@@ -22,6 +22,14 @@ export default function Asunto() {
   const [act, setAct] = useState({ fecha: "", tipo: "notificacion", descripcion: "", notificada_en: "" });
   const cargar = useCallback(() => api.get(`/agenda/asuntos/${id}`).then(setA).catch((e) => setError(e.message)), [id]);
   useEffect(() => { cargar(); }, [cargar]);
+  // Desde Estrados («Pasar al historial y calcular plazo»): abre el cálculo con la notificación de esa actuación.
+  const [plazoAbierto, setPlazoAbierto] = useState(false);
+  useEffect(() => {
+    if (!a || plazoAbierto) return;
+    const pid = Number(new URLSearchParams(window.location.search).get("plazo"));
+    const x = pid ? a.actuaciones?.find((y: any) => y.id === pid) : null;
+    if (x && a.estado === "activo") { setNuevo({ tipo: "plazo", actuacion_id: x.id, calculo: { notificacion: x.notificada_en } }); setPlazoAbierto(true); }
+  }, [a, plazoAbierto]);
   async function hacer(fn: () => Promise<any>, msg: string) {
     setError(""); setOk("");
     try { const r = await fn(); if (r?.id) setA(r); setOk(msg); return r; } catch (e: any) { setError(e.message); }

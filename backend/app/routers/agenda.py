@@ -807,13 +807,16 @@ def _pref(db: Session, u: m.Usuario) -> m.AgPreferencia:
 
 def _pref_dict(p: m.AgPreferencia) -> dict:
     return {"resumen_diario": p.resumen_diario, "alertas_correo": p.alertas_correo, "feed_activo": bool(p.feed_token_hash),
-            "feed_detalle": p.feed_detalle, "feed_creado_en": p.feed_creado_en.isoformat() if p.feed_creado_en else None}
+            "feed_detalle": p.feed_detalle, "feed_creado_en": p.feed_creado_en.isoformat() if p.feed_creado_en else None,
+            "push_detalle": p.push_detalle or "reservado", "recordatorio_sise": p.recordatorio_sise is not False}
 
 
 class PrefIn(BaseModel):
     resumen_diario: bool
     alertas_correo: bool
     feed_detalle: str = "reservado"
+    push_detalle: str | None = None  # vacío = sin cambio
+    recordatorio_sise: bool | None = None
 
 
 @router.get("/preferencias")
@@ -829,6 +832,12 @@ def guardar_pref(d: PrefIn, u: m.Usuario = Depends(usuario_actual), db: Session 
         raise HTTPException(422, "Opción inválida.")
     p = _pref(db, u)
     p.resumen_diario, p.alertas_correo, p.feed_detalle = d.resumen_diario, d.alertas_correo, d.feed_detalle
+    if d.push_detalle is not None:
+        if d.push_detalle not in ("reservado", "completo"):
+            raise HTTPException(422, "Opción inválida.")
+        p.push_detalle = d.push_detalle
+    if d.recordatorio_sise is not None:
+        p.recordatorio_sise = d.recordatorio_sise
     db.commit()
     return _pref_dict(p)
 

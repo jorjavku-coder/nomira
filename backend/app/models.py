@@ -1734,6 +1734,32 @@ class AgPreferencia(Base):
     feed_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)  # enlace para Google/Outlook
     feed_detalle: Mapped[str] = mapped_column(String(10), default="reservado")  # reservado | completo
     feed_creado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Notificaciones en el celular o la computadora (Web Push)
+    push_detalle: Mapped[str] = mapped_column(String(10), default="reservado", server_default="reservado")  # reservado | completo
+    recordatorio_sise: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # revisión diaria del PJF
+    ultimo_recordatorio_sise: Mapped[date | None] = mapped_column(Date)
+
+
+class PushSuscripcion(Base):
+    """Un navegador o celular que aceptó recibir notificaciones de Nomira. El aviso viaja cifrado y con lo mínimo."""
+    __tablename__ = "push_suscripciones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(600), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    dispositivo: Mapped[str | None] = mapped_column(String(120))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    ultimo_envio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PlSecreto(Base):
+    """Llaves que Nomira genera para sí misma (p. ej. la de notificaciones). Nunca se muestran ni se registran."""
+    __tablename__ = "pl_secretos"
+    clave: Mapped[str] = mapped_column(String(40), primary_key=True)
+    valor: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
 class AgAviso(Base):
