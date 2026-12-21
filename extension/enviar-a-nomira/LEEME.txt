@@ -8,4 +8,7 @@ Instalación (mientras se publica en la Chrome Web Store):
 
 Uso: entre a su portal judicial como siempre, abra la lista de acuerdos o la notificación y pulse el ícono de Nomira →
 «Enviar esta página a Nomira». Nomira coteja el texto con sus expedientes vigilados y le avisa.
+Lista de acuerdos del PJF (SISE): busque como siempre (usted marca «No soy un robot») y, con el resultado en pantalla,
+pulse el botón. La extensión manda también el juzgado y la fecha que eligió, para cotejar solo los expedientes de ese juzgado.
+
 La extensión no guarda ni envía contraseñas; solo envía el texto de la pestaña cuando usted pulsa el botón.

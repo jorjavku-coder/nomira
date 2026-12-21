@@ -19,3 +19,5 @@ tzdata==2024.2
 numpy==2.2.1
 anthropic>=1.0,<2
 cryptography==50.0.2
+http-ece==1.2.3
+py-vapid==1.9.6

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AgendaShell, useCatalogosAgenda } from "@/components/agenda";
 import { Aviso } from "@/components/ui";
 import { api, fechaHora } from "@/lib/api";
+import { activarPush, desactivarPush, estadoPush, type EstadoPush } from "@/lib/push";
 
 const lista = (v: string) => v.split(",").map((x) => parseInt(x.trim())).filter((x) => !isNaN(x));
 
@@ -20,6 +21,7 @@ export default function Configuracion() {
       <h1 className="mb-4 text-3xl font-extrabold text-marino">Avisos y ajustes</h1>
       <div className="mb-4 space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso></div>
       <div className="grid gap-5 lg:grid-cols-2">
+        {p && <AvisosCelular p={p} setP={setP} hacer={hacer} />}
         {p && <section className="tarjeta p-5">
           <h2 className="font-semibold text-marino">Mis avisos</h2>
           <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" className="accent-turquesa" checked={p.resumen_diario} onChange={(e) => setP({ ...p, resumen_diario: e.target.checked })} />Recibir por correo el resumen diario de mi agenda</label>
@@ -58,5 +60,58 @@ export default function Configuracion() {
         </section>}
       </div>
     </AgendaShell>
+  );
+}
+
+
+const TEXTO_ESTADO: Record<EstadoPush, string> = {
+  activas: "Activas en este dispositivo.",
+  inactivas: "Apagadas en este dispositivo.",
+  bloqueadas: "Su navegador bloqueó las notificaciones de Nomira. Permítalas en los ajustes del navegador y vuelva a intentar.",
+  requiere_instalar: "En iPhone primero instale Nomira en su pantalla de inicio (Compartir → Agregar a inicio) y ábrala desde ese ícono.",
+  no_compatible: "Este navegador no permite notificaciones. Pruebe con Chrome, Edge o Firefox, o con la app instalada.",
+};
+
+/** Notificaciones en el celular o la computadora: plazos que vencen y recordatorio diario del SISE. */
+function AvisosCelular({ p, setP, hacer }: { p: any; setP: (x: any) => void; hacer: (fn: () => Promise<any>, msg: string) => Promise<any> }) {
+  const [estado, setEstado] = useState<EstadoPush | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { estadoPush().then(setEstado).catch(() => setEstado("no_compatible")); }, []);
+  const guardar = async (cambio: any, msg: string) => {
+    const antes = p;
+    setP({ ...p, ...cambio });  // se ve al instante; si falla, regresa
+    const r = await hacer(() => api.put("/agenda/preferencias", { ...antes, ...cambio }), msg);
+    setP(r || antes);
+  };
+  const cambiar = async () => {
+    setOcupado(true);
+    const activas = estado === "activas";
+    await hacer(async () => { if (activas) await desactivarPush(); else await activarPush(); },
+      activas ? "Notificaciones apagadas en este dispositivo." : "Listo: este dispositivo recibirá sus avisos.");
+    setEstado(await estadoPush().catch(() => "no_compatible" as EstadoPush));
+    setOcupado(false);
+  };
+  return (
+    <section className="tarjeta p-5 lg:col-span-2">
+      <h2 className="font-semibold text-marino">Avisos en el celular</h2>
+      <p className="mt-1 text-sm text-slate-600">Reciba en su celular o computadora los plazos que vencen y, cada mañana de lunes a viernes, qué juzgados federales le toca revisar en el SISE.</p>
+      <p className={`mt-3 text-sm ${estado === "activas" ? "font-semibold text-turquesa-700" : "text-slate-600"}`}>{estado ? TEXTO_ESTADO[estado] : "Revisando…"}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(estado === "activas" || estado === "inactivas" || estado === "bloqueadas") && (
+          <button className={estado === "activas" ? "btn-sec" : "btn-turquesa"} disabled={ocupado} onClick={cambiar}>
+            {estado === "activas" ? "Apagar en este dispositivo" : "Activar en este dispositivo"}</button>)}
+        {estado === "activas" && <button className="btn-sec" onClick={() => hacer(() => api.post("/push/prueba"), "Enviamos un aviso de prueba a sus dispositivos.")}>Enviar aviso de prueba</button>}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="block"><span className="etiqueta">Qué se ve en la pantalla de bloqueo</span>
+          <select className="campo" value={p.push_detalle} onChange={(e) => guardar({ push_detalle: e.target.value }, "Preferencia guardada.")}>
+            <option value="reservado">Reservado: solo «tiene N pendientes» (recomendado)</option>
+            <option value="completo">Completo: el nombre del pendiente</option></select></label>
+        <label className="flex items-center gap-2 self-end text-sm"><input type="checkbox" className="accent-turquesa" checked={p.recordatorio_sise}
+          onChange={(e) => guardar({ recordatorio_sise: e.target.checked }, e.target.checked ? "Recibirá el recordatorio diario del SISE." : "Ya no recibirá el recordatorio del SISE.")} />
+          Recordarme cada mañana la revisión del SISE</label>
+      </div>
+      <p className="mt-3 text-xs text-slate-500">Los avisos viajan cifrados. Nomira no consulta el SISE por usted: le recuerda qué buscar y usted pega el resultado en Estrados → Cotejar.</p>
+    </section>
   );
 }

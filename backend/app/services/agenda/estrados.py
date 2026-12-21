@@ -272,8 +272,9 @@ def destinatarios(db: Session, v: m.AgVigilancia) -> list[m.Usuario]:
 
 
 def avisar(db: Session, pubs: list[m.AgPublicacion], excepto: int | None = None) -> int:
-    """Correo a los destinatarios de cada vigilancia (si el correo está configurado y no lo desactivaron)."""
-    if not pubs or not correo.configurado():
+    """Aviso en el celular (si lo activó) y correo (si está configurado y no lo desactivó) a los destinatarios de
+    cada vigilancia. Devuelve cuántos correos salieron."""
+    if not pubs:
         return 0
     por_usuario: dict[int, tuple[m.Usuario, list[m.AgPublicacion]]] = {}
     for p in pubs:
@@ -281,6 +282,17 @@ def avisar(db: Session, pubs: list[m.AgPublicacion], excepto: int | None = None)
         for u in destinatarios(db, v):
             if u.id != excepto:
                 por_usuario.setdefault(u.id, (u, []))[1].append(p)
+    from .. import push
+    for uid, (u, lista) in por_usuario.items():
+        pref = db.scalar(select(m.AgPreferencia).where(m.AgPreferencia.usuario_id == uid))
+        if pref and pref.push_detalle == "completo" and len(lista) == 1:
+            v = db.get(m.AgVigilancia, lista[0].vigilancia_id)
+            cuerpo = f"Exp. {v.expediente}{' · ' + v.sala if v.sala else ''}"
+        else:
+            cuerpo = f"Se publicó algo en {len(lista)} de tus expedientes vigilados. Ábrelo para ver el detalle y calcular el plazo."
+        push.enviar(db, uid, "Nuevo acuerdo publicado", cuerpo, "/agenda/estrados", "estrados")
+    if not correo.configurado():
+        return 0
     enviados = 0
     for uid, (u, lista) in por_usuario.items():
         pref = db.scalar(select(m.AgPreferencia).where(m.AgPreferencia.usuario_id == uid))

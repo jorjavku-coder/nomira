@@ -85,6 +85,24 @@ class PaginaIn(BaseModel):
     texto: str = Field(min_length=5, max_length=ax.MAX_TEXTO)
     url: str | None = Field(None, max_length=2000)
     titulo: str | None = Field(None, max_length=300)
+    # Lista de acuerdos del PJF (SISE): la extensión manda el órgano y la fecha que el abogado eligió en la consulta
+    organo: str | None = Field(None, max_length=10, pattern=r"^\d{1,10}$")
+    fecha: str | None = Field(None, max_length=10)
+
+
+def _fecha_lista(t: str | None):
+    """Fecha de la lista elegida en la consulta (dd/mm/aaaa o aaaa-mm-dd), solo si es de los últimos 60 días."""
+    import re
+    from datetime import date, timedelta
+    if not t:
+        return None
+    m_ = re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", t.strip()) or None
+    try:
+        f = date(int(m_[3]), int(m_[2]), int(m_[1])) if m_ else date.fromisoformat(t.strip())
+    except ValueError:
+        return None
+    hoy = base.hoy()
+    return f if hoy - timedelta(days=60) <= f <= hoy else None
 
 
 @publico.post("/extension/enviar")
@@ -100,9 +118,15 @@ def enviar_pagina(d: PaginaIn, request: Request, db: Session = Depends(get_db)):
     if "agenda" not in modulos.activos(db, u.organizacion_id):
         raise HTTPException(403, "Su despacho no tiene activo «Asuntos y plazos».")
     vig = ax.vigilancias(db, u.organizacion_id)
+    fecha = base.hoy()
+    if d.organo:  # SISE: solo los expedientes vigilados de ESE juzgado (el mismo número puede existir en otro)
+        vig = [v for v in vig if v.fuente == "pjf" and v.id_sala == d.organo]
+        if not vig:
+            raise HTTPException(409, "No vigila expedientes de ese juzgado o tribunal. Revise que el órgano coincida con el de su asunto en Nomira.")
+        fecha = _fecha_lista(d.fecha) or fecha
     if not vig:
         raise HTTPException(409, "Aún no vigila ningún expediente. En Nomira abra un asunto y active «Vigilar en estrados».")
-    r = ax.cotejar(db, u.organizacion_id, d.texto, base.hoy(), "extension", vig=vig, excepto=u.id)
+    r = ax.cotejar(db, u.organizacion_id, d.texto, fecha, "extension", vig=vig, excepto=u.id)
     t.usos += 1
     t.ultimo_uso_en = m.ahora()
     sitio = (d.url or "").split("/")[2][:120] if (d.url or "").startswith("http") and (d.url or "").count("/") >= 2 else None
