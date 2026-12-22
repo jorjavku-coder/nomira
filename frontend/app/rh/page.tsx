@@ -45,6 +45,7 @@ function RH() {
           <h1 className="text-3xl font-extrabold text-marino">Personal y nómina</h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">Lleve el personal de su despacho y el de las empresas a las que les da servicio: expedientes con documentos, vacaciones, faltas, avisos con acuse de lectura y nómina de control. Cada empleado tiene su propio portal en el celular.</p></div>
         <div className="flex flex-wrap items-center gap-2"><BotonAyuda modulo="rh" />
+          <Link href="/rh/cumplimiento" className="btn-sec">📅 Calendario de cumplimiento</Link>
           {cfg.puede_editar && <button className="btn-turquesa" onClick={() => setDlg({ t: "empleado" })}>+ Alta de empleado</button>}</div>
       </div>
       <div className="mb-4 space-y-2"><Aviso>{error}</Aviso><Aviso tipo="ok">{ok}</Aviso>

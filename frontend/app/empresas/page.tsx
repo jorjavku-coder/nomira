@@ -5,7 +5,7 @@ import FormularioInformes from "@/components/FormularioInformes";
 
 export const metadata: Metadata = {
   title: "Nomira para empresas y pymes — Software legal hecho en México",
-  description: "Contratos con firma electrónica, recursos humanos y portal del empleado, finiquitos, juicios con plazos y asistente jurídico con IA. Precios públicos y solo pagas los módulos que usas.",
+  description: "Calendario de cumplimiento (46 horas, NOM-035, REPSE, PTU, IMSS), contratos con firma electrónica, recursos humanos, finiquitos, juicios con plazos y asistente jurídico con IA. Precios públicos y solo pagas los módulos que usas.",
   alternates: { canonical: "/empresas" },
   openGraph: { title: "Nomira para empresas y pymes", description: "El área legal de tu empresa, en orden y con la ley mexicana al día.",
     type: "website", locale: "es_MX", siteName: "Nomira" },
@@ -23,7 +23,6 @@ const HOY: [string, string, string][] = [
 
 /** En desarrollo: se dice claro que todavía no están disponibles, sin fechas prometidas. */
 const PRONTO: [string, string][] = [
-  ["Calendario de cumplimiento", "Tus obligaciones en un solo calendario, con responsable y evidencia: NOM-035, REPSE, protección de datos personales (ley de 2025) e inspecciones de la STPS."],
   ["Solicitudes al área legal", "Ventas, Compras o RH piden un contrato o una opinión desde un formulario, sin correos perdidos, y ves quién lo atiende y cuánto tarda."],
   ["Corporativo", "Tus sociedades, actas de asamblea y poderes en orden, con aviso antes de que venza un poder."],
   ["Aprobación y renovación de contratos", "Que el contrato pase por aprobación interna antes de firmarse y te avise cuándo renovarlo o darlo por terminado."],
@@ -76,7 +75,15 @@ export default function Empresas() {
         {/* Hoy */}
         <section className="mt-14" aria-labelledby="hoy">
           <h2 id="hoy" className="font-marca text-2xl font-extrabold text-marino">Lo que ya puedes usar hoy</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="tarjeta mt-5 grid gap-4 border-l-4 border-l-turquesa p-6 sm:grid-cols-[auto_1fr]">
+            <p className="text-4xl" aria-hidden>📅</p>
+            <div>
+              <span className="inline-block rounded-full bg-turquesa/15 px-2.5 py-0.5 text-xs font-bold text-turquesa-700">Nuevo</span>
+              <h3 className="mt-1 text-lg font-bold text-marino">Calendario de cumplimiento</h3>
+              <p className="mt-1 text-sm text-slate-600">Con unos cuantos datos de tu empresa arma tus fechas y te avisa al celular antes de que venzan: jornada de 46 horas y registro electrónico, aguinaldo, PTU, prima de riesgo del IMSS, ICSOE y SISUB, renovación del REPSE, NOM-035 y comisión de seguridad e higiene. Cada obligación trae su fundamento y guardas ahí la evidencia de que cumpliste.</p>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {HOY.map(([i, t, d]) => (
               <div key={t} className="tarjeta p-5">
                 <p className="text-2xl" aria-hidden>{i}</p>
@@ -91,7 +98,7 @@ export default function Empresas() {
         <section className="mt-14" aria-labelledby="pronto">
           <h2 id="pronto" className="font-marca text-2xl font-extrabold text-marino">Lo que estamos construyendo</h2>
           <p className="mt-1 text-slate-600">Todavía no están disponibles. Si te interesan, pídelos en el formulario y te avisamos primero.</p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
             {PRONTO.map(([t, d]) => (
               <div key={t} className="tarjeta border-dashed p-5">
                 <span className="inline-block rounded-full bg-turquesa/15 px-2.5 py-0.5 text-xs font-bold text-turquesa-700">Próximamente</span>
