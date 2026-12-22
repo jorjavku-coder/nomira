@@ -13,7 +13,7 @@ import { CONTRATAR, FUNDADOR, PRUEBA, TEXTO_CONTRATAR, textoPrueba } from "@/lib
 /* Home con enfoque en pensiones (IMSS, ISSSTE, ISSEMyM). Las especialidades y los planes que se muestran salen del
    panel de Nomira (Especialidades → «Mostrar en el home»; Comercial → «Visible en la página»): no hay que tocar código
    para publicar una especialidad o un plan. Las capturas son reales con datos ficticios. */
-const NAV = [["#pensiones", "Pensiones"], ["#ia", "IA en acción"], ["#connect", "Nomira Connect"], ["/calculadora-pension-imss", "Calculadoras"], ["/precios", "Precios"]];
+const NAV = [["#pensiones", "Pensiones"], ["#ia", "IA en acción"], ["#connect", "Nomira Connect"], ["/empresas", "Empresas"], ["/calculadora-pension-imss", "Calculadoras"], ["/precios", "Precios"]];
 
 const HALLAZGOS: [string, string, boolean][] = [
   ["Recibos leídos", "48 talones de pensión, quincena por quincena, con su clave y concepto.", false],
@@ -461,6 +461,7 @@ export default function SitioPublico() {
             <a href="#pensiones" className="hover:text-white">Pensiones</a>
             <a href="#preguntas" className="hover:text-white">Preguntas</a>
             <a href="#informes" className="hover:text-white">Informes</a>
+            <Link href="/empresas" className="hover:text-white">Para empresas</Link>
             <Link href="/precios" className="hover:text-white">Precios</Link>
             <Link href="/descargar" className="hover:text-white">App para celular</Link>
             <Link href="/conector-claude" className="hover:text-white">Nomira en Claude</Link>
