@@ -247,6 +247,8 @@ app.include_router(video_publico.router)  # video de bienvenida (público)
 app.include_router(rh.router, dependencies=[Depends(requiere_modulo("rh"))])  # Recursos humanos (módulo de pago)
 from .routers import cumplimiento as cumplimiento_r  # noqa: E402
 app.include_router(cumplimiento_r.router, dependencies=[Depends(requiere_modulo("rh"))])  # Calendario de cumplimiento
+from .routers import asistencias as asistencias_r  # noqa: E402
+app.include_router(asistencias_r.router, dependencies=[Depends(requiere_modulo("rh"))])  # Registro de asistencias
 app.include_router(inicio.router)  # Inicio: resumen de lo de hoy (solo módulos activos)
 app.include_router(rh_portal.router)  # portal del empleado: enlace + NIP
 app.include_router(cobro.router)  # Cobro en línea y CFDI con las cuentas del propio despacho

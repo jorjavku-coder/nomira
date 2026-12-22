@@ -1,4 +1,4 @@
-"""Calendario de cumplimiento (módulo de Recursos humanos). Solo agrega tablas; reversible.
+"""Calendario de cumplimiento y registro de asistencias (módulo de Recursos humanos). Solo agrega tablas; reversible.
 
 Revision ID: 0064
 Revises: 0063
@@ -64,9 +64,27 @@ def upgrade() -> None:
         sa.Column("subido_por", sa.Integer(), sa.ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True),
         sa.Column("creado_en", sa.DateTime(timezone=True), nullable=True),
     )
+    op.create_table(
+        "rh_asistencias",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("organizacion_id", sa.Integer(), sa.ForeignKey("organizaciones.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column("empresa_id", sa.Integer(), sa.ForeignKey("rh_empresas.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column("empleado_id", sa.Integer(), sa.ForeignKey("rh_empleados.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column("tipo", sa.String(8), nullable=False),
+        sa.Column("momento", sa.DateTime(timezone=True), nullable=False, index=True),
+        sa.Column("origen", sa.String(10), nullable=False, server_default="portal"),
+        sa.Column("registrado_por", sa.Integer(), sa.ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("motivo", sa.String(300), nullable=True),
+        sa.Column("anulada", sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.Column("anulada_por", sa.Integer(), sa.ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("anulada_motivo", sa.String(300), nullable=True),
+        sa.Column("anulada_en", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("creado_en", sa.DateTime(timezone=True), nullable=True),
+    )
 
 
 def downgrade() -> None:
+    op.drop_table("rh_asistencias")
     op.drop_table("cu_evidencias")
     op.drop_table("cu_tareas")
     op.drop_table("cu_propias")

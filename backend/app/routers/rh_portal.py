@@ -1,7 +1,7 @@
 """Portal del empleado: avisos con acuse, vacaciones y solicitudes, recibos y documentos. Enlace personal + NIP."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
@@ -89,7 +89,33 @@ def yo(e: m.RhEmpleado = Depends(empleado_portal), db: Session = Depends(get_db)
                         for r, p in recibos],
             "documentos": [documento_dict(dd) for dd in docs],
             "faltantes": [{"tipo": k, "texto": rb.DOCUMENTOS[k]} for k in rb.REQUERIDOS if k not in tiene],
-            "tipos_solicitud": {k: rb.TIPOS[k] for k in rb.PIDE_EMPLEADO}, "tipos_documento": rb.DOCUMENTOS}
+            "tipos_solicitud": {k: rb.TIPOS[k] for k in rb.PIDE_EMPLEADO}, "tipos_documento": rb.DOCUMENTOS,
+            "asistencia": _asistencia(db, e)}
+
+
+def _asistencia(db: Session, e: m.RhEmpleado) -> dict:
+    """Lo que el trabajador ve de su registro: las marcas de hoy, qué le toca marcar y sus horas de la semana."""
+    from ..services.rh import asistencias as asi
+    hoy = asi.local(asi.ahora()).date()
+    lunes = asi.lunes_de(hoy)
+    ini = datetime.combine(lunes, datetime.min.time(), asi.ZONA)
+    semana = asi.marcas(db, [e.id], ini - timedelta(days=1), ini + timedelta(days=8))
+    horas = sum((t["salida"].momento - t["entrada"].momento).total_seconds() / 3600 for t in asi.turnos(semana)
+                if t["entrada"] and t["salida"] and lunes <= asi.local(t["entrada"].momento).date() <= hoy)
+    return {"siguiente": asi.siguiente_tipo(db, e.id), "hoy": [asi.marca_dict(x) for x in semana if asi.local(x.momento).date() == hoy],
+            "horas_semana": asi.h2(horas), "jornada_maxima": asi.jornada_legal(hoy.year)[0]}
+
+
+@router.post("/asistencia", status_code=201)
+def marcar(request: Request, e: m.RhEmpleado = Depends(empleado_portal), db: Session = Depends(get_db)):
+    """El trabajador marca su entrada o salida desde su celular. No se guarda ubicación."""
+    from ..services.rh import asistencias as asi
+    try:
+        x = asi.registrar(db, e)
+    except ValueError as err:
+        raise HTTPException(409, str(err))
+    db.commit()
+    return {**asi.marca_dict(x), "asistencia": _asistencia(db, e)}
 
 
 @router.post("/avisos/{aid}/acuse")

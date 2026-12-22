@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 /** Solo funciones que ya existen en Nomira y se pueden probar hoy. */
 const HOY: [string, string, string][] = [
   ["📝", "Contratos y firma electrónica", "Redacta desde plantillas, manda a firmar por enlace y descarga el PDF con su constancia de firma."],
+  ["🕘", "Asistencias (checador en el celular)", "Cada trabajador marca su entrada y salida desde su celular, como pide la ley desde 2027. Ves sus horas contra la jornada de 46 horas y cómo te irá con 40, y descargas el Excel para la STPS."],
   ["👥", "Recursos humanos y portal del empleado", "Expediente de cada trabajador, incidencias, avisos con acuse de lectura, documentos y recibos de nómina por periodo."],
   ["🧮", "Finiquitos y liquidaciones", "Calcula finiquitos y liquidaciones con la Ley Federal del Trabajo antes de negociar o firmar."],
   ["⚖️", "Juicios de la empresa", "Cada asunto con sus plazos en días hábiles, avisos en el celular y recordatorio diario de qué revisar en el SISE."],
-  ["🤖", "Asistente jurídico con IA", "Te ayuda a redactar y analizar. Solo cita tesis que existen en el Semanario Judicial; si no puede verificar una, la quita y te avisa."],
-  ["📰", "Novedades del DOF", "Los cambios legales que publica el Diario Oficial, resumidos para que no se te pase ninguno."],
+  ["🤖", "Asistente con IA y novedades del DOF", "Te ayuda a redactar y analizar, y te resume los cambios legales del Diario Oficial. Solo cita tesis que existen en el Semanario Judicial."],
 ];
 
 /** En desarrollo: se dice claro que todavía no están disponibles, sin fechas prometidas. */
@@ -66,8 +66,8 @@ export default function Empresas() {
         {/* Lo que viene */}
         <div className="tarjeta mt-10 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-turquesa p-5">
           <div className="max-w-2xl">
-            <p className="font-bold text-marino">El 1 de enero de 2027 la jornada máxima baja a 46 horas</p>
-            <p className="mt-1 text-sm text-slate-600">Y seguirá bajando dos horas cada año hasta llegar a 40 en 2030, sin bajar sueldos. Revisa hoy si tus horarios cumplen.</p>
+            <p className="font-bold text-marino">El 1 de enero de 2027 la jornada máxima baja a 46 horas y el registro electrónico de asistencia es obligatorio</p>
+            <p className="mt-1 text-sm text-slate-600">Seguirá bajando dos horas cada año hasta 40 en 2030, sin bajar sueldos. Nomira te da el checador en el celular y te dice si tus horarios cumplen.</p>
           </div>
           <Link href="/calculadora-jornada" className="btn-turquesa px-4 py-2 text-sm">Revisar mis horarios</Link>
         </div>

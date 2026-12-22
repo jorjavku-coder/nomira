@@ -3261,3 +3261,23 @@ class CuEvidencia(Base):
     tamano: Mapped[int] = mapped_column(Integer)
     subido_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class RhAsistencia(Base):
+    """Marca de entrada o salida (registro electrónico de jornada, art. 132 fr. XXXIV LFT). Nunca se borra ni se edita:
+    una corrección anula la marca (con motivo y quién) y, si hace falta, se agrega otra marca manual con su motivo."""
+    __tablename__ = "rh_asistencias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("rh_empresas.id", ondelete="CASCADE"), index=True)
+    empleado_id: Mapped[int] = mapped_column(ForeignKey("rh_empleados.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column(String(8))  # entrada | salida
+    momento: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    origen: Mapped[str] = mapped_column(String(10), default="portal")  # portal (el trabajador) | manual (RH)
+    registrado_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    motivo: Mapped[str | None] = mapped_column(String(300))
+    anulada: Mapped[bool] = mapped_column(Boolean, default=False)
+    anulada_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    anulada_motivo: Mapped[str | None] = mapped_column(String(300))
+    anulada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
