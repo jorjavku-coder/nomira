@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/calculadora-jornada`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/calculadora-pension-imss`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/calculadora-aguinaldo`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/empresas`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/seguridad`, changeFrequency: "yearly", priority: 0.6 },
     { url: `${BASE}/calculadora-sueldo-neto`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/mi-pension`, changeFrequency: "monthly", priority: 0.8 },

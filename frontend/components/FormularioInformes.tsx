@@ -7,8 +7,8 @@ import { api } from "@/lib/api";
 const VACIO = { tipo: "informes", nombre: "", empresa: "", email: "", telefono: "", expedientes_mes: "", mensaje: "", acepta_contacto: false, sitio_web: "" };
 
 /** Formulario público de informes y suscripción (página de inicio). */
-export default function FormularioInformes() {
-  const [f, setF] = useState(VACIO);
+export default function FormularioInformes({ mensajeInicial = "" }: { mensajeInicial?: string } = {}) {
+  const [f, setF] = useState({ ...VACIO, mensaje: mensajeInicial });
   const [aviso, setAviso] = useState<{ id: number | null; marketing: boolean }>({ id: null, marketing: false });
   const [marketing, setMarketing] = useState(false);
   const [error, setError] = useState("");

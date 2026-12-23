@@ -3200,3 +3200,84 @@ class OrganizacionMateria(Base):
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
     orden: Mapped[int] = mapped_column(Integer, default=0)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+# ------------------------------------------------------------------ calendario de cumplimiento (módulo «rh»)
+
+class CuPerfil(Base):
+    """Datos de una empresa (RhEmpresa) que deciden qué obligaciones le aplican. Sin fila se usan valores prudentes."""
+    __tablename__ = "cu_perfiles"
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("rh_empresas.id", ondelete="CASCADE"), primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    trabajadores: Mapped[int | None] = mapped_column(Integer)  # None: se cuentan los empleados activos de RH
+    tipo_persona: Mapped[str] = mapped_column(String(10), default="moral")  # moral | fisica
+    servicios_especializados: Mapped[bool] = mapped_column(Boolean, default=False)  # presta servicios u obras especializadas (REPSE)
+    repse_fecha: Mapped[date | None] = mapped_column(Date)  # fecha en que se otorgó (o renovó) el registro REPSE
+    nom035_ultima: Mapped[date | None] = mapped_column(Date)  # última identificación de factores de riesgo psicosocial
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class CuPropia(Base):
+    """Obligación que la empresa agrega a mano (licencias, permisos, contratos, etc.)."""
+    __tablename__ = "cu_propias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("rh_empresas.id", ondelete="CASCADE"), index=True)
+    titulo: Mapped[str] = mapped_column(String(200))
+    descripcion: Mapped[str | None] = mapped_column(Text)
+    repeticion: Mapped[str] = mapped_column(String(12), default="unica")  # unica | mensual | trimestral | anual
+    primera_fecha: Mapped[date] = mapped_column(Date)
+    activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class CuTarea(Base):
+    """Una vez concreta de una obligación (p. ej. «ICSOE del 1er cuatrimestre de 2027»). Nunca se borra si ya tiene
+    evidencia, nota o está cumplida."""
+    __tablename__ = "cu_tareas"
+    __table_args__ = (UniqueConstraint("empresa_id", "clave", "periodo", name="uq_cu_tarea"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("rh_empresas.id", ondelete="CASCADE"), index=True)
+    clave: Mapped[str] = mapped_column(String(30))  # del catálogo, o «p<id>» para las propias
+    periodo: Mapped[str] = mapped_column(String(20))
+    titulo: Mapped[str] = mapped_column(String(200))
+    vence: Mapped[date] = mapped_column(Date, index=True)
+    estado: Mapped[str] = mapped_column(String(12), default="pendiente")  # pendiente | cumplida | no_aplica
+    responsable_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    cumplida_en: Mapped[date | None] = mapped_column(Date)
+    nota: Mapped[str | None] = mapped_column(Text)
+    aviso_nivel: Mapped[int] = mapped_column(Integer, default=99)  # último umbral avisado (15, 7, 1, 0, -1)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class CuEvidencia(Base):
+    __tablename__ = "cu_evidencias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    tarea_id: Mapped[int] = mapped_column(ForeignKey("cu_tareas.id", ondelete="CASCADE"), index=True)
+    archivo: Mapped[str] = mapped_column(String(300))
+    nombre: Mapped[str] = mapped_column(String(120))
+    tamano: Mapped[int] = mapped_column(Integer)
+    subido_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class RhAsistencia(Base):
+    """Marca de entrada o salida (registro electrónico de jornada, art. 132 fr. XXXIV LFT). Nunca se borra ni se edita:
+    una corrección anula la marca (con motivo y quién) y, si hace falta, se agrega otra marca manual con su motivo."""
+    __tablename__ = "rh_asistencias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organizacion_id: Mapped[int] = mapped_column(ForeignKey("organizaciones.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("rh_empresas.id", ondelete="CASCADE"), index=True)
+    empleado_id: Mapped[int] = mapped_column(ForeignKey("rh_empleados.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column(String(8))  # entrada | salida
+    momento: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    origen: Mapped[str] = mapped_column(String(10), default="portal")  # portal (el trabajador) | manual (RH)
+    registrado_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    motivo: Mapped[str | None] = mapped_column(String(300))
+    anulada: Mapped[bool] = mapped_column(Boolean, default=False)
+    anulada_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    anulada_motivo: Mapped[str | None] = mapped_column(String(300))
+    anulada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)

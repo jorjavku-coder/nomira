@@ -59,7 +59,7 @@ export default function PortalEmpleado() {
         {!yo && acceso && <form className="tarjeta mt-4 space-y-4 p-6" onSubmit={entrar}>
           <p className="text-sm text-slate-500">{acceso.empresa}</p>
           <h1 className="text-2xl font-extrabold text-marino">Hola, {acceso.nombre}</h1>
-          <p className="text-slate-600">Este es su portal de Recursos Humanos: avisos, vacaciones, recibos y documentos.</p>
+          <p className="text-slate-600">Este es su portal de Recursos Humanos: registro de entrada y salida, avisos, vacaciones, recibos y documentos.</p>
           <label className="block"><span className="etiqueta">Su NIP de 6 dígitos</span>
             <input className="campo text-center font-mono text-2xl tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={nip}
               onChange={(e) => setNip(e.target.value.replace(/\D/g, ""))} required minLength={6} /></label>
@@ -70,6 +70,15 @@ export default function PortalEmpleado() {
         {yo && <>
           <h1 className="text-2xl font-extrabold text-marino">Hola, {yo.nombre.split(" ")[0]}</h1>
           <p className="text-sm text-slate-500">{[yo.puesto, yo.empresa].filter(Boolean).join(" · ")}</p>
+          {yo.asistencia && <section className="tarjeta mt-4 p-4 text-center" aria-label="Asistencia">
+            <button className={`w-full rounded-2xl py-5 text-xl font-extrabold text-white shadow-md ${yo.asistencia.siguiente === "entrada" ? "bg-turquesa-700" : "bg-marino"}`}
+              onClick={() => hacer(() => pedir("/asistencia", { method: "POST" }), yo.asistencia.siguiente === "entrada" ? "¡Listo! Quedó registrada su entrada." : "¡Listo! Quedó registrada su salida.")}>
+              {yo.asistencia.siguiente === "entrada" ? "Registrar mi entrada" : "Registrar mi salida"}</button>
+            <p className="mt-3 text-sm text-slate-600">{yo.asistencia.hoy.length
+              ? <>Hoy: {yo.asistencia.hoy.map((x: any) => `${x.tipo === "entrada" ? "entrada" : "salida"} ${x.hora}`).join(" · ")}</>
+              : "Hoy todavía no registra nada."}</p>
+            <p className="text-xs text-slate-500">Esta semana: {Number(yo.asistencia.horas_semana).toFixed(1)} h de {yo.asistencia.jornada_maxima} h máximas. Si sale a comer fuera, registre su salida y su regreso.</p>
+          </section>}
           <div className="mt-4 grid grid-cols-4 gap-1 rounded-2xl bg-white p-1 text-xs font-semibold sm:text-sm" role="tablist">
             {([["avisos", `Avisos${pendientesLeer ? ` (${pendientesLeer})` : ""}`], ["vacaciones", "Vacaciones"], ["recibos", "Recibos"], ["documentos", `Documentos${yo.faltantes.length ? ` (${yo.faltantes.length})` : ""}`]] as const).map(([k, t]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-2 py-2 ${tab === k ? "bg-marino text-white" : "text-marino"}`}>{t}</button>))}</div>

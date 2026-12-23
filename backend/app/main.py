@@ -175,6 +175,14 @@ def _una_revision_agenda() -> None:
         r = agenda_avisos.ejecutar(db)
         if any(r.values()):
             logging.getLogger("nomira.agenda").info("Agenda: %s avisos, %s correos, %s resúmenes", r["avisos"], r["correos"], r["resumenes"])
+    with SessionLocal() as db:  # calendario de cumplimiento: avisos en el celular (a partir de las 8)
+        from .services.rh import cumplimiento as cumplimiento_srv
+        from .services.agenda import base as agenda_base
+        ahora_mx = agenda_base.ahora_local()
+        if ahora_mx.hour >= 8:
+            n = cumplimiento_srv.avisos(db, ahora_mx.date())
+            if n:
+                logging.getLogger("nomira.cumplimiento").info("Cumplimiento: %s avisos", n)
     with SessionLocal() as db:  # ligas de pago de los despachos: confirma las pagadas en Stripe
         n = cobro_srv.sincronizar_pendientes(db)
         if n:
@@ -237,6 +245,10 @@ from .routers import push as push_r  # noqa: E402
 app.include_router(push_r.router)  # notificaciones en el celular  # Administrador de módulos (catálogo central y acceso por despacho)
 app.include_router(video_publico.router)  # video de bienvenida (público)
 app.include_router(rh.router, dependencies=[Depends(requiere_modulo("rh"))])  # Recursos humanos (módulo de pago)
+from .routers import cumplimiento as cumplimiento_r  # noqa: E402
+app.include_router(cumplimiento_r.router, dependencies=[Depends(requiere_modulo("rh"))])  # Calendario de cumplimiento
+from .routers import asistencias as asistencias_r  # noqa: E402
+app.include_router(asistencias_r.router, dependencies=[Depends(requiere_modulo("rh"))])  # Registro de asistencias
 app.include_router(inicio.router)  # Inicio: resumen de lo de hoy (solo módulos activos)
 app.include_router(rh_portal.router)  # portal del empleado: enlace + NIP
 app.include_router(cobro.router)  # Cobro en línea y CFDI con las cuentas del propio despacho
