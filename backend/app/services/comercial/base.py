@@ -53,6 +53,12 @@ EMPRESAS_PLANES = [
     ("empresa_plus", "Empresa Plus", "1990", 80, 5, 20, 10, "Para empresas de hasta 80 trabajadores."),
 ]
 MODULOS_EMPRESA = ["rh", "contratos", "nomina"]  # Recursos humanos (con Asistencias y Calendario), Contratos y Finiquitos
+# En un plan de empresa solo va del núcleo lo que una empresa usa (sus juicios); prospectos, portal del cliente y
+# Academia son herramientas de despacho y no se incluyen ni se activan. Nombres como los ve una empresa.
+NUCLEO_EMPRESA = ("agenda",)
+NOMBRES_EMPRESA = {"rh": "Recursos humanos: personal, Asistencias (checador) y Calendario de cumplimiento",
+                   "contratos": "Contratos y firma electrónica", "nomina": "Finiquitos y liquidaciones",
+                   "agenda": "Juicios de la empresa (asuntos, plazos y audiencias)"}
 
 # Valores INICIALES (editables desde el panel); se crean solo si el catálogo está vacío.
 # Precios de lanzamiento (dic 2026). Una base existente se actualiza con las migraciones 0053 y 0055 (Premium).
@@ -282,8 +288,12 @@ def calcular(db: Session, e: dict) -> dict:
             mensual += p.precio_mensual
             lineas.append({"concepto": f"Módulo adicional: {MODULOS[x]['nombre']}", "detalle": None, "cantidad": 1,
                            "unitario": txt(p.precio_mensual), "tipo": "recurrente"})
-    for x in NUCLEO:  # visibles en la cotización como «Incluido», nunca se cobran ni cuentan
+    de_empresa = paq.segmento == "empresa"
+    for x in (NUCLEO_EMPRESA if de_empresa else NUCLEO):  # visibles en la cotización como «Incluido», nunca se cobran ni cuentan
         mod_detalle.append({"clave": x, "nombre": MODULOS[x]["nombre"], "incluido": True, "nucleo": True, "unitario": None})
+    if de_empresa:
+        for d in mod_detalle:
+            d["nombre"] = NOMBRES_EMPRESA.get(d["clave"], d["nombre"])
     cursos_extra = _entero(e.get("cursos_extra"), "Cursos propios adicionales", 500)
     gb_bloque = 0
     for clave, n, etiqueta in (("usuario", usuarios_extra, "Usuarios internos adicionales"), ("almacenamiento", bloques, "Almacenamiento adicional"),

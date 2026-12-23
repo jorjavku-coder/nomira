@@ -24,7 +24,8 @@ def test_registro_como_empresa(cliente, buzon, db):  # noqa: F811
     assert r.status_code == 200, r.text  # la empresa no elige materias
     s = cliente.post(f"{A}/registro/verificar", json={"reto": r.json()["reto"], "codigo": codigo(buzon)}).json()
     assert s["tipo"] == "empresa"
-    assert {"rh", "contratos", "nomina"} <= set(s["modulos"])  # su prueba trae lo de empresa
+    assert {"rh", "contratos", "nomina", "agenda"} <= set(s["modulos"])  # su prueba trae lo de empresa
+    assert not {"leads", "connect", "academia"} & set(s["modulos"])  # y nada de herramientas de despacho
     org = db.query(m.Organizacion).filter_by(nombre=datos["organizacion"]).one()
     assert org.tipo == "empresa" and org.modulos_prueba == ["rh", "contratos", "nomina"]
     h = {"Authorization": f"Bearer {s['token']}"}
@@ -48,6 +49,14 @@ def test_planes_y_cotizacion_de_empresa(cliente):
     r = cliente.post("/api/precios/calcular", json={"paquete_id": p["id"], "modulos": p["modulos_fijos"]}).json()
     assert r["paquete"]["max_trabajadores"] == 30 and Decimal(r["subtotal"]) == Decimal("990.00")
     assert "Hasta 30 trabajadores" in r["lineas"][0]["detalle"] and "Asistencias" in r["lineas"][0]["detalle"]
+    # nada de módulos de despacho (prospectos, portal del cliente, Academia) en lo incluido ni en lo que se activa al pagar
+    assert [x["clave"] for x in r["modulos"]] == ["rh", "contratos", "nomina", "agenda"]
+    assert r["modulos"][0]["nombre"].startswith("Recursos humanos: personal, Asistencias")
+    assert r["modulos"][-1]["nombre"].startswith("Juicios de la empresa")
+    # un plan de despacho conserva su núcleo completo
+    desp = next(x for x in cat["paquetes"] if x["clave"] == "despacho")
+    rd = cliente.post("/api/precios/calcular", json={"paquete_id": desp["id"], "modulos": ["afore"]}).json()
+    assert {"leads", "connect", "academia", "agenda"} <= {x["clave"] for x in rd["modulos"]}
     # un adicional (Evidencias) cuesta su precio de módulo, no el precio único de los planes de despacho
     r2 = cliente.post("/api/precios/calcular", json={"paquete_id": p["id"], "modulos": [*p["modulos_fijos"], "evidencia"]}).json()
     assert Decimal(r2["subtotal"]) == Decimal("990.00") + Decimal("199.00")

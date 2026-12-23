@@ -145,6 +145,11 @@ def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, has
     for clave in modulos.MODULOS:  # nada contratado hasta que pague (el núcleo se activa solo con su plan)
         if clave not in modulos.NUCLEO:
             modulos.fijar(db, org.id, clave, contratado=False)
+    if tipo == "empresa":  # herramientas de despacho (prospectos, portal del cliente, Academia): apagadas en una empresa
+        from .comercial.base import NUCLEO_EMPRESA
+        for clave in modulos.NUCLEO:
+            if clave not in NUCLEO_EMPRESA:
+                modulos.fijar(db, org.id, clave, activo=False)
     dias = sus.dias_prueba(db)
     fin = None
     if dias > 0:  # las especialidades elegidas se usan mientras dure (modulos.en_prueba); nada queda contratado
