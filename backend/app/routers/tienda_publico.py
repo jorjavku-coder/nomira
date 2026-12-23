@@ -84,7 +84,7 @@ def catalogo(db: Session = Depends(get_db)):
                       "modulos_incluidos": p.modulos_incluidos, "usuarios": p.usuarios, "almacenamiento_gb": p.almacenamiento_gb,
                       "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [], "clave": p.clave, "destacado": bool(p.destacado),
                       "ia_usos": p.ia_usos if p.ia_usos is not None else usos_por_usuarios(p.usuarios),
-                      "especialidades": p.especialidades or []}
+                      "especialidades": p.especialidades or [], "max_trabajadores": p.max_trabajadores}
                      for p in _paquetes_publicos(db)],
         "modulos": [{"clave": k, "nombre": v["nombre"], "descripcion": v.get("descripcion"), "nucleo": bool(v.get("nucleo")),
                      "precio_adicional": None if v.get("nucleo") else

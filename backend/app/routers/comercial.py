@@ -64,7 +64,7 @@ def paquete_dict(p: m.CmPaquete) -> dict:
             "iva_pct": _txt(p.iva_pct), "estado": p.estado, "orden": p.orden, "segmento": p.segmento, "modulos_fijos": p.modulos_fijos or [],
             "visible_publico": bool(p.visible_publico), "destacado": bool(p.destacado), "ia_usos": p.ia_usos,
             "ia_usos_efectivos": p.ia_usos if p.ia_usos is not None else usos_por_usuarios(p.usuarios),
-            "especialidades": p.especialidades or []}
+            "especialidades": p.especialidades or [], "max_trabajadores": p.max_trabajadores}
 
 
 def precio_dict(p: m.CmPrecio) -> dict:
@@ -200,7 +200,8 @@ class PaqueteIn(BaseModel):
     ciclo: str = "mensual"
     iva_pct: Decimal | None = Field(None, ge=0, le=30)
     orden: int = 0
-    segmento: str | None = Field(None, pattern="^(independiente|despacho)$")  # vacío = sin cambio (al crear: despacho)
+    segmento: str | None = Field(None, pattern="^(independiente|despacho|empresa)$")  # vacío = sin cambio (al crear: despacho)
+    max_trabajadores: int | None = Field(None, ge=0, le=100_000)  # vacío = sin cambio; 0 = sin límite
     modulos_fijos: list[str] | None = Field(None, max_length=10)  # vacío = sin cambio; [] = ninguno
     visible_publico: bool | None = None  # vacío = sin cambio (al crear: visible)
     destacado: bool | None = None
@@ -221,6 +222,10 @@ def _paquete_datos(d: PaqueteIn, p: m.CmPaquete | None) -> dict:
         if len(fijos) > d.modulos_incluidos:
             raise HTTPException(422, "Hay más especialidades fijas que especialidades incluidas.")
         datos["modulos_fijos"] = fijos or None
+    if datos["max_trabajadores"] is None:
+        datos["max_trabajadores"] = p.max_trabajadores if p else None
+    elif datos["max_trabajadores"] == 0:
+        datos["max_trabajadores"] = None
     for k, inicial in (("visible_publico", True), ("destacado", False)):
         if datos[k] is None:
             datos[k] = getattr(p, k) if p else inicial
@@ -922,6 +927,7 @@ def convertir(cid: int, d: ConvertirIn, request: Request, a: m.AdminPlataforma =
     asig = m.CmAsignacion(organizacion_id=org.id, cotizacion_id=c.id, periodo_id=periodo.id, paquete=calc["paquete"]["nombre"], modulos=mods,
                           usuarios=calc["usuarios"]["total"], almacenamiento_gb=calc["almacenamiento"]["total_gb"],
                           ia_usos=getattr(db.get(m.CmPaquete, calc["paquete"]["id"]), "ia_usos", None),
+                          max_trabajadores=calc["paquete"].get("max_trabajadores"),
                           periodicidad=calc["periodicidad"]["clave"], monto=v.total, inicio=inicio, renovacion=fin + timedelta(days=1),
                           estado="activa", origen="promocional" if d.promocional else "pago",
                           motivo=d.motivo.strip() if d.promocional else None, creado_por_id=a.id,

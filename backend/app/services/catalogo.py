@@ -74,7 +74,7 @@ INVENTARIO: list[dict] = [
      "icono": "leads", "especialidades": list(ESPECIALIDADES), "rutas": ["/leads"]},
     {"clave": "nomina", "tipo": "contratable", "oferta": _P, "nombre": "Finiquitos, liquidaciones y nómina",
      "categoria": "Casos y trámites", "icono": "liquidaciones", "especialidades": ["seguridad_social", "laboral"], "rutas": ["/liquidaciones", "/app"]},
-    {"clave": "rh", "tipo": "contratable", "oferta": _O, "nombre": "Recursos humanos y portal del empleado",
+    {"clave": "rh", "tipo": "contratable", "oferta": _C, "nombre": "Recursos humanos y portal del empleado",
      "categoria": "Crecer el despacho", "icono": "rh", "especialidades": ["laboral"], "rutas": ["/rh", "/mi-rh"]},
     {"clave": "escrituracion", "tipo": "contratable", "oferta": _O, "nombre": "Escrituración y notarías",
      "categoria": "Casos y trámites", "icono": "escrituracion", "especialidades": ["notarial"], "rutas": ["/escrituracion"]},
@@ -287,6 +287,8 @@ def plan_enfoque_pensiones(db: Session) -> dict:
             mods.append({"clave": x["clave"], "nombre": cfg[x["clave"]]["nombre"], "cambios": dif})
     planes = []
     for p in db.scalars(select(m.CmPaquete).where(m.CmPaquete.estado != "archivado").order_by(m.CmPaquete.orden, m.CmPaquete.id)):
+        if p.segmento == "empresa":  # Nomira Empresas es otro público: el enfoque en pensiones no lo toca
+            continue
         obj = PLANES_PENSIONES.get(p.clave)
         objetivo = {"visible_publico": bool(obj)}
         if obj:

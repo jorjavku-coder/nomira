@@ -76,10 +76,11 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     mods = {x["clave"]: x for x in vista["modulos"]}
     esp = {x["clave"]: x for x in vista["especialidades"]}
     assert esp["laboral"]["cambios"]["visible_home"] == [True, False] and "seguridad_social" not in esp
-    assert mods["rh"]["cambios"]["visible_precios"] == [True, False]
+    assert "visible_precios" not in mods["rh"]["cambios"]  # RH se vende a empresas (Nomira Empresas): sigue en precios
+    assert not any(c.startswith("empresa") for c in planes)  # ni toca los planes de empresa
     assert "nomina" not in mods  # Recibos ISSEMyM se queda visible: es de pensiones
     # la vista previa no guarda nada
-    assert len(cliente.get("/api/precios").json()["paquetes"]) == 7
+    assert len(cliente.get("/api/precios").json()["paquetes"]) == 10  # 7 de despacho + 3 de empresa
     precios_antes = {p.clave: p.precio_mensual for p in db.scalars(select(m.CmPaquete))}
     r = plataforma.c.post("/api/plataforma/modulos/enfoque-pensiones", headers=plataforma.h)
     assert r.status_code == 200, r.text
@@ -87,10 +88,12 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     home = {m["clave"] for m in cliente.get("/api/publico/materias").json()["materias"] if m["visible_home"]}
     assert home == {"seguridad_social"}  # el home queda solo con pensiones
     pub = cliente.get("/api/precios").json()
-    assert [(p["nombre"], p["precio_mensual"]) for p in pub["paquetes"]] == [("Independiente Pensiones", "379.00"), ("Despacho Pensiones", "1090.00")]
+    assert [(p["nombre"], p["precio_mensual"]) for p in pub["paquetes"] if p["segmento"] != "empresa"] == \
+        [("Independiente Pensiones", "379.00"), ("Despacho Pensiones", "1090.00")]
+    assert [p["clave"] for p in pub["paquetes"] if p["segmento"] == "empresa"] == ["empresa_basica", "empresa", "empresa_plus"]
     assert next(p for p in pub["paquetes"] if p["clave"] == "despacho")["destacado"]
     claves = {x["clave"] for x in pub["modulos"]}
-    assert "afore" in claves and "rh" not in claves and "escrituracion" not in claves
+    assert "afore" in claves and "rh" in claves and "escrituracion" not in claves
     assert "nomina" in claves  # va fija en Independiente Pensiones: se muestra como incluida, no se vende suelta
     ip = next(p for p in pub["paquetes"] if p["clave"] == "independiente_pensiones")
     assert cliente.post("/api/precios/calcular", json={"paquete_id": ip["id"], "modulos": ip["modulos_fijos"]}).status_code == 200
@@ -98,7 +101,8 @@ def test_enfoque_pensiones_vista_previa_y_aplicar(plataforma, cliente, db):
     assert {p.clave: p.precio_mensual for p in db.scalars(select(m.CmPaquete))} == precios_antes  # precios intactos
     assert all(p.estado == "activo" for p in db.scalars(select(m.CmPaquete)))  # se pueden seguir cotizando
     # la contratación de módulos ocultos queda cerrada para nuevos, pero quien ya tiene Nómina la conserva
-    assert db.get(m.PlModulo, "rh").datos["disponible_contratacion"] is False
+    assert db.get(m.PlModulo, "escrituracion").datos["disponible_contratacion"] is False
+    assert db.get(m.PlModulo, "rh").datos.get("disponible_contratacion", True) is not False  # las empresas lo siguen contratando
 
 
 def test_enfoque_solo_superadministrador(plataforma, cliente, db):

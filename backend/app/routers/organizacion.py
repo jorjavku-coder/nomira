@@ -61,7 +61,14 @@ def ver(u: m.Usuario = Depends(usuario_actual), db: Session = Depends(get_db)):
     from ..services import catalogo
     return {**_datos(_org(db, u)), "modulos": modulos.estado(db, u.organizacion_id),
             "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id),
-            "especialidad_principal": _org(db, u).especialidad_principal}
+            "especialidad_principal": _org(db, u).especialidad_principal, "tipo": _org(db, u).tipo or "despacho",
+            "trabajadores": _trabajadores(db, u.organizacion_id)}
+
+
+def _trabajadores(db: Session, oid: int) -> dict | None:
+    """Empresas: trabajadores activos en RH contra el tope de su plan (para avisar antes de pasarse)."""
+    from ..services.rh import base as rb
+    return rb.cupo_trabajadores(db, oid)
 
 
 class Activacion(BaseModel):

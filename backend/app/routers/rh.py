@@ -165,6 +165,10 @@ def empleados(empresa: int | None = None, estado: str = "activo", u: m.Usuario =
 
 @router.post("/empleados", status_code=201)
 def crear_empleado(d: EmpleadoIn, request: Request, u: m.Usuario = Depends(puede_editar), db: Session = Depends(get_db)):
+    cupo = rb.cupo_trabajadores(db, u.organizacion_id)
+    if cupo and cupo["max"] and cupo["usados"] >= cupo["max"]:
+        raise HTTPException(409, f"Su plan {cupo['plan']} incluye hasta {cupo['max']} trabajadores activos y ya tiene {cupo['usados']}. "
+                                 "Dé de baja a quien ya no trabaje con usted o cambie a un plan más grande.")
     x = m.RhEmpleado(organizacion_id=u.organizacion_id, empresa_id=d.empresa_id, nombre="", fecha_ingreso=d.fecha_ingreso, salario_diario=Decimal(0))
     _aplicar_empleado(db, x, d, u)
     db.add(x)

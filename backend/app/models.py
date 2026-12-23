@@ -36,6 +36,7 @@ class Organizacion(Base):
     # Solo a las de registro se les bloquea el uso cuando termina la prueba sin plan contratado.
     origen: Mapped[str] = mapped_column(String(15), default="panel", server_default="panel")
     modulos_prueba: Mapped[list | None] = mapped_column(JSON)  # los módulos que eligió para su prueba
+    tipo: Mapped[str] = mapped_column(String(10), default="despacho", server_default="despacho")  # despacho (o notaría) | empresa
 
 
 class Usuario(Base):
@@ -1430,6 +1431,7 @@ class CmPaquete(Base):
     destacado: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     ia_usos: Mapped[int | None] = mapped_column(Integer)  # usos del asistente IA al mes; vacío = según el tamaño del plan
     especialidades: Mapped[list | None] = mapped_column(JSON)  # especialidades jurídicas que cubre (catálogo central)
+    max_trabajadores: Mapped[int | None] = mapped_column(Integer)  # planes de empresa: trabajadores activos en RH (vacío = sin límite)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
 
@@ -1581,6 +1583,7 @@ class CmAsignacion(Base):
     usuarios: Mapped[int] = mapped_column(Integer)
     almacenamiento_gb: Mapped[int] = mapped_column(Integer)
     ia_usos: Mapped[int | None] = mapped_column(Integer)  # usos IA pactados al contratar (cambiar el plan después no los altera)
+    max_trabajadores: Mapped[int | None] = mapped_column(Integer)  # planes de empresa: tope de trabajadores activos pactado
     periodicidad: Mapped[str] = mapped_column(String(15))
     monto: Mapped[Decimal] = mapped_column(DINERO)
     inicio: Mapped[date] = mapped_column(Date)

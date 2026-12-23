@@ -88,7 +88,8 @@ def test_catalogo_inicial_editable_con_historial(plataforma, db):
     cat = catalogo(plataforma)
     precios = {p["clave"]: p["precio_mensual"] for p in cat["paquetes"]}
     assert precios == {"independiente": "279.00", "independiente_pensiones": "379.00", "independiente_laboral": "379.00",
-                       "independiente_completo": "549.00", "despacho": "1090.00", "medio": "2390.00", "premium": "5000.00"}
+                       "independiente_completo": "549.00", "despacho": "1090.00", "medio": "2390.00", "premium": "5000.00",
+                       "empresa_basica": "499.00", "empresa": "990.00", "empresa_plus": "1990.00"}  # Nomira Empresas
     extras = {p["clave"]: p["precio_mensual"] for p in cat["precios"]}
     assert extras["modulo:afore"] == "199.00" and extras["usuario"] == "99.00" and extras["almacenamiento"] == "299.00"
     assert extras["especialidad_despacho"] == "299.00" and "modulo:agenda" not in extras  # el núcleo no tiene precio
@@ -100,7 +101,7 @@ def test_catalogo_inicial_editable_con_historial(plataforma, db):
     assert h[0]["campo"] == "precio_mensual" and h[0]["antes"] == "1090.00" and h[0]["despues"] == "1190.00" and h[0]["por"] == "Dueño de Nomira"
     # un segundo catálogo no vuelve a sembrar ni pisa el cambio
     assert paquete(plataforma, "despacho")["precio_mensual"] == "1190.00"
-    assert db.query(m.CmPaquete).count() == 7
+    assert db.query(m.CmPaquete).count() == 10  # 7 de despacho + 3 de empresa
 
 
 def test_calculo_en_el_servidor(plataforma):

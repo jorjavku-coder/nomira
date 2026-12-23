@@ -46,6 +46,14 @@ EVENTOS = {
     "duplicada": "Duplicada", "convertida": "Asignada a la organización", "descargada": "PDF descargado",
 }
 
+# Planes de empresa: clave, nombre, precio antes de IVA, trabajadores, usuarios de RH, GB, orden, descripción
+EMPRESAS_PLANES = [
+    ("empresa_basica", "Empresa Básica", "499", 10, 2, 5, 8, "Para negocios de hasta 10 trabajadores."),
+    ("empresa", "Empresa", "990", 30, 3, 10, 9, "Para empresas de hasta 30 trabajadores."),
+    ("empresa_plus", "Empresa Plus", "1990", 80, 5, 20, 10, "Para empresas de hasta 80 trabajadores."),
+]
+MODULOS_EMPRESA = ["rh", "contratos", "nomina"]  # Recursos humanos (con Asistencias y Calendario), Contratos y Finiquitos
+
 # Valores INICIALES (editables desde el panel); se crean solo si el catálogo está vacío.
 # Precios de lanzamiento (dic 2026). Una base existente se actualiza con las migraciones 0053 y 0055 (Premium).
 PAQUETES_INICIALES = [
@@ -64,6 +72,11 @@ PAQUETES_INICIALES = [
      "orden": 6, "segmento": "despacho", "modulos_fijos": None},
     {"clave": "premium", "nombre": "Premium", "precio_mensual": "5000", "modulos_incluidos": 6, "usuarios": 40, "almacenamiento_gb": 100,
      "orden": 7, "segmento": "despacho", "modulos_fijos": None},
+] + [  # Nomira Empresas (dic 2026): por número de trabajadores; la migración 0065 los agrega a una base existente
+    {"clave": c, "nombre": n, "precio_mensual": pr, "modulos_incluidos": 3, "usuarios": us, "almacenamiento_gb": gb, "orden": o,
+     "segmento": "empresa", "modulos_fijos": ["rh", "contratos", "nomina"], "max_trabajadores": t, "descripcion": d,
+     "destacado": c == "empresa"}
+    for c, n, pr, t, us, gb, o, d in EMPRESAS_PLANES
 ]
 ESPECIALIDAD_DESPACHO = "especialidad_despacho"
 # Los módulos del núcleo (agenda, leads, connect, academia) no tienen precio: van en todos los planes.
@@ -250,12 +263,15 @@ def calcular(db: Session, e: dict) -> dict:
 
     lineas, mod_detalle = [], []
     mensual = paq.precio_mensual
-    lineas.append({"concepto": f"Paquete {paq.nombre}", "detalle": f"{paq.modulos_incluidos} especialidad(es), {paq.usuarios} usuario(s) interno(s), {paq.almacenamiento_gb} GB; núcleo incluido",
+    detalle_paq = (f"Hasta {paq.max_trabajadores} trabajadores; Recursos humanos (Asistencias y Calendario de cumplimiento), Contratos y Finiquitos; "
+                   f"{paq.usuarios} usuario(s) de RH, {paq.almacenamiento_gb} GB" if paq.segmento == "empresa" and paq.max_trabajadores
+                   else f"{paq.modulos_incluidos} especialidad(es), {paq.usuarios} usuario(s) interno(s), {paq.almacenamiento_gb} GB; núcleo incluido")
+    lineas.append({"concepto": f"Paquete {paq.nombre}", "detalle": detalle_paq,
                    "cantidad": 1, "unitario": txt(paq.precio_mensual), "tipo": "recurrente"})
     for x in modulos:
         inc = x in incluidos
         p = precios.get(f"modulo:{x}")
-        if not inc and not independiente and x not in SIEMPRE_PRECIO_PROPIO and precios.get(ESPECIALIDAD_DESPACHO) \
+        if not inc and paq.segmento == "despacho" and x not in SIEMPRE_PRECIO_PROPIO and precios.get(ESPECIALIDAD_DESPACHO) \
                 and precios[ESPECIALIDAD_DESPACHO].activo:
             p = precios[ESPECIALIDAD_DESPACHO]  # en planes de despacho cada especialidad adicional cuesta lo mismo
         if not inc and (not p or not p.activo):
@@ -340,7 +356,8 @@ def calcular(db: Session, e: dict) -> dict:
     asuntos = (total_gb * 1024) // c.mb_promedio_por_asunto if c.mb_promedio_por_asunto else None
     calc = {
         "paquete": {"id": paq.id, "clave": paq.clave, "nombre": paq.nombre, "precio_mensual": txt(paq.precio_mensual),
-                    "modulos_incluidos": paq.modulos_incluidos, "modulos_fijos": fijos, "segmento": paq.segmento, "usuarios": paq.usuarios, "almacenamiento_gb": paq.almacenamiento_gb},
+                    "modulos_incluidos": paq.modulos_incluidos, "modulos_fijos": fijos, "segmento": paq.segmento, "usuarios": paq.usuarios, "almacenamiento_gb": paq.almacenamiento_gb,
+                    "max_trabajadores": paq.max_trabajadores},
         "periodicidad": {"clave": per, "nombre": nombre_per, "meses": meses},
         "modulos": mod_detalle,
         "usuarios": {"incluidos": paq.usuarios, "adicionales": usuarios_extra, "total": paq.usuarios + usuarios_extra},

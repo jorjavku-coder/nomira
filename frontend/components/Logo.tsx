@@ -13,13 +13,13 @@ export function Isotipo({ className = "h-8 w-8", oscuro = false }: { className?:
   );
 }
 
-export default function Logo({ oscuro = false, lema = false, grande = false }: { oscuro?: boolean; lema?: boolean; grande?: boolean }) {
+export default function Logo({ oscuro = false, lema = false, grande = false, texto = "Todo su despacho, en claro" }: { oscuro?: boolean; lema?: boolean; grande?: boolean; texto?: string }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <Isotipo oscuro={oscuro} className={grande ? "h-12 w-12" : "h-8 w-8"} />
       <span className="flex flex-col leading-none">
         <span className={`font-marca font-extrabold tracking-tight ${grande ? "text-4xl" : "text-2xl"} ${oscuro ? "text-white" : "text-marino"}`}>nomira</span>
-        {lema && <span className={`mt-1 font-marca ${grande ? "text-sm" : "text-[11px]"} ${oscuro ? "text-white/80" : "text-marino/80"}`}>Todo su despacho, en claro</span>}
+        {lema && <span className={`mt-1 font-marca ${grande ? "text-sm" : "text-[11px]"} ${oscuro ? "text-white/80" : "text-marino/80"}`}>{texto}</span>}
       </span>
     </span>
   );

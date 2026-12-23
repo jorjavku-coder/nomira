@@ -120,7 +120,7 @@ def login(c: Credenciales, request: Request, db: Session = Depends(get_db)):
 def _sesion(db: Session, u: m.Usuario, org: m.Organizacion) -> dict:
     return {"token": crear_token(u.id, u.organizacion_id, u.sesion_version), "usuario": _u(u),
             "organizacion": org.nombre, "modulos": modulos.activos(db, u.organizacion_id), "prueba": rg.estado_prueba(db, org),
-            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id)}
+            "funciones_apagadas": catalogo.funciones_apagadas(db, u.organizacion_id), "tipo": org.tipo or "despacho"}
 
 
 class SegundoPaso(BaseModel):

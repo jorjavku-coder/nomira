@@ -99,6 +99,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [marca, setMarca] = useState<{ nombre: string; logo: string | null } | null>(null);
   const [modulos, setModulos] = useState<string[] | null>(null);
   const [apagadas, setApagadas] = useState<string[] | null>(null);
+  const [tipoOrg, setTipoOrg] = useState<string | null>(null);  // despacho | empresa (Nomira Empresas)
   useEffect(() => {
     if (!sesion) return;
     let url = "";
@@ -108,6 +109,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         try { url = URL.createObjectURL((await api.blob("/organizacion/logo")).blob); logo = url; } catch {}
       }
       setMarca({ nombre: o.nombre, logo });
+      if (o.tipo) {
+        setTipoOrg(o.tipo);
+        const s0 = leerSesion();
+        if (s0 && s0.tipo !== o.tipo) guardarSesion({ ...s0, tipo: o.tipo });
+      }
       if (Array.isArray(o.funciones_apagadas)) setApagadas(o.funciones_apagadas);
       if (o.modulos) {
         const act = Object.values(o.modulos as Record<string, any>).filter((x) => x.activo).map((x) => x.clave);
@@ -122,6 +128,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener("nomira:modulos", cargar);
     return () => { window.removeEventListener("nomira:marca", cargar); window.removeEventListener("nomira:modulos", cargar); if (url) URL.revokeObjectURL(url); };
   }, [sesion]);
+  useEffect(() => {  // la cuenta de empresa no usa el inicio de despacho: su inicio es Personal (RH)
+    if ((tipoOrg ?? sesion?.tipo) === "empresa" && ruta === "/inicio") router.replace("/rh");
+  }, [tipoOrg, sesion, ruta, router]);
   // Módulos activos: los del inicio de sesión mientras llega la respuesta actualizada del servidor.
   const activos = modulos ?? sesion?.modulos ?? ["nomina"];
   // Funciones incluidas que Nomira apagó (Administrador de módulos): no se muestran en el menú.
@@ -214,13 +223,37 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { document.querySelector('nav[aria-label="Principal"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" }); }, [ruta, modulos]);
   if (!sesion) return <div className="p-10 text-sm text-slate-500">Cargando…</div>;
   const bloqueoPrueba = prueba?.bloqueada && !ruta.startsWith("/soporte");
-  const inicio = "/inicio";
+  const esEmpresa = (tipoOrg ?? sesion?.tipo) === "empresa";
+  const inicio = esEmpresa ? "/rh" : "/inicio";
   const bloqueado = (deNomina && !activos.includes("nomina")) || (deEvidencia && !activos.includes("evidencia")) || (deAfore && !activos.includes("afore"))
     || (deLeads && !activos.includes("leads")) || (deAcademia && !activos.includes("academia")) || (deAgenda && !activos.includes("agenda"))
     || (deEscrituracion && !activos.includes("escrituracion")) || (deConnect && !activos.includes("connect"))
     || (deContratos && !activos.includes("contratos"));
   // Agrupado por cómo trabaja un despacho (mismos nombres que Inicio: lib/modulos.ts)
-  const todos = [
+  // Cuenta de empresa: su propio menú (personal, asistencias, cumplimiento…), sin materias, prospectos ni registro de horas.
+  const deRhBase = ruta.startsWith("/rh") && !ruta.startsWith("/rh/asistencias") && !ruta.startsWith("/rh/cumplimiento");
+  const menuEmpresa = [
+    ...(conRh ? [
+      { grupo: "Mi empresa", href: "/rh", texto: "Personal", icono: "rh", activo: deRhBase, n: rhN },
+      { grupo: "Mi empresa", href: "/rh/asistencias", texto: "Asistencias", icono: "tiempo", activo: ruta.startsWith("/rh/asistencias") },
+      { grupo: "Mi empresa", href: "/rh/cumplimiento", texto: "Calendario de cumplimiento", icono: "evidencia", activo: ruta.startsWith("/rh/cumplimiento") }] : []),
+    ...(activos.includes("contratos") ? [
+      { grupo: "Mi empresa", href: "/contratos", texto: "Contratos y firma", icono: "contratos", activo: deContratos }] : []),
+    ...(activos.includes("nomina") ? [
+      { grupo: "Mi empresa", href: "/liquidaciones", texto: "Finiquitos y liquidaciones", icono: "liquidaciones", activo: ruta.startsWith("/liquidaciones") }] : []),
+    ...(activos.includes("agenda") ? [
+      { grupo: "Mi empresa", href: "/agenda", texto: "Juicios y plazos", icono: "agenda", activo: deAgenda, n: agendaN }] : []),
+    { grupo: "Día a día", href: "/asistente", texto: "Asistente IA", icono: "asistente", activo: deAsistente },
+    { grupo: "Día a día", href: "/novedades", texto: "Novedades legales (DOF)", icono: "novedades", activo: ruta.startsWith("/novedades") },
+    { grupo: "Día a día", href: "/soporte", texto: "Soporte", icono: "soporte", activo: ruta.startsWith("/soporte"), n: sinLeer },
+    { grupo: "Más", href: "/tesis", texto: "Tesis y jurisprudencia", icono: "tesis", activo: ruta.startsWith("/tesis") },
+    ...(sesion.usuario.rol === "administrador" ? [
+      { grupo: "Más", href: "/usuarios", texto: "Usuarios", icono: "usuarios", activo: ruta.startsWith("/usuarios") },
+      { grupo: "Más", href: "/organizacion", texto: "Datos y módulos", icono: "empresa", activo: ruta.startsWith("/organizacion") }] : []),
+    { grupo: "Más", href: "/ayuda", texto: "Ayuda y manuales", icono: "ayuda", activo: ruta.startsWith("/ayuda") },
+    { grupo: "Más", href: "/perfil", texto: "Mi perfil", icono: "perfil", activo: ruta.startsWith("/perfil") },
+  ];
+  const todosDespacho = [
     { grupo: "", href: "/inicio", texto: "Inicio", icono: "inicio", activo: ruta.startsWith("/inicio") },
     ...misMaterias.slice(0, 8).map((x) => ({ grupo: "Mis materias", href: `/mis-materias/${x.clave}`, texto: x.nombre, icono: "materias",
       activo: ruta === `/mis-materias/${x.clave}` })),
@@ -266,9 +299,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     { grupo: "Más", href: "/ayuda", texto: "Ayuda y manuales", icono: "ayuda", activo: ruta.startsWith("/ayuda") },
     { grupo: "Más", href: "/perfil", texto: "Mi perfil", icono: "perfil", activo: ruta.startsWith("/perfil") },
   ];
+  const todos = esEmpresa ? menuEmpresa : todosDespacho;
   // Especialidad principal (la asigna Nomira): sus módulos suben a un grupo propio, justo después de Inicio.
   const deEspecialidad = (e: any) => !!especialidad && MODULO_DE_RUTA[e.href] !== undefined && especialidad.modulos.includes(MODULO_DE_RUTA[e.href]);
-  const ordenados = especialidad
+  const ordenados = especialidad && !esEmpresa
     ? [todos[0], ...todos.filter((e) => e !== todos[0] && deEspecialidad(e))
         // en el orden de la especialidad (p. ej. Pensiones: AFORE primero); dentro de un mismo módulo, el orden del menú
         .map((e, i) => ({ e, i: e.href === "/app" ? -1 : i, o: especialidad.modulos.indexOf(MODULO_DE_RUTA[e.href]) })).sort((a, b) => a.o - b.o || a.i - b.i)
@@ -283,7 +317,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen lg:pl-64">
       <aside className="z-40 flex flex-col bg-marino-700 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:w-64">
         <div className="flex items-center justify-between px-5 pb-3 pt-5 lg:pb-6 lg:pt-7">
-          <Link href={inicio} aria-label="Nomira, inicio"><Logo oscuro lema /></Link>
+          <Link href={inicio} aria-label="Nomira, inicio"><Logo oscuro lema texto={esEmpresa ? "Lo legal de su empresa, en claro" : undefined} /></Link>
           <button className="rounded-lg border border-white/20 px-2.5 py-1 text-xs font-medium hover:bg-white/10 lg:hidden" onClick={salir}>Salir</button>
         </div>
         {marca && (
