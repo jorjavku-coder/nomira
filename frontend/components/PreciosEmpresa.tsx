@@ -18,7 +18,7 @@ export default function PreciosEmpresa() {
       <p className="mt-1 text-slate-600">Todo incluido: no pagas por módulo. Tus trabajadores no cuentan como usuarios; cada uno entra con su portal.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-3">
         {planes.map((p) => (
-          <Link key={p.id} href="/precios?para=empresa" className={`tarjeta relative block p-5 transition hover:-translate-y-0.5 hover:shadow-md ${p.destacado ? "border-turquesa ring-1 ring-turquesa" : ""}`}>
+          <Link key={p.id} href={`/precios?para=empresa&plan=${p.clave}`} className={`tarjeta relative block p-5 transition hover:-translate-y-0.5 hover:shadow-md ${p.destacado ? "border-turquesa ring-1 ring-turquesa" : ""}`}>
             {p.destacado && <span className="absolute -top-2.5 left-4 rounded-full bg-turquesa px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Recomendado</span>}
             <p className="font-bold text-marino">{p.nombre}</p>
             <p className="text-sm font-semibold text-turquesa-700">Hasta {p.max_trabajadores} trabajadores</p>

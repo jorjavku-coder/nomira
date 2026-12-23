@@ -34,14 +34,16 @@ export default function Precios() {
   const [prueba, setPrueba] = useState<string | null>(null);
   const [para, setPara] = useState<"despacho" | "empresa">("despacho");  // ?para=empresa abre la pestaña de empresas
   useEffect(() => {
-    const deEmpresa = new URLSearchParams(window.location.search).get("para") === "empresa";
+    const q = new URLSearchParams(window.location.search);
+    const deEmpresa = q.get("para") === "empresa";
+    const planPedido = q.get("plan");  // /precios?para=empresa&plan=empresa_basica abre ese plan ya elegido
     if (deEmpresa) setPara("empresa");
     fetch("/api/publico").then((r) => r.json()).then((p) => setPrueba(textoPrueba(p))).catch(() => {});
     pedir("").then((c) => {
       c.paquetes.sort((a: any, b: any) => (a.segmento === b.segmento ? 0 : a.segmento === "independiente" ? -1 : 1));  // primero los independientes, en el orden del catálogo
       setCat(c);
       const empresas = c.paquetes.filter((p: any) => p.segmento === "empresa");
-      const inicial = (deEmpresa && (empresas.find((p: any) => p.destacado) || empresas[0]))
+      const inicial = (deEmpresa && (empresas.find((p: any) => p.clave === planPedido) || empresas.find((p: any) => p.destacado) || empresas[0]))
         || c.paquetes.find((p: any) => p.clave === "independiente_pensiones") || c.paquetes.find((p: any) => p.segmento !== "empresa") || c.paquetes[0];
       setPaq(inicial?.id ?? null); setMods(inicial?.modulos_fijos || []); setPer(c.periodicidades[0]?.clave || "mensual"); })
       .catch((e) => { if (e.status === 404) setOculto(true); else setError(e.message); });
