@@ -6,13 +6,15 @@ import BotonAyuda from "@/components/BotonAyuda";
 import Shell from "@/components/Shell";
 import { Chip, ESTADO_INC, FormAviso, FormEmpleado, FormEmpresa, FormPeriodo, fechaCorta } from "@/components/rh";
 import { Aviso, ConfirmarEliminar, Modal } from "@/components/ui";
-import { api, mxn } from "@/lib/api";
+import { api, leerSesion, mxn } from "@/lib/api";
 
 type Pestana = "empleados" | "solicitudes" | "avisos" | "nomina" | "empresas";
 
 function RH() {
   const sp = useSearchParams();
   const [cfg, setCfg] = useState<any>(null);
+  const [esEmpresa, setEsEmpresa] = useState(false);  // cuenta de empresa (Nomira Empresas): textos propios
+  useEffect(() => { setEsEmpresa(leerSesion()?.tipo === "empresa"); }, []);
   const [tab, setTab] = useState<Pestana>((sp.get("tab") as Pestana) || "empleados");
   const [empresa, setEmpresa] = useState("");
   const [estado, setEstado] = useState("activo");
@@ -43,7 +45,7 @@ function RH() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-turquesa-700">Recursos humanos</p>
           <h1 className="text-3xl font-extrabold text-marino">Personal y nómina</h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-500">Lleve el personal de su despacho y el de las empresas a las que les da servicio: expedientes con documentos, vacaciones, faltas, avisos con acuse de lectura y nómina de control. Cada empleado tiene su propio portal en el celular.</p></div>
+          <p className="mt-1 max-w-3xl text-sm text-slate-500">{esEmpresa ? "Lleve el personal de su empresa" : "Lleve el personal de su despacho y el de las empresas a las que les da servicio"}: expedientes con documentos, vacaciones, faltas, avisos con acuse de lectura y nómina de control. Cada empleado tiene su propio portal en el celular.</p></div>
         <div className="flex flex-wrap items-center gap-2"><BotonAyuda modulo="rh" />
           <Link href="/rh/asistencias" className="btn-sec">🕘 Asistencias</Link>
           <Link href="/rh/cumplimiento" className="btn-sec">📅 Calendario de cumplimiento</Link>
@@ -63,7 +65,7 @@ function RH() {
           <select className="campo w-auto py-1.5 text-sm" aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
             <option value="activo">Activos</option><option value="baja">Dados de baja</option><option value="">Todos</option></select></div>
         {emps && !emps.length ? <div className="p-8 text-center"><p className="font-semibold text-marino">Todavía no hay empleados aquí</p>
-          <p className="mt-1 text-sm text-slate-600">Dé de alta a su equipo; si lleva la nómina de un cliente, primero agréguelo en la pestaña «Empresas».</p></div>
+          <p className="mt-1 text-sm text-slate-600">{esEmpresa ? "Dé de alta a su equipo y mándele su portal para que registre su asistencia desde el celular. Si tiene varias razones sociales, agréguelas en la pestaña «Empresas»." : "Dé de alta a su equipo; si lleva la nómina de un cliente, primero agréguelo en la pestaña «Empresas»."}</p></div>
           : <table className="w-full text-sm"><thead className="bg-crema/60 text-left text-xs uppercase tracking-wide text-slate-500"><tr>
             <th className="px-4 py-2">Nombre</th><th className="px-4 py-2">Empresa</th><th className="px-4 py-2">Antigüedad</th><th className="px-4 py-2">Expediente</th><th className="px-4 py-2">Portal</th></tr></thead>
             <tbody className="divide-y divide-crema-200">{emps?.map((e) => (

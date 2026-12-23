@@ -32,12 +32,17 @@ export default function Precios() {
   const [errorCupon, setErrorCupon] = useState("");
   const [pagar, setPagar] = useState<string | null>(null);
   const [prueba, setPrueba] = useState<string | null>(null);
+  const [para, setPara] = useState<"despacho" | "empresa">("despacho");  // ?para=empresa abre la pestaña de empresas
   useEffect(() => {
+    const deEmpresa = new URLSearchParams(window.location.search).get("para") === "empresa";
+    if (deEmpresa) setPara("empresa");
     fetch("/api/publico").then((r) => r.json()).then((p) => setPrueba(textoPrueba(p))).catch(() => {});
     pedir("").then((c) => {
       c.paquetes.sort((a: any, b: any) => (a.segmento === b.segmento ? 0 : a.segmento === "independiente" ? -1 : 1));  // primero los independientes, en el orden del catálogo
       setCat(c);
-      const inicial = c.paquetes.find((p: any) => p.clave === "independiente_pensiones") || c.paquetes[0];
+      const empresas = c.paquetes.filter((p: any) => p.segmento === "empresa");
+      const inicial = (deEmpresa && (empresas.find((p: any) => p.destacado) || empresas[0]))
+        || c.paquetes.find((p: any) => p.clave === "independiente_pensiones") || c.paquetes.find((p: any) => p.segmento !== "empresa") || c.paquetes[0];
       setPaq(inicial?.id ?? null); setMods(inicial?.modulos_fijos || []); setPer(c.periodicidades[0]?.clave || "mensual"); })
       .catch((e) => { if (e.status === 404) setOculto(true); else setError(e.message); });
   }, []);
@@ -58,6 +63,13 @@ export default function Precios() {
     const antes: string[] = paquete?.modulos_fijos || [];
     setPaq(p.id);
     setMods([...new Set([...(p.modulos_fijos || []), ...mods.filter((x) => !antes.includes(x))])]);
+  };
+  const cambiarPara = (k: "despacho" | "empresa") => {
+    setPara(k);
+    const lista = (cat?.paquetes || []).filter((p: any) => (k === "empresa") === (p.segmento === "empresa"));
+    const p = (k === "empresa" ? lista.find((x: any) => x.destacado) : lista.find((x: any) => x.clave === "independiente_pensiones")) || lista[0];
+    if (p) { setPaq(p.id); setMods(p.modulos_fijos || []); }
+    try { window.history.replaceState(null, "", k === "empresa" ? "/precios?para=empresa" : "/precios"); } catch { /* nada */ }
   };
   const alternar = (k: string) => { if (!fijos.includes(k)) setMods(mods.includes(k) ? mods.filter((x) => x !== k) : [...mods, k]); };
   const aElegir = paquete ? Math.max(paquete.modulos_incluidos - fijos.length, 0) : 0;
@@ -98,10 +110,28 @@ export default function Precios() {
       </button>);
   };
 
+  const tarjetaEmpresa = (p: any) => (
+    <button key={p.id} onClick={() => elegirPaquete(p)} aria-pressed={paq === p.id}
+      className={`tarjeta relative p-5 text-left transition ${paq === p.id ? "ring-2 ring-turquesa" : "hover:-translate-y-0.5"} ${p.destacado ? "border-turquesa" : ""}`}>
+      {p.destacado && <span className="absolute -top-2.5 left-4 rounded-full bg-turquesa px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Recomendado</span>}
+      <p className="font-bold text-marino">{p.nombre}</p>
+      <p className="text-sm font-semibold text-turquesa-700">Hasta {p.max_trabajadores} trabajadores</p>
+      <p className="mt-1">{factor < 1 && <span className="mr-1.5 text-base text-slate-400 line-through">{entero(p.precio_mensual)}</span>}
+        <span className="font-marca text-3xl font-extrabold text-marino">{mxn((Number(p.precio_mensual) * factor).toFixed(2)).replace(/\.00$/, "")}</span><span className="text-sm text-slate-500"> /mes + IVA</span></p>
+      {factor < 1 && <p className="text-xs font-semibold text-emerald-700">pagando anual</p>}
+      <ul className="mt-3 space-y-1 text-sm text-slate-600">
+        <li>✓ Todo lo de Nomira Empresas</li>
+        <li>✓ {p.usuarios} {p.usuarios === 1 ? "persona" : "personas"} administrando · {p.almacenamiento_gb} GB</li>
+        <li>✓ Cada trabajador con su portal y checador en el celular</li></ul>
+      {p.max_trabajadores && <p className="mt-2 text-xs font-semibold text-turquesa-700">Equivale a ${Math.round((Number(p.precio_mensual) * factor) / p.max_trabajadores).toLocaleString("es-MX")} por trabajador al mes</p>}
+    </button>);
+
   if (oculto) return <Marco><div className="tarjeta mx-auto max-w-xl p-10 text-center"><h1 className="font-marca text-3xl font-extrabold text-marino">Cotice su plan</h1>
     <p className="mt-2 text-slate-600">Por ahora preparamos cada cotización a la medida.</p><Link href="/#informes" className="btn-turquesa mt-5 inline-block">Pedir información</Link></div></Marco>;
   const indep = cat?.paquetes.filter((p: any) => p.segmento === "independiente") || [];
-  const desp = cat?.paquetes.filter((p: any) => p.segmento !== "independiente") || [];
+  const desp = cat?.paquetes.filter((p: any) => p.segmento === "despacho") || [];
+  const emp = cat?.paquetes.filter((p: any) => p.segmento === "empresa") || [];
+  const esEmpresa = para === "empresa" && emp.length > 0;
   const casilla = (x: any) => {
     const sel = mods.includes(x.clave), inc = incluidos.includes(x.clave), fija = fijos.includes(x.clave);
     return <label key={x.clave} className={`tarjeta flex items-start gap-3 p-4 transition ${fija ? "cursor-default" : "cursor-pointer"} ${sel ? "ring-2 ring-turquesa" : ""}`}>
@@ -114,13 +144,19 @@ export default function Precios() {
     <Marco>
       {prueba && <p role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-turquesa/30 bg-turquesa-50 px-4 py-3 text-sm text-marino">
         <span>¿Quiere probar antes de pagar? Cree su cuenta, sin tarjeta.</span>
-        <Link href={PRUEBA} className="btn-turquesa px-4 py-1.5 text-sm">{prueba}</Link></p>}
+        <Link href={esEmpresa ? `${PRUEBA}&tipo=empresa` : PRUEBA} className="btn-turquesa px-4 py-1.5 text-sm">{prueba}</Link></p>}
       <p className="text-xs font-bold uppercase tracking-wider text-turquesa-700">Precios en pesos mexicanos, más IVA</p>
-      <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">Arme su plan y reciba su cotización al instante</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea.</p>
+      <h1 className="mt-2 font-marca text-3xl font-extrabold text-marino sm:text-4xl">{esEmpresa ? "Nomira para tu empresa: un precio según tus trabajadores" : "Arme su plan y reciba su cotización al instante"}</h1>
+      <p className="mt-2 max-w-3xl text-slate-600">{esEmpresa
+        ? "Checador en el celular, calendario de cumplimiento, recursos humanos, contratos, finiquitos y juicios en un solo lugar. Ves el total con IVA y te llega tu cotización formal para aceptarla y pagarla en línea."
+        : "Todos los planes incluyen agenda de plazos, portal del cliente, prospectos y asistente IA. Sume solo las especialidades que use. Verá el total con IVA y le llega su cotización formal para aceptarla y pagarla en línea."}</p>
+      {emp.length > 0 && <div className="mt-5 flex w-fit flex-wrap rounded-2xl bg-white p-1 ring-1 ring-crema-300" role="tablist" aria-label="¿Para quién es?">
+        {([["despacho", "⚖️ Soy despacho o notaría"], ["empresa", "🏢 Soy empresa o negocio"]] as const).map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={para === k} onClick={() => cambiarPara(k)}
+            className={`rounded-xl px-5 py-2.5 text-sm font-bold ${para === k ? "bg-marino text-white" : "text-marino hover:bg-crema"}`}>{t}</button>))}</div>}
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
         {cat?.fundador?.vigente !== false && <p className="rounded-xl bg-turquesa-50 px-4 py-2 font-semibold text-marino">🚀 {FUNDADOR}</p>}
-        <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">Se paga por despacho, no por abogado</p>
+        <p className="rounded-xl bg-white px-4 py-2 font-semibold text-marino ring-1 ring-crema-300">{esEmpresa ? "Pagas por tamaño de empresa, no por módulo" : "Se paga por despacho, no por abogado"}</p>
       </div>
       {!cat && !error && <p className="mt-8 text-sm text-slate-500">Cargando precios…</p>}
       {cat && <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -131,6 +167,19 @@ export default function Precios() {
               {p.clave === "anual" && pctAnual > 0 && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${per === p.clave ? "bg-turquesa text-white" : "bg-emerald-100 text-emerald-800"}`}>−{pctAnual}%</span>}</button>)}</div>}
           {per === "anual" && pctAnual > 0 && <p className="-mt-3 text-sm font-semibold text-emerald-700">Pagando el año por adelantado ahorra {pctAnual}% en su suscripción.</p>}
 
+          {esEmpresa ? <>
+          <section aria-labelledby="t-paq-e"><h2 id="t-paq-e" className="text-lg font-bold text-marino">1. ¿Cuántos trabajadores tienes?</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">{emp.map(tarjetaEmpresa)}</div>
+            <p className="mt-3 text-sm text-slate-600">¿Más de {Math.max(...emp.map((p: any) => p.max_trabajadores || 0))} trabajadores o varias razones sociales? <Link href="/empresas#informes" className="font-semibold text-turquesa-700 underline">Te preparamos una cotización</Link>.</p></section>
+          <section aria-labelledby="t-inc-e" className="tarjeta p-5">
+            <h2 id="t-inc-e" className="font-bold text-marino">Incluido en todos los planes de empresa</h2>
+            <ul className="mt-2 grid gap-1.5 text-sm text-slate-700 sm:grid-cols-2">
+              <li>✓ Asistencias: checador en el celular y Excel para la STPS</li><li>✓ Calendario de cumplimiento (46 horas, NOM-035, REPSE, IMSS, PTU)</li>
+              <li>✓ Recursos humanos y portal de cada trabajador</li><li>✓ Contratos con firma electrónica</li>
+              <li>✓ Finiquitos y liquidaciones con la LFT</li><li>✓ Juicios de la empresa con plazos y avisos</li>
+              <li>✓ Asistente con IA y novedades del DOF</li><li>✓ Avisos en el celular</li></ul>
+            <p className="mt-3 rounded-xl bg-crema px-3 py-2 text-xs text-slate-600">Si tienes un despacho que te asesora, también puede usar Nomira y trabajar contigo en el mismo lugar.</p></section>
+          </> : <>
           <section aria-labelledby="t-paq"><h2 id="t-paq" className="text-lg font-bold text-marino">1. Elija su plan</h2>
             {indep.length > 0 && <><p className="mt-3 text-sm font-semibold text-slate-600">Para el abogado independiente (1 usuario)</p>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">{indep.map(tarjeta)}</div></>}
@@ -156,10 +205,12 @@ export default function Precios() {
               <p className="mt-1 text-xs text-slate-500">Recursos humanos es para despachos que asesoran empresas; Escrituración, para notarías.</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">{secundarias.map((x: any) => casilla(x))}</div></details>}
             {!independiente && cat.especialidad_despacho && <p className="mt-2 text-xs text-slate-500">En los planes de despacho, cada especialidad adicional cuesta {entero(cat.especialidad_despacho)} al mes (escrituración, {entero(especialidades.find((x: any) => x.precio_fijo)?.precio_adicional || "490")}).</p>}</section>
+          </>}
 
           {cat.usuario_extra && <section aria-labelledby="t-us" className="tarjeta flex flex-wrap items-center justify-between gap-3 p-5">
-            <div><h2 id="t-us" className="font-bold text-marino">3. ¿Necesita más usuarios?</h2>
-              <p className="text-sm text-slate-500">{paquete ? `Su plan incluye ${paquete.usuarios}. ` : ""}Cada usuario adicional: {entero(cat.usuario_extra)}/mes.</p></div>
+            <div><h2 id="t-us" className="font-bold text-marino">{esEmpresa ? "2. ¿Más personas administrando?" : "3. ¿Necesita más usuarios?"}</h2>
+              <p className="text-sm text-slate-500">{esEmpresa ? `${paquete ? `Tu plan incluye ${paquete.usuarios} (RH, dueño, contador). ` : ""}Los trabajadores no cuentan: cada uno entra con su portal. Persona adicional: ${entero(cat.usuario_extra)}/mes.`
+                : `${paquete ? `Su plan incluye ${paquete.usuarios}. ` : ""}Cada usuario adicional: ${entero(cat.usuario_extra)}/mes.`}</p></div>
             <div className="flex items-center gap-2"><button className="btn-sec h-10 w-10 p-0" aria-label="Quitar un usuario" onClick={() => setUsuarios(Math.max(0, usuarios - 1))}>−</button>
               <span className="w-10 text-center text-lg font-bold tabular-nums" aria-live="polite">{usuarios}</span>
               <button className="btn-sec h-10 w-10 p-0" aria-label="Agregar un usuario" onClick={() => setUsuarios(Math.min(200, usuarios + 1))}>+</button></div>
@@ -191,7 +242,7 @@ export default function Precios() {
         </aside>
       </div>}
       {!cat && error && <p role="alert" className="mt-6 text-sm text-red-700">{error}</p>}
-      {pagar && <Datos entrada={entrada} total={pagar} onCerrar={() => setPagar(null)} />}
+      {pagar && <Datos entrada={entrada} total={pagar} empresa={esEmpresa} onCerrar={() => setPagar(null)} />}
     </Marco>
   );
 }
@@ -211,7 +262,7 @@ function Marco({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Datos({ entrada, total, onCerrar }: { entrada: any; total: string; onCerrar: () => void }) {
+function Datos({ entrada, total, empresa, onCerrar }: { entrada: any; total: string; empresa?: boolean; onCerrar: () => void }) {
   const [f, setF] = useState({ contacto: "", despacho: "", email: "", telefono: "", sitio_web: "" });
   const [acepto, setAcepto] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -237,7 +288,7 @@ function Datos({ entrada, total, onCerrar }: { entrada: any; total: string; onCe
             <p className="text-sm text-slate-500">Total de su plan: <b className="text-marino">{mxn(total)}</b> con IVA.</p></div>
             <button type="button" className="btn-sec" onClick={onCerrar}>Cerrar</button></div>
           <label className="block"><span className="etiqueta">Su nombre</span><input className="campo" required minLength={2} autoComplete="name" value={f.contacto} onChange={pon("contacto")} /></label>
-          <label className="block"><span className="etiqueta">Despacho o notaría</span><input className="campo" required minLength={2} autoComplete="organization" value={f.despacho} onChange={pon("despacho")} /></label>
+          <label className="block"><span className="etiqueta">{empresa ? "Empresa o negocio" : "Despacho o notaría"}</span><input className="campo" required minLength={2} autoComplete="organization" value={f.despacho} onChange={pon("despacho")} /></label>
           <label className="block"><span className="etiqueta">Correo electrónico</span><input className="campo" type="email" required autoComplete="email" value={f.email} onChange={pon("email")} /></label>
           <label className="block"><span className="etiqueta">Teléfono (opcional)</span><input className="campo" type="tel" autoComplete="tel" value={f.telefono} onChange={pon("telefono")} /></label>
           <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden value={f.sitio_web} onChange={pon("sitio_web")} name="sitio_web" />

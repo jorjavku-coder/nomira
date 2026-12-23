@@ -3,7 +3,7 @@
 const LLAVE = "qc_sesion";
 
 export type Usuario = { id: number; nombre: string; email: string; rol: string; activo?: boolean; foto?: string | null; dos_pasos?: boolean };
-export type Sesion = { token: string; usuario: Usuario; organizacion: string; modulos?: string[] };
+export type Sesion = { token: string; usuario: Usuario; organizacion: string; modulos?: string[]; tipo?: string };
 const EVENTO = "nomira-sesion";
 
 export function leerSesion(): Sesion | null {

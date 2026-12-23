@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Encabezado from "@/components/EncabezadoGuias";
 import FormularioInformes from "@/components/FormularioInformes";
+import PreciosEmpresa from "@/components/PreciosEmpresa";
 
 export const metadata: Metadata = {
   title: "Nomira para empresas y pymes — Software legal hecho en México",
@@ -44,7 +45,7 @@ const PERFILES: [string, string][] = [
 
 const RAZONES: [string, string][] = [
   ["Precios a la vista", "Ves cuánto cuesta antes de hablar con nadie. No necesitas agendar una demo para saberlo."],
-  ["Solo pagas lo que usas", "Activa únicamente los módulos que necesita tu empresa y agrega más cuando crezcas."],
+  ["Un precio según tu tamaño", "Tres planes según tus trabajadores, con todo incluido. Si creces, cambias de plan sin perder nada."],
   ["Legal y RH en un solo lugar", "Contratos, personal, finiquitos y juicios conectados, en vez de un sistema para cada cosa."],
   ["Hecho en México", "Pensado para la ley mexicana: LFT, IMSS, SISE, DOF y la ley de datos personales vigente."],
 ];
@@ -59,9 +60,10 @@ export default function Empresas() {
         <h1 className="mt-1 max-w-3xl font-marca text-3xl font-extrabold text-marino sm:text-5xl">El área legal de tu empresa, en orden</h1>
         <p className="mt-3 max-w-3xl text-lg text-slate-600">Contratos, personal, juicios y obligaciones en un solo lugar, con la ley mexicana al día. Sin instalar nada y sin contratos forzosos.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href="#informes" className="btn-turquesa px-5 py-3">Quiero informes para mi empresa</a>
-          <Link href="/precios" className="btn-sec px-5 py-3">Ver precios</Link>
+          <Link href="/login?registro=1&tipo=empresa" className="btn-turquesa px-5 py-3">Crear la cuenta de mi empresa</Link>
+          <Link href="/precios?para=empresa" className="btn-sec px-5 py-3">Ver precios para empresas</Link>
         </div>
+        <p className="mt-3 text-sm text-slate-500">¿Prefieres que te expliquemos? <a href="#informes" className="font-semibold text-turquesa-700 underline">Pide informes</a>.</p>
 
         {/* Lo que viene */}
         <div className="tarjeta mt-10 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-turquesa p-5">
@@ -108,6 +110,8 @@ export default function Empresas() {
             ))}
           </div>
         </section>
+
+        <PreciosEmpresa />
 
         {/* Gratis */}
         <section className="mt-14" aria-labelledby="gratis">

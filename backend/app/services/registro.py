@@ -79,7 +79,9 @@ def registro_abierto(db: Session) -> bool:
     return c.registro_prueba if c else True
 
 
-def validar_modulos(lista: list[str], db: Session | None = None) -> list[str]:
+def validar_modulos(lista: list[str], db: Session | None = None, tipo: str = "despacho") -> list[str]:
+    if tipo == "empresa":  # la empresa no elige materias: se le dan sus módulos en crear_cuenta
+        return []
     elegidos = [x for x in dict.fromkeys(lista or []) if x]
     if not elegidos:
         raise HTTPException(422, "Elija al menos una especialidad que le interese.")
@@ -125,11 +127,15 @@ def enviar_codigo_registro(db: Session, email: str, nombre: str, tel: str | None
 
 def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, hash_contrasena: str, elegidos: list[str],
                  telefono: str | None, via: str, google_sub: str | None = None, ip: str | None = None,
-                 acepta_whatsapp: bool = False, invitacion: str | None = None) -> m.Usuario:
+                 acepta_whatsapp: bool = False, invitacion: str | None = None, tipo: str = "despacho") -> m.Usuario:
     """Organización + primer administrador + especialidades elegidas + prueba gratis (si está configurada) + lead en Ventas. No hace commit."""
     if db.scalar(select(m.Usuario.id).where(m.Usuario.email == email)):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión o recupere su contraseña.")
-    org = m.Organizacion(nombre=organizacion, origen="registro", modulos_prueba=elegidos)
+    tipo = "empresa" if tipo == "empresa" else "despacho"
+    if tipo == "empresa":  # una empresa prueba lo suyo: Recursos humanos (Asistencias y Calendario), Contratos y Finiquitos
+        from .comercial.base import MODULOS_EMPRESA
+        elegidos = [x for x in MODULOS_EMPRESA if x in modulos.MODULOS]
+    org = m.Organizacion(nombre=organizacion, origen="registro", modulos_prueba=elegidos, tipo=tipo)
     db.add(org)
     db.flush()
     u = m.Usuario(organizacion_id=org.id, email=email, nombre=nombre, hash_contrasena=hash_contrasena, rol="administrador",
@@ -154,7 +160,8 @@ def crear_cuenta(db: Session, *, organizacion: str, nombre: str, email: str, has
                       acepta_whatsapp=bool(telefono and acepta_whatsapp), ip=(ip or "")[:60] or None,
                       mensaje=f"Creó su cuenta en línea ({'con Google' if via == 'google' else 'con su correo'}); {estado_txt}. "
                               f"Le interesan: {', '.join(nombres) or '—'}."
-                              + (" Llegó con la invitación de otro despacho." if invitado else ""))
+                              + (" Llegó con la invitación de otro despacho." if invitado else "")
+                              + (" Es una EMPRESA (Nomira Empresas)." if tipo == "empresa" else ""))
     db.add(sol)
     db.flush()
     ventas.desde_solicitud(db, sol)

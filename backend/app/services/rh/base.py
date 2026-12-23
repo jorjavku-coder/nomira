@@ -19,7 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import jwt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ... import models as m
@@ -266,3 +266,17 @@ def avisos_vigentes(db: Session, org_id: int, empresa_id: int, hoy: date | None 
     q = select(m.RhAviso).where(m.RhAviso.organizacion_id == org_id, (m.RhAviso.empresa_id.is_(None)) | (m.RhAviso.empresa_id == empresa_id),
                                 (m.RhAviso.vigente_hasta.is_(None)) | (m.RhAviso.vigente_hasta >= hoy))
     return list(db.scalars(q.order_by(m.RhAviso.fijado.desc(), m.RhAviso.creado_en.desc())).all())
+
+
+def cupo_trabajadores(db: Session, organizacion_id: int) -> dict | None:
+    """Solo cuentas de empresa: trabajadores activos contra el tope del plan contratado (planes Empresa). Sin plan
+    contratado (prueba) no hay tope. Los despachos que llevan empresas cliente no tienen este límite."""
+    org = db.get(m.Organizacion, organizacion_id)
+    if not org or (org.tipo or "despacho") != "empresa":
+        return None
+    asig = db.scalar(select(m.CmAsignacion).where(m.CmAsignacion.organizacion_id == organizacion_id, m.CmAsignacion.estado == "activa")
+                     .order_by(m.CmAsignacion.inicio.desc(), m.CmAsignacion.id.desc()).limit(1))
+    usados = db.scalar(select(func.count()).select_from(m.RhEmpleado).where(m.RhEmpleado.organizacion_id == organizacion_id,
+                                                                          m.RhEmpleado.estado == "activo")) or 0
+    tope = asig.max_trabajadores if asig else None
+    return {"usados": usados, "max": tope, "plan": asig.paquete if asig else None}

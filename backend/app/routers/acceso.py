@@ -65,6 +65,7 @@ class RegistroIn(BaseModel):
     acepto: bool = False
     acepta_whatsapp: bool = False  # avisos de su cuenta por WhatsApp (casilla aparte, opcional)
     invitacion: str | None = Field(None, max_length=12)  # código de otro despacho (nomirasoft.com/invita/…)
+    tipo: str = Field("despacho", pattern="^(despacho|empresa)$")  # despacho o notaría | empresa (Nomira Empresas)
 
 
 @router.post("/registro")
@@ -75,7 +76,7 @@ def registro(d: RegistroIn, request: Request, db: Session = Depends(get_db)):
     if not d.acepto:
         raise HTTPException(422, "Acepte los términos y el aviso de privacidad para continuar.")
     email = _email(d.email)
-    elegidos = rg.validar_modulos(d.modulos, db)
+    elegidos = rg.validar_modulos(d.modulos, db, d.tipo)
     if db.scalar(select(m.Usuario.id).where(m.Usuario.email == email)):
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión o recupere su contraseña.")
     if len(_texto(d.nombre, 200) or "") < 2:
@@ -83,7 +84,7 @@ def registro(d: RegistroIn, request: Request, db: Session = Depends(get_db)):
     tel = rg.telefono_valido(_texto(d.telefono, 40))
     datos = {"org": _texto(d.organizacion, 200), "nombre": _texto(d.nombre, 200), "email": email, "tel": tel,
              "hc": hash_contrasena(d.contrasena), "mods": elegidos, "wa": bool(tel and d.acepta_whatsapp),
-             "inv": (d.invitacion or "")[:12] or None}
+             "inv": (d.invitacion or "")[:12] or None, "tipo": d.tipo}
     reto, codigo = rg.reto_con_codigo("registro", datos)
     canal = rg.enviar_codigo_registro(db, email, datos["nombre"], tel, codigo)
     db.commit()
@@ -112,8 +113,9 @@ def registro_verificar(d: CodigoIn, request: Request, db: Session = Depends(get_
         raise HTTPException(409, "Ese correo ya tiene cuenta. Inicie sesión.")
     via = "google" if datos.get("g") else "correo"
     u = rg.crear_cuenta(db, organizacion=datos["org"], nombre=datos["nombre"], email=datos["email"], hash_contrasena=datos["hc"],
-                        elegidos=rg.validar_modulos(datos["mods"], db), telefono=datos.get("tel"), via=via, google_sub=datos.get("g"), ip=ip,
-                        acepta_whatsapp=bool(datos.get("wa")), invitacion=datos.get("inv"))
+                        elegidos=rg.validar_modulos(datos["mods"], db, datos.get("tipo", "despacho")), telefono=datos.get("tel"), via=via,
+                        google_sub=datos.get("g"), ip=ip, acepta_whatsapp=bool(datos.get("wa")), invitacion=datos.get("inv"),
+                        tipo=datos.get("tipo", "despacho"))
     auditar(db, u, "organizacion_creada", "organizacion", u.organizacion_id, {"via": f"registro_{via}", "modulos": datos["mods"]}, request)
     db.commit()
     return _sesion(db, u, db.get(m.Organizacion, u.organizacion_id))
@@ -245,6 +247,7 @@ class RegistroGoogleIn(BaseModel):
     acepto: bool = False
     acepta_whatsapp: bool = False
     invitacion: str | None = Field(None, max_length=12)
+    tipo: str = Field("despacho", pattern="^(despacho|empresa)$")
 
 
 @router.post("/registro/google", status_code=201)
@@ -262,16 +265,16 @@ def registro_google(d: RegistroGoogleIn, request: Request, db: Session = Depends
     from ..services import whatsapp_nomira
     if whatsapp_nomira.configurado():  # el correo ya lo confirmó Google; el celular se confirma con un código por WhatsApp
         datos = {"org": _texto(d.organizacion, 200), "nombre": _texto(d.nombre, 200) or g["nombre"], "email": g["email"], "tel": tel,
-                 "hc": rg.SIN_CONTRASENA, "mods": rg.validar_modulos(d.modulos, db), "wa": bool(d.acepta_whatsapp),
-                 "inv": (d.invitacion or "")[:12] or None, "g": g["sub"]}
+                 "hc": rg.SIN_CONTRASENA, "mods": rg.validar_modulos(d.modulos, db, d.tipo), "wa": bool(d.acepta_whatsapp),
+                 "inv": (d.invitacion or "")[:12] or None, "g": g["sub"], "tipo": d.tipo}
         reto, codigo = rg.reto_con_codigo("registro", datos)
         canal = rg.enviar_codigo_registro(db, g["email"], datos["nombre"], tel, codigo)
         db.commit()
         return JSONResponse({"reto": reto, "email": g["email"], "telefono": tel, "canal": canal, "minutos": rg.MINUTOS_CODIGO}, status_code=200)
     u = rg.crear_cuenta(db, organizacion=_texto(d.organizacion, 200), nombre=_texto(d.nombre, 200) or g["nombre"], email=g["email"],
-                        hash_contrasena=rg.SIN_CONTRASENA, elegidos=rg.validar_modulos(d.modulos, db), telefono=tel, via="google",
+                        hash_contrasena=rg.SIN_CONTRASENA, elegidos=rg.validar_modulos(d.modulos, db, d.tipo), telefono=tel, via="google",
                         google_sub=g["sub"], ip=ip, acepta_whatsapp=bool(d.acepta_whatsapp),
-                        invitacion=d.invitacion)
+                        invitacion=d.invitacion, tipo=d.tipo)
     auditar(db, u, "organizacion_creada", "organizacion", u.organizacion_id, {"via": "registro_google", "modulos": d.modulos}, request)
     db.commit()
     return _sesion(db, u, db.get(m.Organizacion, u.organizacion_id))
